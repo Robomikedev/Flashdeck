@@ -452,7 +452,7 @@
     /* Brutalist Card Mode Wrapper */
     #flashView.mode-brutalist {
       background-color: var(--bg-workspace);
-      padding: 1.5rem 1.5rem 6rem 1.5rem;
+      padding: 0.9rem 1.25rem 6.2rem 1.25rem;
       align-items: center;
     }
 
@@ -461,7 +461,7 @@
       width: 100%;
       flex: 1;
       background: #FFFFFF;
-      padding-bottom: 7rem;
+      padding-bottom: 6.2rem;
       display: flex;
       flex-direction: column;
     }
@@ -471,19 +471,20 @@
       border: 4px solid #000000;
       box-shadow: 8px 8px 0 #000000;
       border-radius: 8px;
-      padding-bottom: 3rem;
-      min-height: 76vh;
+      padding-bottom: 1.5rem;
+      min-height: auto;
       overflow: hidden;
     }
 
     /* Top-Left Orange Banner (Flush Left, Right-Rounded Pill) */
     .slide-banner-row {
-      margin-top: 28px;
+      margin-top: clamp(12px, 2vh, 22px);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-right: 2rem;
+      padding-right: clamp(1rem, 3vw, 2rem);
       gap: 1rem;
+      flex-shrink: 0;
     }
 
     .slide-banner {
@@ -493,10 +494,10 @@
       color: var(--banner-text);
       font-family: var(--font-slide);
       font-weight: 800;
-      font-size: clamp(1.15rem, 2.2vw, 1.85rem);
+      font-size: clamp(1rem, min(2vw, 2.8vh), 1.6rem);
       letter-spacing: 0.03em;
       text-transform: uppercase;
-      padding: 0.55rem 2.2rem 0.55rem 1.6rem;
+      padding: 0.42rem 1.8rem 0.42rem 1.4rem;
       border-radius: 0 999px 999px 0;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
       line-height: 1.15;
@@ -519,8 +520,8 @@
       gap: 0.5rem;
       font-family: var(--font-mono);
       font-weight: 700;
-      font-size: 1.05rem;
-      padding: 0.4rem 0.85rem;
+      font-size: 0.98rem;
+      padding: 0.35rem 0.75rem;
       background: var(--accent-yellow);
       color: #000000;
       border: 3px solid #000000;
@@ -547,17 +548,17 @@
 
     /* Question & Choices Container */
     .slide-content {
-      padding: 2.4rem clamp(1.5rem, 5vw, 4.2rem) 1.5rem clamp(1.5rem, 5vw, 4.2rem);
+      padding: clamp(0.9rem, 2.4vh, 1.8rem) clamp(1.25rem, 4.5vw, 3.6rem) 1rem clamp(1.25rem, 4.5vw, 3.6rem);
       font-family: var(--font-slide);
       color: #000000;
       max-width: 1200px;
     }
 
     .slide-question {
-      font-size: calc(clamp(1.35rem, 2.3vw, 2.05rem) * var(--slide-scale));
+      font-size: calc(clamp(1.1rem, min(2.05vw, 3.1vh), 1.78rem) * var(--slide-scale));
       font-weight: 500;
-      line-height: 1.42;
-      margin: 0 0 1.65rem 0;
+      line-height: 1.36;
+      margin: 0 0 clamp(0.75rem, 1.8vh, 1.35rem) 0;
       color: #000000;
       white-space: pre-wrap;
     }
@@ -566,22 +567,22 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 0.75rem;
-      padding-left: clamp(0.5rem, 2.2vw, 1.8rem);
+      gap: clamp(0.32rem, 0.85vh, 0.6rem);
+      padding-left: clamp(0.4rem, 1.8vw, 1.4rem);
     }
 
     .choice-row {
       display: inline-flex;
       align-items: baseline;
-      gap: 0.85rem;
+      gap: 0.75rem;
       width: fit-content;
       max-width: 100%;
-      font-size: calc(clamp(1.25rem, 2.1vw, 1.85rem) * var(--slide-scale));
+      font-size: calc(clamp(1.02rem, min(1.85vw, 2.75vh), 1.58rem) * var(--slide-scale));
       font-weight: 400;
-      line-height: 1.4;
+      line-height: 1.32;
       color: #000000;
-      padding: 0.42rem 0.95rem 0.42rem 0.75rem;
-      border: 4px solid transparent;
+      padding: 0.28rem 0.85rem 0.28rem 0.65rem;
+      border: 3px solid transparent;
       border-radius: 2px;
       cursor: pointer;
       transition: background-color 0.12s ease, border-color 0.12s ease;
@@ -604,7 +605,7 @@
 
     /* EXACT CORRECT ANSWER HIGHLIGHT (Dark-Red Border + Cream Fill, Fit-Content) */
     .choice-row.is-correct {
-      border: 4px solid var(--accent-red);
+      border: 3px solid var(--accent-red);
       background-color: var(--highlight-fill);
       font-weight: 500;
     }
@@ -616,14 +617,14 @@
 
     /* Explanation Neo-Brutalist Callout */
     .explanation-box {
-      margin-top: 2rem;
-      margin-left: clamp(0.5rem, 2.2vw, 1.8rem);
-      max-width: 920px;
+      margin-top: clamp(0.7rem, 1.8vh, 1.35rem);
+      margin-left: clamp(0.4rem, 1.8vw, 1.4rem);
+      max-width: 960px;
       background: #FFFFFF;
       border: 3px solid #000000;
       box-shadow: 4px 4px 0 #000000;
       border-radius: 6px;
-      padding: 1rem 1.25rem;
+      padding: 0.7rem 1rem;
       animation: fadeSlideUp 0.18s ease-out;
     }
 
@@ -639,28 +640,50 @@
       border-radius: 4px;
       font-family: var(--font-ui);
       font-weight: 800;
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      padding: 0.2rem 0.6rem;
-      margin-bottom: 0.6rem;
+      padding: 0.15rem 0.5rem;
+      margin-bottom: 0.4rem;
     }
 
     .explanation-text {
       font-family: var(--font-slide);
-      font-size: calc(clamp(1rem, 1.45vw, 1.28rem) * var(--slide-scale));
-      line-height: 1.5;
+      font-size: calc(clamp(0.92rem, min(1.35vw, 2.2vh), 1.15rem) * var(--slide-scale));
+      line-height: 1.42;
       color: #111111;
       white-space: pre-wrap;
       margin: 0;
     }
 
+    /* Keep explanation visible above dock on short non-fullscreen viewports */
+    @media (max-height: 820px) {
+      .slide-canvas.has-explanation .slide-banner-row {
+        margin-top: 10px;
+      }
+      .slide-canvas.has-explanation .slide-content {
+        padding-top: 0.7rem;
+      }
+      .slide-canvas.has-explanation .slide-question {
+        margin-bottom: 0.6rem;
+      }
+      .slide-canvas.has-explanation .slide-choices {
+        gap: 0.22rem;
+      }
+      .slide-canvas.has-explanation .choice-row {
+        padding: 0.2rem 0.75rem 0.2rem 0.55rem;
+      }
+      .slide-canvas.has-explanation .explanation-box {
+        margin-top: 0.6rem;
+        padding: 0.6rem 0.9rem;
+      }
+    }
     /* ==========================================================================
        FLOATING BOTTOM CONTROL DOCK
        ========================================================================== */
     .control-dock-wrap {
       position: fixed;
-      bottom: 1.1rem;
+      bottom: 0.65rem;
       left: 50%;
       transform: translateX(-50%);
       z-index: 60;
@@ -669,7 +692,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.3rem;
       pointer-events: none;
     }
 
@@ -679,19 +702,19 @@
       border: 3px solid #000000;
       box-shadow: 6px 6px 0 #000000;
       border-radius: 8px;
-      padding: 0.55rem 0.75rem;
+      padding: 0.42rem 0.65rem;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: 0.4rem;
     }
 
     .dock-divider {
       width: 2px;
-      height: 28px;
+      height: 24px;
       background: #000000;
-      margin: 0 0.15rem;
+      margin: 0 0.12rem;
     }
 
     @media (max-width: 720px) {
@@ -701,28 +724,27 @@
     .shortcut-hint {
       pointer-events: auto;
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.66rem;
       font-weight: 600;
       color: #333333;
       background: rgba(255, 255, 255, 0.92);
       border: 2px solid #000000;
       border-radius: 4px;
-      padding: 0.2rem 0.65rem;
+      padding: 0.14rem 0.55rem;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 0.65rem;
+      gap: 0.6rem;
     }
 
     .kbd {
       background: #000000;
       color: #FFFFFF;
-      padding: 0.05rem 0.35rem;
+      padding: 0.05rem 0.32rem;
       border-radius: 3px;
-      font-size: 0.68rem;
+      font-size: 0.65rem;
       margin-right: 0.2rem;
     }
-
     /* Subtle Show-UI Trigger when Dock is Hidden */
     #showUiTrigger {
       position: fixed;
@@ -1962,9 +1984,12 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
 
         // Explanation
         const hasExp = Boolean(q.explanation && q.explanation.trim().length > 0);
-        if (state.isRevealed && state.showExplanation && hasExp) {
+        const showingExp = state.isRevealed && state.showExplanation && hasExp;
+        el.slideCanvas.classList.toggle('has-explanation', showingExp);
+        if (showingExp) {
           el.slideExplanationText.textContent = q.explanation;
           el.slideExplanationBox.classList.remove('hidden');
+          ensureExplanationVisible();
         } else {
           el.slideExplanationBox.classList.add('hidden');
         }
@@ -2011,6 +2036,20 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         renderCurrentSlide();
       }
 
+      function ensureExplanationVisible() {
+        requestAnimationFrame(() => {
+          if (!state.isPresenting || el.slideExplanationBox.classList.contains('hidden')) return;
+          const dockVisible = !el.controlDockWrap.classList.contains('hidden');
+          const safeBottom = dockVisible
+            ? el.controlDockWrap.getBoundingClientRect().top - 12
+            : window.innerHeight - 16;
+          const boxRect = el.slideExplanationBox.getBoundingClientRect();
+          if (boxRect.bottom > safeBottom) {
+            el.flashView.scrollBy({ top: boxRect.bottom - safeBottom, behavior: 'smooth' });
+          }
+        });
+      }
+
       function goToSlide(index) {
         if (index < 0 || index >= state.deck.length) return;
         state.currentIndex = index;
@@ -2018,6 +2057,7 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         state.showExplanation = false;
         state.pickedChoice = null;
         el.jumperPopover.classList.add('hidden');
+        el.flashView.scrollTop = 0;
         renderCurrentSlide();
         resetTimerForCurrentSlide();
       }
