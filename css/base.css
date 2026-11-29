@@ -820,3 +820,17 @@ html, body {
   color: var(--ink-muted);
   margin-bottom: 0.25rem;
 }
+
+.version-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: var(--bg-workspace);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 5px;
+  padding: 0.34rem 0.55rem;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: all;
+}

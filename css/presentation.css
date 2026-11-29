@@ -1083,3 +1083,10 @@
     max-height: 18dvh;
   }
 }
+
+@media screen and (max-width: 480px) {
+  .version-tag {
+    font-size: 0.66rem;
+    padding: 0.28rem 0.44rem;
+  }
+}
