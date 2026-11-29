@@ -63,6 +63,7 @@ const STORAGE_KEYS = {
 const DEFAULT_SETTINGS = {
   titleOverride: '',
   bannerColor: '#FF5200',
+  darkMode: false,
   frameStyle: 'clean',      // 'clean' | 'brutalist'
   fontScale: 100,           // 80 - 150
   numberingMode: 'original',// 'original' | 'sequential'
@@ -159,6 +160,7 @@ const el = {
   btnCloseSettings: document.getElementById('btnCloseSettings'),
   setTitleOverride: document.getElementById('setTitleOverride'),
   setCustomColor: document.getElementById('setCustomColor'),
+  btnToggleDarkMode: document.getElementById('btnToggleDarkMode'),
   btnStyleClean: document.getElementById('btnStyleClean'),
   btnStyleBrutalist: document.getElementById('btnStyleBrutalist'),
   setFontScale: document.getElementById('setFontScale'),

@@ -126,6 +126,14 @@ el.setCustomColor.addEventListener('input', (e) => {
   applySettingsToUI();
 });
 
+if (el.btnToggleDarkMode) {
+  el.btnToggleDarkMode.addEventListener('click', () => {
+    state.settings.darkMode = !state.settings.darkMode;
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
 el.btnStyleClean.addEventListener('click', () => {
   state.settings.frameStyle = 'clean';
   saveSettings();
