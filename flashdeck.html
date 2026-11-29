@@ -1182,6 +1182,308 @@
         padding: 0.45rem 0.65rem;
       }
     }
+    /* ==========================================================================
+       SLIDE ANNOTATIONS (FREEHAND INK + TYPED NOTES) & PDF EXPORT
+       ========================================================================== */
+    .ink-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .ink-canvas.is-drawing {
+      pointer-events: auto;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .ink-canvas.is-erasing {
+      pointer-events: auto;
+      touch-action: none;
+      cursor: cell;
+    }
+
+    /* Per-Slide Typed Note Callout */
+    .slide-note-box {
+      position: relative;
+      z-index: 10;
+      margin-top: clamp(0.7rem, 1.8vh, 1.25rem);
+      margin-left: clamp(0.4rem, 1.8vw, 1.4rem);
+      max-width: 960px;
+      background: #FFFDF0;
+      border: 3px solid #000000;
+      box-shadow: 4px 4px 0 #000000;
+      border-radius: 6px;
+      padding: 0.65rem 0.9rem;
+    }
+
+    .slide-note-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .slide-note-badge {
+      display: inline-block;
+      background: var(--accent-mint);
+      border: 2px solid #000000;
+      border-radius: 4px;
+      font-family: var(--font-ui);
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.14rem 0.48rem;
+    }
+
+    .slide-note-input {
+      width: 100%;
+      min-height: 2.6rem;
+      resize: vertical;
+      overflow: hidden;
+      font-family: var(--font-slide);
+      font-size: calc(clamp(0.92rem, min(1.3vw, 2.1vh), 1.12rem) * var(--slide-scale));
+      line-height: 1.45;
+      color: #111111;
+      background: #FFFFFF;
+      border: 2px solid #000000;
+      border-radius: 5px;
+      padding: 0.45rem 0.65rem;
+      outline: none;
+    }
+
+    .slide-note-input:focus {
+      box-shadow: 3px 3px 0 var(--accent-orange);
+    }
+
+    /* Floating Annotation Toolbar */
+    .annotate-bar {
+      position: fixed;
+      top: 0.75rem;
+      right: 1rem;
+      z-index: 85;
+      background: #F4F4EE;
+      border: 3px solid #000000;
+      box-shadow: 5px 5px 0 #000000;
+      border-radius: 8px;
+      padding: 0.45rem 0.6rem;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      max-width: calc(100vw - 1.5rem);
+    }
+
+    .annotate-sep {
+      width: 2px;
+      height: 22px;
+      background: #000000;
+      margin: 0 0.08rem;
+    }
+
+    .tool-btn {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.32rem 0.52rem;
+      background: #FFFFFF;
+      color: #000000;
+      border: 2px solid #000000;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .tool-btn:hover {
+      background: #FFFCE6;
+    }
+
+    .tool-btn.active {
+      background: var(--accent-orange);
+      color: #FFFFFF;
+      box-shadow: 2px 2px 0 #000000;
+    }
+
+    .ink-swatch {
+      width: 22px;
+      height: 22px;
+      border: 2px solid #000000;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .ink-swatch.active {
+      outline: 2.5px solid #000000;
+      outline-offset: 1.5px;
+      transform: scale(1.1);
+    }
+
+    .size-btn {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      min-width: 24px;
+      padding: 0.25rem 0.35rem;
+      background: #FFFFFF;
+      color: #000000;
+      border: 2px solid #000000;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .size-btn.active {
+      background: var(--accent-yellow);
+    }
+
+    .jumper-btn.has-note {
+      position: relative;
+      background: #FFF8CC;
+    }
+
+    .jumper-btn.has-note::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      border: 1px solid #000000;
+    }
+
+    .nb-btn.note-active {
+      background: var(--accent-yellow);
+      color: #000000;
+    }
+
+    @media (max-width: 768px) {
+      .slide-note-box {
+        margin-left: 0;
+        padding: 0.55rem 0.7rem;
+      }
+
+      .annotate-bar {
+        top: max(0.45rem, env(safe-area-inset-top));
+        left: 0.5rem;
+        right: 0.5rem;
+        max-width: none;
+        padding: 0.38rem 0.45rem;
+        gap: 0.3rem;
+        justify-content: center;
+      }
+
+      .annotate-sep {
+        display: none;
+      }
+    }
+
+    /* Hidden Print Export Root (Screen) */
+    #printExportRoot {
+      display: none;
+    }
+
+    /* Export PDF Print Layout */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 6mm;
+      }
+
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      #setupView,
+      #flashView,
+      #settingsModal,
+      #exportModal,
+      #toast {
+        display: none !important;
+      }
+
+      #printExportRoot {
+        display: block !important;
+      }
+
+      .print-page {
+        width: 100%;
+        height: 194mm;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        overflow: hidden;
+        page-break-after: always;
+        break-after: page;
+        background: #FFFFFF;
+      }
+
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .print-scale-box {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .print-stage {
+        position: relative;
+        transform-origin: top left;
+        background: #FFFFFF;
+      }
+
+      .print-stage.mode-brutalist {
+        border: 4px solid #000000;
+        border-radius: 8px;
+        box-shadow: none;
+      }
+
+      .print-ink-img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 25;
+      }
+
+      .print-note-text {
+        font-family: var(--font-slide);
+        font-size: calc(clamp(0.92rem, min(1.3vw, 2.1vh), 1.12rem) * var(--slide-scale));
+        line-height: 1.45;
+        color: #111111;
+        white-space: pre-wrap;
+        margin: 0;
+      }
+
+      .print-page-footer {
+        position: absolute;
+        bottom: 6px;
+        right: 12px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: #555555;
+        z-index: 30;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1201,6 +1503,7 @@
       </div>
       <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
         <button id="btnLoadSample" class="nb-btn nb-btn-yellow nb-btn-sm" type="button">Load Sample</button>
+        <button id="btnExportPdfSetup" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Export PDF</button>
         <button id="btnOpenSettingsSetup" class="nb-btn nb-btn-sm" type="button">⚙ Settings</button>
       </div>
     </header>
@@ -1319,7 +1622,49 @@
           <div class="explanation-header">EXPLANATION</div>
           <p id="slideExplanationText" class="explanation-text"></p>
         </div>
+
+        <!-- Per-Slide Typed Note Callout -->
+        <div id="slideNoteBox" class="slide-note-box hidden">
+          <div class="slide-note-header">
+            <span class="slide-note-badge">SLIDE NOTE</span>
+            <button id="btnClearSlideNoteText" class="timer-mini-btn" type="button" title="Clear typed note">CLEAR</button>
+          </div>
+          <textarea id="slideNoteInput" class="slide-note-input" rows="2" placeholder="Write a note for this slide..."></textarea>
+        </div>
       </div>
+
+      <!-- Freehand Drawing Canvas Overlay -->
+      <canvas id="inkCanvas" class="ink-canvas"></canvas>
+    </div>
+
+    <!-- Floating Annotation Toolbar -->
+    <div id="annotateBar" class="annotate-bar hidden" role="toolbar" aria-label="Slide annotation tools">
+      <button type="button" class="tool-btn active" data-tool="pen">PEN</button>
+      <button type="button" class="tool-btn" data-tool="highlighter">HIGHLIGHT</button>
+      <button type="button" class="tool-btn" data-tool="eraser">ERASE</button>
+      <button type="button" class="tool-btn" data-tool="cursor">CURSOR</button>
+
+      <div class="annotate-sep"></div>
+
+      <button type="button" class="ink-swatch active" data-ink="#D90429" style="background:#D90429;" title="Red"></button>
+      <button type="button" class="ink-swatch" data-ink="#111111" style="background:#111111;" title="Black"></button>
+      <button type="button" class="ink-swatch" data-ink="#0055FF" style="background:#0055FF;" title="Blue"></button>
+      <button type="button" class="ink-swatch" data-ink="#008000" style="background:#008000;" title="Green"></button>
+      <button type="button" class="ink-swatch" data-ink="#FF5200" style="background:#FF5200;" title="Orange"></button>
+      <button type="button" class="ink-swatch" data-ink="#FFD600" style="background:#FFD600;" title="Yellow"></button>
+
+      <div class="annotate-sep"></div>
+
+      <button type="button" class="size-btn" data-size="2" title="Thin">S</button>
+      <button type="button" class="size-btn active" data-size="4" title="Medium">M</button>
+      <button type="button" class="size-btn" data-size="7" title="Thick">L</button>
+
+      <div class="annotate-sep"></div>
+
+      <button id="btnToggleTextNote" type="button" class="tool-btn" title="Toggle typed slide note">NOTE BOX</button>
+      <button id="btnUndoInk" type="button" class="tool-btn" title="Undo stroke (Ctrl+Z)">UNDO</button>
+      <button id="btnClearInk" type="button" class="tool-btn" title="Clear drawings on this slide">CLEAR INK</button>
+      <button id="btnCloseAnnotate" type="button" class="tool-btn" title="Close annotation toolbar">&times;</button>
     </div>
 
     <!-- Question Jumper Popover -->
@@ -1342,6 +1687,8 @@
         <div class="dock-divider"></div>
 
         <button id="btnToggleExp" class="nb-btn nb-btn-mint nb-btn-sm" type="button" data-kbd="E">EXPLANATION</button>
+        <button id="btnToggleAnnotate" class="nb-btn nb-btn-sm" type="button" data-kbd="N">NOTES</button>
+        <button id="btnExportPdf" class="nb-btn nb-btn-sm" type="button" data-kbd="P">PDF</button>
         <button id="btnSettingsFlash" class="nb-btn nb-btn-sm" type="button" data-kbd="S">⚙ SETTINGS</button>
         <button id="btnFullscreen" class="nb-btn nb-btn-sm" type="button" data-kbd="F">⛶ FULLSCREEN</button>
         <button id="btnHideUi" class="nb-btn nb-btn-sm" type="button" data-kbd="H" title="Hide controls">HIDE UI</button>
@@ -1445,6 +1792,58 @@
   </div>
 
   <!-- =====================================================================
+       4. EXPORT PDF MODAL & PRINT STAGE
+       ===================================================================== -->
+  <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="exportModalTitle" class="modal-title">Export Slides &amp; Notes to PDF</h3>
+        <button id="btnCloseExport" class="nb-btn nb-btn-sm" type="button">&times; CLOSE</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="setting-group">
+          <span class="field-label">Slides to Export</span>
+          <div style="display:flex; flex-direction:column; gap:0.45rem;">
+            <label class="toggle-row" style="justify-content:flex-start; gap:0.6rem; cursor:pointer;">
+              <input type="radio" name="exportScope" value="all" checked class="nb-checkbox" />
+              <span id="lblExportAll">All slides</span>
+            </label>
+            <label class="toggle-row" style="justify-content:flex-start; gap:0.6rem; cursor:pointer;">
+              <input type="radio" name="exportScope" value="annotated" class="nb-checkbox" />
+              <span id="lblExportAnnotated">Only slides with notes or drawings</span>
+            </label>
+            <label id="rowExportCurrent" class="toggle-row" style="justify-content:flex-start; gap:0.6rem; cursor:pointer;">
+              <input type="radio" name="exportScope" value="current" class="nb-checkbox" />
+              <span>Current slide only</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label for="chkExportAnswers">Include revealed answers &amp; explanations</label>
+          <input id="chkExportAnswers" type="checkbox" class="nb-checkbox" checked />
+        </div>
+
+        <div class="toggle-row">
+          <label for="chkExportNotes">Include drawings &amp; typed slide notes</label>
+          <input id="chkExportNotes" type="checkbox" class="nb-checkbox" checked />
+        </div>
+
+        <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--ink-muted); line-height:1.45;">
+          Choose <strong>Save as PDF</strong> in the print dialog (Landscape, Background graphics enabled).
+        </div>
+
+        <div style="display:flex; gap:0.6rem; justify-content:space-between; flex-wrap:wrap;">
+          <button id="btnClearAllNotes" class="nb-btn nb-btn-sm" type="button">Clear All Saved Notes</button>
+          <button id="btnConfirmExportPdf" class="nb-btn nb-btn-orange" type="button">EXPORT PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="printExportRoot" aria-hidden="true"></div>
+  <!-- =====================================================================
        APPLICATION LOGIC (VANILLA JS)
        ===================================================================== -->
   <script>
@@ -1507,7 +1906,8 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
          ------------------------------------------------------------------- */
       const STORAGE_KEYS = {
         TEXT: 'flashdeck_raw_text_v1',
-        SETTINGS: 'flashdeck_settings_v1'
+        SETTINGS: 'flashdeck_settings_v1',
+        NOTES: 'flashdeck_notes_v1'
       };
 
       const DEFAULT_SETTINGS = {
@@ -1537,6 +1937,16 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
           remaining: 0,
           intervalId: null,
           paused: false
+        },
+        notes: {},
+        annotate: {
+          open: false,
+          tool: 'pen',
+          color: '#D90429',
+          size: 4,
+          drawing: false,
+          activeStroke: null,
+          pointerId: null
         }
       };
 
@@ -1607,7 +2017,29 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         setAutoExp: document.getElementById('setAutoExp'),
         timerPresets: document.getElementById('timerPresets'),
         setCustomTimer: document.getElementById('setCustomTimer'),
-        setAutoRevealTimer: document.getElementById('setAutoRevealTimer')
+        setAutoRevealTimer: document.getElementById('setAutoRevealTimer'),
+        btnExportPdfSetup: document.getElementById('btnExportPdfSetup'),
+        btnToggleAnnotate: document.getElementById('btnToggleAnnotate'),
+        btnExportPdf: document.getElementById('btnExportPdf'),
+        inkCanvas: document.getElementById('inkCanvas'),
+        annotateBar: document.getElementById('annotateBar'),
+        btnToggleTextNote: document.getElementById('btnToggleTextNote'),
+        btnUndoInk: document.getElementById('btnUndoInk'),
+        btnClearInk: document.getElementById('btnClearInk'),
+        btnCloseAnnotate: document.getElementById('btnCloseAnnotate'),
+        slideNoteBox: document.getElementById('slideNoteBox'),
+        slideNoteInput: document.getElementById('slideNoteInput'),
+        btnClearSlideNoteText: document.getElementById('btnClearSlideNoteText'),
+        exportModal: document.getElementById('exportModal'),
+        btnCloseExport: document.getElementById('btnCloseExport'),
+        lblExportAll: document.getElementById('lblExportAll'),
+        lblExportAnnotated: document.getElementById('lblExportAnnotated'),
+        rowExportCurrent: document.getElementById('rowExportCurrent'),
+        chkExportAnswers: document.getElementById('chkExportAnswers'),
+        chkExportNotes: document.getElementById('chkExportNotes'),
+        btnClearAllNotes: document.getElementById('btnClearAllNotes'),
+        btnConfirmExportPdf: document.getElementById('btnConfirmExportPdf'),
+        printExportRoot: document.getElementById('printExportRoot')
       };
 
       /* -------------------------------------------------------------------
@@ -1645,6 +2077,11 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
           const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
           if (savedSettings) {
             state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) };
+          }
+          const savedNotes = localStorage.getItem(STORAGE_KEYS.NOTES);
+          if (savedNotes) {
+            const parsedNotes = JSON.parse(savedNotes);
+            if (parsedNotes && typeof parsedNotes === 'object') state.notes = parsedNotes;
           }
           const savedText = localStorage.getItem(STORAGE_KEYS.TEXT);
           if (savedText !== null && savedText.trim().length > 0) {
@@ -1793,6 +2230,20 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         if (currentQ) {
           questions.push(finalizeQuestion(currentQ));
         }
+
+        const seenIds = {};
+        questions.forEach((q) => {
+          const seed = `${q.originalNumber}|${q.question.slice(0, 140)}|${q.answer}`;
+          let h = 2166136261;
+          for (let i = 0; i < seed.length; i++) {
+            h ^= seed.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          const base = 'q_' + (h >>> 0).toString(36);
+          const occ = (seenIds[base] || 0) + 1;
+          seenIds[base] = occ;
+          q.noteId = occ === 1 ? base : `${base}_${occ}`;
+        });
 
         return { title, questions };
       }
@@ -1959,6 +2410,7 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
 
       function exitPresentation() {
         stopTimer();
+        setAnnotateOpen(false);
         state.isPresenting = false;
         el.flashView.classList.add('hidden');
         el.setupView.classList.remove('hidden');
@@ -2039,6 +2491,8 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
 
         el.btnToggleExp.disabled = !hasExp;
         el.btnToggleExp.textContent = (state.showExplanation && state.isRevealed) ? 'HIDE EXPLANATION' : 'EXPLANATION';
+        syncSlideNoteUI();
+        requestAnimationFrame(() => resizeAndRedrawInk());
       }
 
       function revealAnswer(forceState = null) {
@@ -2169,7 +2623,7 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         state.deck.forEach((q, idx) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'jumper-btn' + (idx === state.currentIndex ? ' active' : '');
+          btn.className = 'jumper-btn' + (idx === state.currentIndex ? ' active' : '') + (hasSlideNote(q) ? ' has-note' : '');
           btn.textContent = state.settings.numberingMode === 'sequential' ? String(idx + 1) : q.originalNumber;
           btn.addEventListener('click', () => goToSlide(idx));
           el.jumperGrid.appendChild(btn);
@@ -2183,6 +2637,7 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         el.controlDockWrap.classList.toggle('hidden', state.uiHidden);
         el.showUiTrigger.classList.toggle('hidden', !state.uiHidden);
         el.jumperPopover.classList.add('hidden');
+        el.annotateBar.classList.toggle('hidden', state.uiHidden || !state.annotate.open);
       }
 
       function toggleFullscreen() {
@@ -2456,14 +2911,29 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
       // Keyboard Shortcuts (Presentation Mode)
       document.addEventListener('keydown', (e) => {
         const settingsOpen = !el.settingsModal.classList.contains('hidden');
+        const exportOpen = !el.exportModal.classList.contains('hidden');
+        const activeEl = document.activeElement;
+        const tag = activeEl?.tagName;
 
         if (e.key === 'Escape') {
+          if (exportOpen) {
+            closeExportModal();
+            return;
+          }
           if (settingsOpen) {
             closeSettingsModal();
             return;
           }
+          if (activeEl === el.slideNoteInput) {
+            el.slideNoteInput.blur();
+            return;
+          }
           if (!el.jumperPopover.classList.contains('hidden')) {
             el.jumperPopover.classList.add('hidden');
+            return;
+          }
+          if (state.annotate.open) {
+            setAnnotateOpen(false);
             return;
           }
           if (state.isPresenting) {
@@ -2472,15 +2942,23 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
           return;
         }
 
-        if (!state.isPresenting || settingsOpen) return;
+        if (!state.isPresenting || settingsOpen || exportOpen) return;
 
-        // Ignore if focused inside an input
-        const tag = document.activeElement?.tagName;
+        // Ignore single-key shortcuts while typing inside an input/textarea
         if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undoLastStroke();
+          return;
+        }
+
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
 
         switch (e.key) {
           case ' ':
           case 'Enter':
+            if (tag === 'BUTTON') return;
             e.preventDefault();
             smartAdvance();
             break;
@@ -2502,6 +2980,16 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
             e.preventDefault();
             toggleExplanation();
             break;
+          case 'n':
+          case 'N':
+            e.preventDefault();
+            setAnnotateOpen(!state.annotate.open);
+            break;
+          case 'p':
+          case 'P':
+            e.preventDefault();
+            openExportModal();
+            break;
           case 's':
           case 'S':
             e.preventDefault();
@@ -2521,11 +3009,629 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
       });
 
       /* -------------------------------------------------------------------
+         12B. PER-SLIDE NOTES, FREEHAND INK ENGINE & PDF EXPORT
+         ------------------------------------------------------------------- */
+      let saveNotesTimer = null;
+      function scheduleSaveNotes() {
+        clearTimeout(saveNotesTimer);
+        saveNotesTimer = setTimeout(() => {
+          try {
+            localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(state.notes));
+          } catch (e) {
+            showToast('Note storage full - export to PDF to keep notes.');
+          }
+        }, 250);
+      }
+
+      function getCurrentQuestion() {
+        return state.deck[state.currentIndex] || null;
+      }
+
+      function getNoteForQuestion(q, create = false) {
+        if (!q || !q.noteId) return null;
+        if (!state.notes[q.noteId] && create) {
+          state.notes[q.noteId] = { text: '', strokes: [] };
+        }
+        return state.notes[q.noteId] || null;
+      }
+
+      function hasSlideNote(q) {
+        const n = getNoteForQuestion(q, false);
+        if (!n) return false;
+        return Boolean((n.text && n.text.trim().length > 0) || (n.strokes && n.strokes.length > 0));
+      }
+
+      function pruneEmptyNote(q) {
+        if (!q || !q.noteId) return;
+        const n = state.notes[q.noteId];
+        if (n && (!n.text || !n.text.trim()) && (!n.strokes || n.strokes.length === 0)) {
+          delete state.notes[q.noteId];
+        }
+      }
+
+      function autoResizeNoteInput() {
+        el.slideNoteInput.style.height = 'auto';
+        el.slideNoteInput.style.height = Math.max(44, el.slideNoteInput.scrollHeight) + 'px';
+      }
+
+      function updateAnnotateDockBadge() {
+        const q = getCurrentQuestion();
+        const hasNote = hasSlideNote(q);
+        el.btnToggleAnnotate.classList.toggle('note-active', state.annotate.open || hasNote);
+      }
+
+      function syncSlideNoteUI(forceOpenTextBox = false) {
+        const q = getCurrentQuestion();
+        const n = getNoteForQuestion(q, false);
+        const text = n ? (n.text || '') : '';
+        el.slideNoteInput.value = text;
+
+        const showBox = forceOpenTextBox || text.trim().length > 0;
+        el.slideNoteBox.classList.toggle('hidden', !showBox);
+        if (showBox) autoResizeNoteInput();
+        updateAnnotateDockBadge();
+      }
+
+      function updateInkCanvasMode() {
+        const drawingTools = state.annotate.open && (state.annotate.tool === 'pen' || state.annotate.tool === 'highlighter');
+        const erasingTool = state.annotate.open && state.annotate.tool === 'eraser';
+        el.inkCanvas.classList.toggle('is-drawing', drawingTools);
+        el.inkCanvas.classList.toggle('is-erasing', erasingTool);
+
+        el.annotateBar.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tool === state.annotate.tool);
+        });
+        el.annotateBar.querySelectorAll('.ink-swatch').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.ink.toLowerCase() === state.annotate.color.toLowerCase());
+        });
+        el.annotateBar.querySelectorAll('.size-btn').forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.size) === state.annotate.size);
+        });
+      }
+
+      function setAnnotateOpen(open) {
+        state.annotate.open = Boolean(open);
+        el.annotateBar.classList.toggle('hidden', !state.annotate.open || state.uiHidden);
+        if (state.annotate.open && state.annotate.tool === 'cursor') {
+          state.annotate.tool = 'pen';
+        }
+        updateInkCanvasMode();
+        updateAnnotateDockBadge();
+        if (state.isPresenting) {
+          requestAnimationFrame(() => resizeAndRedrawInk());
+        }
+      }
+
+      function drawSingleStroke(ctx, stroke, scaleX) {
+        const pts = stroke.points;
+        if (!pts || pts.length === 0) return;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        let width = (stroke.size || 4) * scaleX;
+        if (stroke.tool === 'eraser') {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.strokeStyle = 'rgba(0,0,0,1)';
+          ctx.fillStyle = 'rgba(0,0,0,1)';
+          ctx.globalAlpha = 1;
+          width = (stroke.size || 4) * 5 * scaleX;
+        } else if (stroke.tool === 'highlighter') {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = stroke.color || '#FFD600';
+          ctx.fillStyle = stroke.color || '#FFD600';
+          ctx.globalAlpha = 0.34;
+          width = (stroke.size || 4) * 4.5 * scaleX;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = stroke.color || '#D90429';
+          ctx.fillStyle = stroke.color || '#D90429';
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.lineWidth = width;
+
+        if (pts.length === 1) {
+          ctx.beginPath();
+          ctx.arc(pts[0][0] * scaleX, pts[0][1] * scaleX, width / 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          return;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0] * scaleX, pts[0][1] * scaleX);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const xc = ((pts[i][0] + pts[i + 1][0]) * 0.5) * scaleX;
+          const yc = ((pts[i][1] + pts[i + 1][1]) * 0.5) * scaleX;
+          ctx.quadraticCurveTo(pts[i][0] * scaleX, pts[i][1] * scaleX, xc, yc);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last[0] * scaleX, last[1] * scaleX);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderStrokesToCtx(ctx, strokes, targetWidth, targetHeight) {
+        ctx.clearRect(0, 0, targetWidth, targetHeight);
+        if (!strokes || strokes.length === 0) return;
+        for (let i = 0; i < strokes.length; i++) {
+          const st = strokes[i];
+          const sx = st.refW ? (targetWidth / st.refW) : 1;
+          drawSingleStroke(ctx, st, sx);
+        }
+      }
+
+      function resizeAndRedrawInk() {
+        if (!state.isPresenting) return;
+        const w = Math.max(1, Math.round(el.slideCanvas.offsetWidth));
+        const h = Math.max(1, Math.round(el.slideCanvas.offsetHeight));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const targetW = Math.round(w * dpr);
+        const targetH = Math.round(h * dpr);
+        if (el.inkCanvas.width !== targetW || el.inkCanvas.height !== targetH) {
+          el.inkCanvas.width = targetW;
+          el.inkCanvas.height = targetH;
+        }
+
+        const ctx = el.inkCanvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const q = getCurrentQuestion();
+        const note = getNoteForQuestion(q, false);
+        const strokes = note ? note.strokes : [];
+        renderStrokesToCtx(ctx, strokes, w, h);
+        if (state.annotate.activeStroke) {
+          const sx = state.annotate.activeStroke.refW ? (w / state.annotate.activeStroke.refW) : 1;
+          drawSingleStroke(ctx, state.annotate.activeStroke, sx);
+        }
+      }
+
+      function undoLastStroke() {
+        const q = getCurrentQuestion();
+        const note = getNoteForQuestion(q, false);
+        if (!note || !note.strokes || note.strokes.length === 0) {
+          showToast('Nothing to undo on this slide.');
+          return;
+        }
+        note.strokes.pop();
+        pruneEmptyNote(q);
+        scheduleSaveNotes();
+        resizeAndRedrawInk();
+        updateAnnotateDockBadge();
+      }
+
+      function clearCurrentSlideInk() {
+        const q = getCurrentQuestion();
+        const note = getNoteForQuestion(q, false);
+        if (!note || !note.strokes || note.strokes.length === 0) return;
+        note.strokes = [];
+        pruneEmptyNote(q);
+        scheduleSaveNotes();
+        resizeAndRedrawInk();
+        updateAnnotateDockBadge();
+        showToast('Cleared drawings on this slide.');
+      }
+
+      function getPointerLocalCoords(e) {
+        const rect = el.slideCanvas.getBoundingClientRect();
+        return [
+          Math.round((e.clientX - rect.left) * 10) / 10,
+          Math.round((e.clientY - rect.top) * 10) / 10
+        ];
+      }
+
+      function onInkPointerDown(e) {
+        if (!state.annotate.open || state.annotate.tool === 'cursor') return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+        e.preventDefault();
+        const q = getCurrentQuestion();
+        if (!q) return;
+
+        state.annotate.drawing = true;
+        state.annotate.pointerId = e.pointerId;
+        el.inkCanvas.setPointerCapture(e.pointerId);
+
+        const pt = getPointerLocalCoords(e);
+        state.annotate.activeStroke = {
+          tool: state.annotate.tool,
+          color: state.annotate.color,
+          size: state.annotate.size,
+          refW: Math.max(1, Math.round(el.slideCanvas.offsetWidth)),
+          points: [pt]
+        };
+        resizeAndRedrawInk();
+      }
+
+      function onInkPointerMove(e) {
+        if (!state.annotate.drawing || state.annotate.pointerId !== e.pointerId || !state.annotate.activeStroke) return;
+        e.preventDefault();
+        const pt = getPointerLocalCoords(e);
+        const pts = state.annotate.activeStroke.points;
+        const prev = pts[pts.length - 1];
+        const dx = pt[0] - prev[0];
+        const dy = pt[1] - prev[1];
+        if (dx * dx + dy * dy < 2.25) return;
+        pts.push(pt);
+        resizeAndRedrawInk();
+      }
+
+      function finishInkStroke(e) {
+        if (!state.annotate.drawing || (e && state.annotate.pointerId !== e.pointerId)) return;
+        const stroke = state.annotate.activeStroke;
+        state.annotate.drawing = false;
+        state.annotate.activeStroke = null;
+        state.annotate.pointerId = null;
+
+        if (stroke && stroke.points.length > 0) {
+          const q = getCurrentQuestion();
+          const note = getNoteForQuestion(q, true);
+          if (note) {
+            note.strokes.push(stroke);
+            scheduleSaveNotes();
+            updateAnnotateDockBadge();
+          }
+        }
+        resizeAndRedrawInk();
+      }
+
+      /* --- PDF EXPORT --- */
+      function getExportSourceDeck() {
+        if (state.isPresenting && state.deck.length > 0) return state.deck;
+        return state.questions;
+      }
+
+      function openExportModal() {
+        const deck = getExportSourceDeck();
+        if (deck.length === 0) {
+          showToast('Add at least one question before exporting.');
+          return;
+        }
+        const annotatedCount = deck.filter((q) => hasSlideNote(q)).length;
+        el.lblExportAll.textContent = `All slides (${deck.length})`;
+        el.lblExportAnnotated.textContent = `Only slides with notes or drawings (${annotatedCount})`;
+        el.rowExportCurrent.classList.toggle('hidden', !state.isPresenting);
+
+        if (!state.isPresenting) {
+          const curRadio = el.exportModal.querySelector('input[name="exportScope"][value="current"]');
+          if (curRadio && curRadio.checked) {
+            el.exportModal.querySelector('input[name="exportScope"][value="all"]').checked = true;
+          }
+        }
+        el.exportModal.classList.remove('hidden');
+      }
+
+      function closeExportModal() {
+        el.exportModal.classList.add('hidden');
+      }
+
+      function renderStrokesToDataUrl(strokes, stageW, stageH) {
+        const dpr = 2;
+        const off = document.createElement('canvas');
+        off.width = Math.max(1, Math.round(stageW * dpr));
+        off.height = Math.max(1, Math.round(stageH * dpr));
+        const ctx = off.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderStrokesToCtx(ctx, strokes, stageW, stageH);
+        return off.toDataURL('image/png');
+      }
+
+      async function exportSlidesToPdf() {
+        const deck = getExportSourceDeck();
+        const scope = el.exportModal.querySelector('input[name="exportScope"]:checked')?.value || 'all';
+        const includeAnswers = el.chkExportAnswers.checked;
+        const includeNotes = el.chkExportNotes.checked;
+
+        let items = deck.map((q, idx) => ({ q, idx }));
+        if (scope === 'current' && state.isPresenting) {
+          items = [{ q: deck[state.currentIndex], idx: state.currentIndex }];
+        } else if (scope === 'annotated') {
+          items = items.filter((item) => hasSlideNote(item.q));
+        }
+
+        if (items.length === 0) {
+          showToast('No slides match the selected export filter.');
+          return;
+        }
+
+        const root = el.printExportRoot;
+        root.innerHTML = '';
+
+        // Stage off-screen briefly so exact scrollHeight can be measured for zero-clip scaling
+        root.style.display = 'block';
+        root.style.position = 'fixed';
+        root.style.left = '-99999px';
+        root.style.top = '0';
+        root.style.visibility = 'hidden';
+
+        const defaultStageW = Math.max(900, Math.min(1240, Math.round(el.slideCanvas.offsetWidth || window.innerWidth || 1080)));
+        const maxPrintW = 1000;
+        const maxPrintH = 710;
+        const decodePromises = [];
+
+        items.forEach(({ q, idx }) => {
+          const note = getNoteForQuestion(q, false);
+          const strokes = (includeNotes && note && note.strokes) ? note.strokes : [];
+          const noteText = (includeNotes && note && note.text) ? note.text.trim() : '';
+
+          // Match exact width used when drawing strokes so ink aligns pixel-for-pixel
+          const stageW = (strokes.length > 0 && strokes[0].refW) ? strokes[0].refW : defaultStageW;
+
+          const page = document.createElement('div');
+          page.className = 'print-page';
+
+          const scaleBox = document.createElement('div');
+          scaleBox.className = 'print-scale-box';
+
+          const stage = document.createElement('div');
+          stage.className = 'print-stage' + (state.settings.frameStyle === 'brutalist' ? ' mode-brutalist' : '');
+          stage.style.width = `${stageW}px`;
+
+          // Banner
+          const bannerRow = document.createElement('div');
+          bannerRow.className = 'slide-banner-row';
+          const banner = document.createElement('div');
+          banner.className = 'slide-banner';
+          banner.textContent = getEffectiveBannerTitle(q);
+          bannerRow.appendChild(banner);
+          stage.appendChild(bannerRow);
+
+          // Content
+          const contentBox = document.createElement('div');
+          contentBox.className = 'slide-content';
+
+          const displayNum = state.settings.numberingMode === 'sequential' ? idx + 1 : q.originalNumber;
+          const qDiv = document.createElement('div');
+          qDiv.className = 'slide-question';
+          qDiv.textContent = `${displayNum}. ${q.question}`;
+          contentBox.appendChild(qDiv);
+
+          const choicesDiv = document.createElement('div');
+          choicesDiv.className = 'slide-choices';
+          q.choices.forEach((choice) => {
+            const row = document.createElement('div');
+            row.className = 'choice-row';
+            if (includeAnswers && q.answer && choice.letter === q.answer) {
+              row.classList.add('is-correct');
+            }
+            const lSpan = document.createElement('span');
+            lSpan.className = 'choice-letter';
+            lSpan.textContent = `${choice.letter}.`;
+            const tSpan = document.createElement('span');
+            tSpan.className = 'choice-text';
+            tSpan.textContent = choice.text;
+            row.appendChild(lSpan);
+            row.appendChild(tSpan);
+            choicesDiv.appendChild(row);
+          });
+          contentBox.appendChild(choicesDiv);
+
+          if (includeAnswers && q.explanation && q.explanation.trim().length > 0) {
+            const expBox = document.createElement('div');
+            expBox.className = 'explanation-box';
+            const expHead = document.createElement('div');
+            expHead.className = 'explanation-header';
+            expHead.textContent = 'EXPLANATION';
+            const expP = document.createElement('p');
+            expP.className = 'explanation-text';
+            expP.textContent = q.explanation;
+            expBox.appendChild(expHead);
+            expBox.appendChild(expP);
+            contentBox.appendChild(expBox);
+          }
+
+          if (noteText.length > 0) {
+            const nBox = document.createElement('div');
+            nBox.className = 'slide-note-box';
+            const nHead = document.createElement('div');
+            nHead.className = 'slide-note-header';
+            const nBadge = document.createElement('span');
+            nBadge.className = 'slide-note-badge';
+            nBadge.textContent = 'SLIDE NOTE';
+            nHead.appendChild(nBadge);
+            const nP = document.createElement('p');
+            nP.className = 'print-note-text';
+            nP.textContent = noteText;
+            nBox.appendChild(nHead);
+            nBox.appendChild(nP);
+            contentBox.appendChild(nBox);
+          }
+
+          stage.appendChild(contentBox);
+
+          const footer = document.createElement('div');
+          footer.className = 'print-page-footer';
+          footer.textContent = `${idx + 1} / ${deck.length}`;
+          stage.appendChild(footer);
+
+          scaleBox.appendChild(stage);
+          page.appendChild(scaleBox);
+          root.appendChild(page);
+
+          // Measure natural height + any ink bounds so drawings never clip
+          let maxInkY = 0;
+          strokes.forEach((st) => {
+            const sx = st.refW ? (stageW / st.refW) : 1;
+            st.points.forEach((pt) => {
+              const yScaled = pt[1] * sx + 24;
+              if (yScaled > maxInkY) maxInkY = yScaled;
+            });
+          });
+
+          const stageH = Math.max(Math.ceil(stage.scrollHeight) + 28, Math.ceil(maxInkY), 520);
+          stage.style.height = `${stageH}px`;
+
+          if (strokes.length > 0) {
+            const img = document.createElement('img');
+            img.className = 'print-ink-img';
+            img.alt = '';
+            img.src = renderStrokesToDataUrl(strokes, stageW, stageH);
+            if (img.decode) {
+              decodePromises.push(img.decode().catch(() => {}));
+            }
+            stage.appendChild(img);
+          }
+
+          const scale = Math.min(maxPrintW / stageW, maxPrintH / stageH, 1);
+          stage.style.transform = `scale(${scale})`;
+          scaleBox.style.width = `${Math.ceil(stageW * scale)}px`;
+          scaleBox.style.height = `${Math.ceil(stageH * scale)}px`;
+        });
+
+        await Promise.all(decodePromises);
+
+        // Clear inline off-screen styles so @media print rules take over cleanly
+        root.removeAttribute('style');
+        closeExportModal();
+
+        requestAnimationFrame(() => {
+          window.print();
+        });
+      }
+
+      function initAnnotationsAndExport() {
+        // Dock & Setup buttons
+        el.btnToggleAnnotate.addEventListener('click', () => setAnnotateOpen(!state.annotate.open));
+        el.btnExportPdf.addEventListener('click', openExportModal);
+        el.btnExportPdfSetup.addEventListener('click', openExportModal);
+
+        // Annotation toolbar controls
+        el.annotateBar.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.annotate.tool = btn.dataset.tool;
+            updateInkCanvasMode();
+          });
+        });
+
+        el.annotateBar.querySelectorAll('.ink-swatch').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.annotate.color = btn.dataset.ink;
+            if (state.annotate.tool === 'eraser' || state.annotate.tool === 'cursor') {
+              state.annotate.tool = 'pen';
+            }
+            updateInkCanvasMode();
+          });
+        });
+
+        el.annotateBar.querySelectorAll('.size-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.annotate.size = Number(btn.dataset.size);
+            updateInkCanvasMode();
+          });
+        });
+
+        el.btnToggleTextNote.addEventListener('click', () => {
+          const isHidden = el.slideNoteBox.classList.contains('hidden');
+          if (isHidden) {
+            state.annotate.tool = 'cursor';
+            updateInkCanvasMode();
+            syncSlideNoteUI(true);
+            el.slideNoteInput.focus();
+            ensureExplanationVisible();
+          } else {
+            const q = getCurrentQuestion();
+            const n = getNoteForQuestion(q, false);
+            if (!n || !n.text || !n.text.trim()) {
+              el.slideNoteBox.classList.add('hidden');
+            } else {
+              el.slideNoteInput.focus();
+            }
+          }
+          requestAnimationFrame(() => resizeAndRedrawInk());
+        });
+
+        el.btnUndoInk.addEventListener('click', undoLastStroke);
+        el.btnClearInk.addEventListener('click', clearCurrentSlideInk);
+        el.btnCloseAnnotate.addEventListener('click', () => setAnnotateOpen(false));
+
+        // Typed slide note events
+        el.slideNoteInput.addEventListener('input', () => {
+          const q = getCurrentQuestion();
+          if (!q) return;
+          const val = el.slideNoteInput.value;
+          if (val.trim().length > 0) {
+            const note = getNoteForQuestion(q, true);
+            note.text = val;
+          } else {
+            const note = getNoteForQuestion(q, false);
+            if (note) note.text = '';
+            pruneEmptyNote(q);
+          }
+          autoResizeNoteInput();
+          scheduleSaveNotes();
+          updateAnnotateDockBadge();
+          requestAnimationFrame(() => resizeAndRedrawInk());
+        });
+
+        el.btnClearSlideNoteText.addEventListener('click', () => {
+          const q = getCurrentQuestion();
+          if (!q) return;
+          el.slideNoteInput.value = '';
+          const note = getNoteForQuestion(q, false);
+          if (note) note.text = '';
+          pruneEmptyNote(q);
+          el.slideNoteBox.classList.add('hidden');
+          scheduleSaveNotes();
+          updateAnnotateDockBadge();
+          requestAnimationFrame(() => resizeAndRedrawInk());
+        });
+
+        // Ink canvas pointer events
+        el.inkCanvas.addEventListener('pointerdown', onInkPointerDown);
+        el.inkCanvas.addEventListener('pointermove', onInkPointerMove);
+        el.inkCanvas.addEventListener('pointerup', finishInkStroke);
+        el.inkCanvas.addEventListener('pointercancel', finishInkStroke);
+
+        // Keep ink crisp on slide/window resize
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => {
+            if (state.isPresenting) resizeAndRedrawInk();
+          });
+          ro.observe(el.slideCanvas);
+        }
+        window.addEventListener('resize', () => {
+          if (state.isPresenting) resizeAndRedrawInk();
+        });
+
+        // Export modal events
+        el.btnCloseExport.addEventListener('click', closeExportModal);
+        el.exportModal.addEventListener('click', (e) => {
+          if (e.target === el.exportModal) closeExportModal();
+        });
+        el.btnConfirmExportPdf.addEventListener('click', exportSlidesToPdf);
+
+        el.btnClearAllNotes.addEventListener('click', () => {
+          if (Object.keys(state.notes).length === 0) {
+            showToast('No saved notes to clear.');
+            return;
+          }
+          if (!window.confirm('Clear all saved drawings and typed notes across all slides?')) return;
+          state.notes = {};
+          try {
+            localStorage.removeItem(STORAGE_KEYS.NOTES);
+          } catch (e) { /* ignore */ }
+          if (state.isPresenting) {
+            syncSlideNoteUI();
+            resizeAndRedrawInk();
+          }
+          closeExportModal();
+          showToast('All saved slide notes cleared.');
+        });
+
+        window.addEventListener('afterprint', () => {
+          el.printExportRoot.innerHTML = '';
+        });
+      }
+      /* -------------------------------------------------------------------
          13. INITIALIZATION
          ------------------------------------------------------------------- */
       loadSavedState();
       handleRawInputChange();
       applySettingsToUI();
+      initAnnotationsAndExport();
     })();
   </script>
 </body>
