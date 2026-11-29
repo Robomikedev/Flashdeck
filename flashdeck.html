@@ -449,6 +449,7 @@
       flex-direction: column;
       z-index: 50;
       overflow-y: auto;
+      scrollbar-gutter: stable;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
@@ -611,7 +612,6 @@
     .choice-row.is-correct {
       border: 3px solid var(--accent-red);
       background-color: var(--highlight-fill);
-      font-weight: 500;
     }
 
     .choice-row.is-wrong-picked {
@@ -660,26 +660,11 @@
       margin: 0;
     }
 
-    /* Keep explanation visible above dock on short non-fullscreen viewports */
+    /* Keep explanation compact on short viewports without shifting question/choices */
     @media (max-height: 820px) {
-      .slide-canvas.has-explanation .slide-banner-row {
-        margin-top: 10px;
-      }
-      .slide-canvas.has-explanation .slide-content {
-        padding-top: 0.7rem;
-      }
-      .slide-canvas.has-explanation .slide-question {
-        margin-bottom: 0.6rem;
-      }
-      .slide-canvas.has-explanation .slide-choices {
-        gap: 0.22rem;
-      }
-      .slide-canvas.has-explanation .choice-row {
-        padding: 0.2rem 0.75rem 0.2rem 0.55rem;
-      }
-      .slide-canvas.has-explanation .explanation-box {
-        margin-top: 0.6rem;
-        padding: 0.6rem 0.9rem;
+      .explanation-box {
+        margin-top: 0.75rem;
+        padding: 0.65rem 0.95rem;
       }
     }
     /* ==========================================================================
@@ -726,8 +711,7 @@
     }
 
     /* Inline Top-Right Keyboard Shortcut Badges on Buttons (Desktop Only) */
-    .control-dock .nb-btn[data-kbd],
-    #showUiTrigger[data-kbd] {
+    .control-dock .nb-btn[data-kbd] {
       position: relative;
     }
 
@@ -761,9 +745,9 @@
     /* Subtle Show-UI Trigger when Dock is Hidden */
     #showUiTrigger {
       position: fixed;
-      bottom: 0.85rem;
-      right: 0.85rem;
-      z-index: 65;
+      bottom: max(0.85rem, env(safe-area-inset-bottom));
+      right: max(0.85rem, env(safe-area-inset-right));
+      z-index: 80;
       opacity: 0.35;
       transition: opacity 0.15s ease;
     }
@@ -1226,19 +1210,23 @@
       <section class="nb-card panel">
         <div class="panel-header">
           <h2 class="panel-title">1. Paste Text or Upload .TXT</h2>
-          <div style="display:flex; gap:0.5rem;">
+          <div style="display:flex; align-items:center; gap:0.6rem;">
+            <label style="display:inline-flex; align-items:center; gap:0.3rem; font-family:var(--font-mono); font-size:0.74rem; font-weight:700; text-transform:uppercase; cursor:pointer;" title="Append uploaded files to existing text instead of replacing">
+              <input id="chkAppendFiles" type="checkbox" class="nb-checkbox" style="width:16px; height:16px;" />
+              Append
+            </label>
             <button id="btnClearText" class="nb-btn nb-btn-sm" type="button">Clear</button>
           </div>
         </div>
 
         <!-- Drag & Drop Zone -->
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload a .txt file">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload one or more .txt files">
           <div>
-            <div class="dropzone-text">Drop a <strong>.txt</strong> file here or click to browse</div>
-            <div class="dropzone-sub">Format: TITLE → MULTIPLE CHOICE → 1. Question → a–d choices → ANS: B → Explanation</div>
+            <div class="dropzone-text">Drop <strong>.txt</strong> file(s) here or click to browse</div>
+            <div class="dropzone-sub">Select or drop multiple .txt decks &mdash; Format: TITLE &rarr; MULTIPLE CHOICE &rarr; 1. Q &rarr; a&ndash;d &rarr; ANS: B</div>
           </div>
-          <button id="btnPickFile" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Choose .TXT</button>
-          <input id="fileInput" type="file" accept=".txt,text/plain" class="hidden" />
+          <button id="btnPickFile" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Choose .TXT(s)</button>
+          <input id="fileInput" type="file" accept=".txt,text/plain" multiple class="hidden" />
         </div>
 
         <!-- Raw Textarea -->
@@ -1565,6 +1553,7 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         rawInput: document.getElementById('rawInput'),
         btnLoadSample: document.getElementById('btnLoadSample'),
         btnClearText: document.getElementById('btnClearText'),
+        chkAppendFiles: document.getElementById('chkAppendFiles'),
         btnOpenSettingsSetup: document.getElementById('btnOpenSettingsSetup'),
         parseStatusBadge: document.getElementById('parseStatusBadge'),
         detectedTitleDisplay: document.getElementById('detectedTitleDisplay'),
@@ -1691,25 +1680,44 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         const reChoice = /^\s*([a-fA-F])\s*[\.\)]\s+(.+)$/;
         const reAnswer = /^\s*ANS(?:WER)?\s*[:\-]\s*([a-fA-F])\b(.*)$/i;
         const reHeaderIgnore = /^\s*MULTIPLE\s+CHOICE\s*$/i;
+        const reFileBreak = /^\s*---+\s*FILE:.*?---+\s*$/i;
 
-        // Find first question line index to extract Title before it
+        // Find first question line index to extract primary Title before it
         let firstQIdx = lines.findIndex((line) => reQuestion.test(line));
         if (firstQIdx === -1) firstQIdx = lines.length;
 
+        let foundFirstTitle = false;
         for (let i = 0; i < firstQIdx; i++) {
           const trimmed = lines[i].trim();
-          if (!trimmed) continue;
-          if (reHeaderIgnore.test(trimmed)) continue;
-          title = trimmed;
-          break;
+          if (!trimmed || reHeaderIgnore.test(trimmed)) continue;
+          if (reFileBreak.test(trimmed)) {
+            foundFirstTitle = false;
+            continue;
+          }
+          if (!foundFirstTitle) {
+            title = trimmed;
+            foundFirstTitle = true;
+          }
         }
 
         let currentQ = null;
-        let mode = 'idle'; // 'question' | 'choice' | 'explanation'
+        let currentSectionTitle = title;
+        let mode = 'idle'; // 'idle' | 'fileHeader' | 'question' | 'choice' | 'explanation'
 
         for (let i = firstQIdx; i < lines.length; i++) {
           const rawLine = lines[i];
           const trimmed = rawLine.trim();
+
+          // Reset question/header state across merged file boundaries
+          if (reFileBreak.test(trimmed)) {
+            if (currentQ) {
+              questions.push(finalizeQuestion(currentQ));
+              currentQ = null;
+            }
+            currentSectionTitle = '';
+            mode = 'fileHeader';
+            continue;
+          }
 
           // Ignore standalone MULTIPLE CHOICE header if repeated
           if (reHeaderIgnore.test(trimmed)) continue;
@@ -1720,6 +1728,7 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
             if (currentQ) questions.push(finalizeQuestion(currentQ));
             currentQ = {
               originalNumber: qMatch[1],
+              sectionTitle: currentSectionTitle || title,
               question: qMatch[2].trim(),
               choices: [],
               answer: '',
@@ -1729,7 +1738,12 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
             continue;
           }
 
-          if (!currentQ) continue;
+          if (!currentQ) {
+            if (mode === 'fileHeader' && trimmed && !currentSectionTitle) {
+              currentSectionTitle = trimmed;
+            }
+            continue;
+          }
 
           // Check for ANS: <letter>
           const ansMatch = rawLine.match(reAnswer);
@@ -1782,7 +1796,6 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
 
         return { title, questions };
       }
-
       function finalizeQuestion(q) {
         return {
           ...q,
@@ -1794,9 +1807,10 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
       /* -------------------------------------------------------------------
          6. SETUP VIEW RENDERING
          ------------------------------------------------------------------- */
-      function getEffectiveBannerTitle() {
+      function getEffectiveBannerTitle(q = null) {
         const override = state.settings.titleOverride.trim();
         if (override) return override;
+        if (q && q.sectionTitle) return q.sectionTitle;
         return state.parsedTitle || 'REFRESHER PROBLEM';
       }
 
@@ -1817,7 +1831,10 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         const count = state.questions.length;
         el.parseStatusBadge.textContent = `${count} QUESTION${count === 1 ? '' : 'S'}`;
         el.detectedCountDisplay.textContent = String(count);
-        el.detectedTitleDisplay.textContent = getEffectiveBannerTitle();
+        const uniqueTitles = new Set(state.questions.map((q) => q.sectionTitle).filter(Boolean));
+        el.detectedTitleDisplay.textContent = (!state.settings.titleOverride.trim() && uniqueTitles.size > 1)
+          ? `${getEffectiveBannerTitle()} (+${uniqueTitles.size - 1})`
+          : getEffectiveBannerTitle();
         el.btnStartFlash.disabled = count === 0;
 
         if (count === 0) {
@@ -1957,7 +1974,7 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         if (!q) return;
 
         // Banner
-        el.slideBanner.textContent = getEffectiveBannerTitle();
+        el.slideBanner.textContent = getEffectiveBannerTitle(q);
 
         // Question text with numbering mode
         const displayNum = state.settings.numberingMode === 'sequential'
@@ -2003,7 +2020,6 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         // Explanation
         const hasExp = Boolean(q.explanation && q.explanation.trim().length > 0);
         const showingExp = state.isRevealed && state.showExplanation && hasExp;
-        el.slideCanvas.classList.toggle('has-explanation', showingExp);
         if (showingExp) {
           el.slideExplanationText.textContent = q.explanation;
           el.slideExplanationBox.classList.remove('hidden');
@@ -2190,20 +2206,64 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
       /* -------------------------------------------------------------------
          11. FILE UPLOAD HANDLER
          ------------------------------------------------------------------- */
-      function readTxtFile(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          el.rawInput.value = e.target.result || '';
-          handleRawInputChange();
-          showToast(`Loaded "${file.name}" (${state.questions.length} questions)`);
-        };
-        reader.onerror = () => {
-          showToast('Failed to read file.');
-        };
-        reader.readAsText(file);
+      function readSingleFileAsText(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve({ name: file.name, text: (e.target.result || '').trim() });
+          reader.onerror = () => reject(new Error(file.name));
+          reader.readAsText(file);
+        });
       }
 
+      async function readTxtFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+
+        const validFiles = files.filter((f) => f.type === 'text/plain' || /\.txt$/i.test(f.name));
+        const skippedCount = files.length - validFiles.length;
+
+        if (validFiles.length === 0) {
+          showToast('Please select valid .txt files.');
+          return;
+        }
+
+        // Preserve natural filename order (e.g. part1, part2, part10)
+        validFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+        const results = await Promise.allSettled(validFiles.map(readSingleFileAsText));
+        const loaded = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+        const failedCount = results.length - loaded.length;
+
+        if (loaded.length === 0) {
+          showToast('Failed to read selected file(s).');
+          return;
+        }
+
+        const shouldAppend = Boolean(el.chkAppendFiles && el.chkAppendFiles.checked && el.rawInput.value.trim().length > 0);
+        let merged = '';
+
+        if (shouldAppend) {
+          const appendedBlocks = loaded.map((item) => `--- FILE: ${item.name} ---\n\n${item.text}`);
+          merged = `${el.rawInput.value.trimEnd()}\n\n${appendedBlocks.join('\n\n')}`;
+        } else if (loaded.length === 1) {
+          merged = loaded[0].text;
+        } else {
+          merged = loaded
+            .map((item, idx) => (idx === 0 ? item.text : `--- FILE: ${item.name} ---\n\n${item.text}`))
+            .join('\n\n');
+        }
+
+        el.rawInput.value = merged;
+        handleRawInputChange();
+
+        const actionVerb = shouldAppend ? 'Appended' : 'Loaded';
+        const label = loaded.length === 1 ? `"${loaded[0].name}"` : `${loaded.length} files`;
+        const notes = [];
+        if (skippedCount > 0) notes.push(`skipped ${skippedCount} non-.txt`);
+        if (failedCount > 0) notes.push(`${failedCount} failed`);
+        const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
+        showToast(`${actionVerb} ${label} - ${state.questions.length} total questions${suffix}`);
+      }
       /* -------------------------------------------------------------------
          12. EVENT LISTENERS
          ------------------------------------------------------------------- */
@@ -2236,8 +2296,8 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
       });
 
       el.fileInput.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) {
-          readTxtFile(e.target.files[0]);
+        if (e.target.files && e.target.files.length > 0) {
+          readTxtFiles(e.target.files);
           e.target.value = '';
         }
       });
@@ -2257,8 +2317,8 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
       });
 
       el.dropzone.addEventListener('drop', (e) => {
-        const file = e.dataTransfer?.files?.[0];
-        if (file) readTxtFile(file);
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) readTxtFiles(files);
       });
 
       el.btnStartFlash.addEventListener('click', () => startPresentation(0));
