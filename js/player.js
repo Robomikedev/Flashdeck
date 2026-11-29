@@ -547,10 +547,42 @@ function readFileString(file) {
   });
 }
 
+function hasPdfMagicBytes(u8) {
+  if (!u8 || u8.length < 5) return false;
+  let i = 0;
+  // Skip optional UTF-8 BOM or leading whitespace
+  if (u8.length >= 3 && u8[0] === 0xef && u8[1] === 0xbb && u8[2] === 0xbf) i = 3;
+  while (i < u8.length && (u8[i] === 0x20 || u8[i] === 0x09 || u8[i] === 0x0a || u8[i] === 0x0d)) i++;
+  return (
+    i + 4 < u8.length &&
+    u8[i] === 0x25 &&     // %
+    u8[i + 1] === 0x50 && // P
+    u8[i + 2] === 0x44 && // D
+    u8[i + 3] === 0x46 && // F
+    u8[i + 4] === 0x2d    // -
+  );
+}
+
+function isLikelyPlainTextBytes(u8) {
+  if (!u8 || u8.length === 0) return false;
+  for (let i = 0; i < u8.length; i++) {
+    const b = u8[i];
+    if (b === 0 || (b < 0x09) || (b >= 0x0e && b <= 0x1f) || b === 0x7f) {
+      return false;
+    }
+  }
+  return true;
+}
+
 async function classifyUploadedFile(file) {
   if (!file) return { file, kind: 'unsupported' };
   const name = file.name || '';
   const type = (file.type || '').toLowerCase();
+
+  // Explicitly reject PDF files by extension or MIME type
+  if (/\.pdf$/i.test(name) || type === 'application/pdf') {
+    return { file, kind: 'pdf' };
+  }
 
   if (isAnkiPackageFile(file)) {
     return { file, kind: 'anki' };
@@ -558,6 +590,16 @@ async function classifyUploadedFile(file) {
   if (isStandaloneImageFile(file)) {
     return { file, kind: 'image' };
   }
+
+  // Sniff header bytes (catches PDFs with stripped/renamed extensions and WebView content:// handles)
+  const head = typeof sniffFileHeaderBytes === 'function'
+    ? await sniffFileHeaderBytes(file, 512)
+    : new Uint8Array(0);
+
+  if (hasPdfMagicBytes(head)) {
+    return { file, kind: 'pdf' };
+  }
+
   if (/\.csv$/i.test(name) || type === 'text/csv' || type === 'application/vnd.ms-excel') {
     return { file, kind: 'csv' };
   }
@@ -565,27 +607,25 @@ async function classifyUploadedFile(file) {
     return { file, kind: 'text' };
   }
 
-  // Fallback for Messenger/Android WebView content:// files with stripped names or empty/generic MIME types
-  if (typeof sniffFileHeaderBytes === 'function') {
-    const head = await sniffFileHeaderBytes(file, 16);
-    if (typeof hasZipMagicBytes === 'function' && hasZipMagicBytes(head)) {
-      return { file, kind: 'anki' };
+  // Reject other explicit unsupported extensions instead of falling through to text sniffing
+  const extMatch = name.match(/\.([a-z0-9]{1,8})$/i);
+  const ext = extMatch ? extMatch[1].toLowerCase() : '';
+  if (ext && ext !== 'bin' && ext !== 'zip' && ext !== 'tmp') {
+    return { file, kind: 'unsupported' };
+  }
+
+  // Fallback for extensionless Android WebView content:// URIs or .zip/.bin/.tmp renames
+  if (typeof hasZipMagicBytes === 'function' && hasZipMagicBytes(head)) {
+    return { file, kind: 'anki' };
+  }
+  if (typeof detectImageMime === 'function') {
+    const imgMime = detectImageMime(head, name);
+    if (imgMime && imgMime.startsWith('image/')) {
+      return { file, kind: 'image' };
     }
-    if (typeof detectImageMime === 'function') {
-      const imgMime = detectImageMime(head, name);
-      if (imgMime && imgMime.startsWith('image/')) {
-        return { file, kind: 'image' };
-      }
-    }
-    if (head.length > 0) {
-      let hasNull = false;
-      for (let i = 0; i < head.length; i++) {
-        if (head[i] === 0) { hasNull = true; break; }
-      }
-      if (!hasNull) {
-        return { file, kind: 'text' };
-      }
-    }
+  }
+  if (!ext && isLikelyPlainTextBytes(head)) {
+    return { file, kind: 'text' };
   }
 
   return { file, kind: 'unsupported' };
@@ -623,6 +663,7 @@ async function readTxtFiles(fileList) {
   if (files.length === 0) return;
 
   const classified = await Promise.all(files.map(classifyUploadedFile));
+  const pdfCount = classified.filter((c) => c.kind === 'pdf').length;
   const imageFiles = classified.filter((c) => c.kind === 'image').map((c) => c.file);
   const deckEntries = classified.filter((c) => c.kind === 'anki' || c.kind === 'csv' || c.kind === 'text');
   const skippedCount = classified.length - deckEntries.length - imageFiles.length;
@@ -634,7 +675,11 @@ async function readTxtFiles(fileList) {
   }
 
   if (deckEntries.length === 0) {
-    showToast('Please select valid .apkg, .colpkg, .csv, .tsv, .txt, or image files.');
+    if (pdfCount > 0) {
+      showToast('PDF upload is not supported. Use .apkg, .csv, .txt, or image files.');
+    } else {
+      showToast('Please select valid .apkg, .colpkg, .csv, .tsv, .txt, or image files.');
+    }
     return;
   }
 
@@ -687,7 +732,8 @@ async function readTxtFiles(fileList) {
   const totalMedia = loaded.reduce((sum, item) => sum + (item.mediaCount || 0), 0) + imageFiles.length;
   const notes = [];
   if (totalMedia > 0) notes.push(`${totalMedia} image${totalMedia === 1 ? '' : 's'}`);
-  if (skippedCount > 0) notes.push(`skipped ${skippedCount} unsupported`);
+  if (pdfCount > 0) notes.push(`blocked ${pdfCount} PDF`);
+  if (skippedCount > pdfCount) notes.push(`skipped ${skippedCount - pdfCount} unsupported`);
   if (failedCount > 0) notes.push(`${failedCount} failed`);
   const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
 
