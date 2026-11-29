@@ -1,7 +1,7 @@
 'use strict';
 
 /* -------------------------------------------------------------------
-   5B. ANKI IMPORTER (.apkg, .colpkg, AND ANKI PLAIN-TEXT .txt/.tsv)
+   5B. ANKI IMPORTER (.apkg, .colpkg, MEDIA IMAGES & PLAIN-TEXT .txt)
    ------------------------------------------------------------------- */
 
 function isAnkiPackageFile(file) {
@@ -21,7 +21,7 @@ function isSqliteHeader(u8) {
   return true;
 }
 
-/* --- Minimal ZIP Reader (Central Directory + Native Deflate-Raw) --- */
+/* --- Low-RAM Sliced ZIP Reader (Reads Only Needed Byte Ranges) --- */
 async function inflateRawBytes(u8) {
   if (typeof DecompressionStream === 'undefined') {
     throw new Error('This browser does not support built-in ZIP decompression.');
@@ -34,16 +34,16 @@ async function inflateRawBytes(u8) {
   return new Uint8Array(ab);
 }
 
-function indexZipEntries(arrayBuffer) {
-  const bytes = new Uint8Array(arrayBuffer);
-  const dv = new DataView(arrayBuffer);
-  const decoder = new TextDecoder('utf-8');
+async function indexZipEntriesFromFile(file) {
+  const fileSize = file.size;
+  const tailLen = Math.min(fileSize, 65557);
+  const tailBuf = await file.slice(fileSize - tailLen, fileSize).arrayBuffer();
+  const tailBytes = new Uint8Array(tailBuf);
+  const tailDv = new DataView(tailBuf);
 
-  // Locate End of Central Directory (0x06054b50) scanning backward
   let eocd = -1;
-  const minPos = Math.max(0, bytes.length - 65557);
-  for (let i = bytes.length - 22; i >= minPos; i--) {
-    if (dv.getUint32(i, true) === 0x06054b50) {
+  for (let i = tailBytes.length - 22; i >= 0; i--) {
+    if (tailDv.getUint32(i, true) === 0x06054b50) {
       eocd = i;
       break;
     }
@@ -52,53 +52,56 @@ function indexZipEntries(arrayBuffer) {
     throw new Error('Invalid Anki package (not a valid ZIP archive).');
   }
 
-  const entryCount = dv.getUint16(eocd + 10, true);
-  const cdOffset = dv.getUint32(eocd + 16, true);
+  const entryCount = tailDv.getUint16(eocd + 10, true);
+  const cdSize = tailDv.getUint32(eocd + 12, true);
+  const cdOffset = tailDv.getUint32(eocd + 16, true);
   if (entryCount === 0xffff || cdOffset === 0xffffffff) {
     throw new Error('ZIP64 Anki packages over 4GB are not supported.');
   }
 
+  const cdBuf = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+  const cdBytes = new Uint8Array(cdBuf);
+  const cdDv = new DataView(cdBuf);
+  const decoder = new TextDecoder('utf-8');
+
   const entries = new Map();
-  let pos = cdOffset;
+  let pos = 0;
   for (let i = 0; i < entryCount; i++) {
-    if (pos + 46 > bytes.length || dv.getUint32(pos, true) !== 0x02014b50) break;
-    const method = dv.getUint16(pos + 10, true);
-    const compSize = dv.getUint32(pos + 20, true);
-    const uncompSize = dv.getUint32(pos + 24, true);
-    const nameLen = dv.getUint16(pos + 28, true);
-    const extraLen = dv.getUint16(pos + 30, true);
-    const commentLen = dv.getUint16(pos + 32, true);
-    const localHdrOff = dv.getUint32(pos + 42, true);
-    const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+    if (pos + 46 > cdBytes.length || cdDv.getUint32(pos, true) !== 0x02014b50) break;
+    const method = cdDv.getUint16(pos + 10, true);
+    const compSize = cdDv.getUint32(pos + 20, true);
+    const uncompSize = cdDv.getUint32(pos + 24, true);
+    const nameLen = cdDv.getUint16(pos + 28, true);
+    const extraLen = cdDv.getUint16(pos + 30, true);
+    const commentLen = cdDv.getUint16(pos + 32, true);
+    const localHdrOff = cdDv.getUint32(pos + 42, true);
+    const name = decoder.decode(cdBytes.subarray(pos + 46, pos + 46 + nameLen));
 
     entries.set(name, { name, method, compSize, uncompSize, localHdrOff });
     pos += 46 + nameLen + extraLen + commentLen;
   }
 
-  return { bytes, dv, entries };
+  return { file, entries };
 }
 
 async function readZipEntryBytes(zip, entry) {
-  const { bytes, dv } = zip;
-  const off = entry.localHdrOff;
-  if (off + 30 > bytes.length || dv.getUint32(off, true) !== 0x04034b50) {
+  const hdrBuf = await zip.file.slice(entry.localHdrOff, entry.localHdrOff + 30).arrayBuffer();
+  const hdrDv = new DataView(hdrBuf);
+  if (hdrBuf.byteLength < 30 || hdrDv.getUint32(0, true) !== 0x04034b50) {
     throw new Error(`Corrupted ZIP entry: ${entry.name}`);
   }
-  const lNameLen = dv.getUint16(off + 26, true);
-  const lExtraLen = dv.getUint16(off + 28, true);
-  const dataStart = off + 30 + lNameLen + lExtraLen;
-  const compSlice = bytes.subarray(dataStart, dataStart + entry.compSize);
+  const lNameLen = hdrDv.getUint16(26, true);
+  const lExtraLen = hdrDv.getUint16(28, true);
+  const dataStart = entry.localHdrOff + 30 + lNameLen + lExtraLen;
+  const dataBuf = await zip.file.slice(dataStart, dataStart + entry.compSize).arrayBuffer();
+  const compSlice = new Uint8Array(dataBuf);
 
-  if (entry.method === 0) {
-    return compSlice.slice();
-  }
-  if (entry.method === 8) {
-    return inflateRawBytes(compSlice);
-  }
+  if (entry.method === 0) return compSlice;
+  if (entry.method === 8) return inflateRawBytes(compSlice);
   throw new Error(`Unsupported ZIP compression method (${entry.method}) for ${entry.name}.`);
 }
 
-/* --- On-Demand Zstandard Loader (for Anki 23.10+ collection.anki21b) --- */
+/* --- On-Demand Zstandard Loader (for Anki 23.10+ anki21b & media) --- */
 let fzstdLoadPromise = null;
 function loadFzstd() {
   if (window.fzstd && typeof window.fzstd.decompress === 'function') {
@@ -141,6 +144,122 @@ function loadFzstd() {
   return fzstdLoadPromise;
 }
 
+/* --- Anki Media Manifest Decoder (Legacy JSON + Anki 23.10+ Protobuf) --- */
+function readPbVarint(u8, pos) {
+  let val = 0;
+  let shift = 0;
+  while (pos < u8.length) {
+    const b = u8[pos++];
+    val += (b & 0x7f) * Math.pow(2, shift);
+    if ((b & 0x80) === 0) return { val, pos };
+    shift += 7;
+  }
+  return { val, pos };
+}
+
+function skipPbField(u8, pos, wireType) {
+  if (wireType === 0) return readPbVarint(u8, pos).pos;
+  if (wireType === 1) return pos + 8;
+  if (wireType === 2) {
+    const lenInfo = readPbVarint(u8, pos);
+    return lenInfo.pos + lenInfo.val;
+  }
+  if (wireType === 5) return pos + 4;
+  return u8.length;
+}
+
+function decodeAnkiMediaProtobuf(u8) {
+  const dec = new TextDecoder('utf-8');
+  const map = {};
+  let pos = 0;
+  let idx = 0;
+
+  while (pos < u8.length) {
+    const tagInfo = readPbVarint(u8, pos);
+    const fieldNum = Math.floor(tagInfo.val / 8);
+    const wireType = tagInfo.val & 7;
+    pos = tagInfo.pos;
+
+    if (fieldNum === 1 && wireType === 2) {
+      const lenInfo = readPbVarint(u8, pos);
+      const end = Math.min(u8.length, lenInfo.pos + lenInfo.val);
+      let ePos = lenInfo.pos;
+      let name = '';
+
+      while (ePos < end) {
+        const eTag = readPbVarint(u8, ePos);
+        const eField = Math.floor(eTag.val / 8);
+        const eWire = eTag.val & 7;
+        ePos = eTag.pos;
+
+        if (eField === 1 && eWire === 2) {
+          const nLen = readPbVarint(u8, ePos);
+          name = dec.decode(u8.subarray(nLen.pos, Math.min(end, nLen.pos + nLen.val)));
+          ePos = nLen.pos + nLen.val;
+        } else {
+          ePos = skipPbField(u8, ePos, eWire);
+        }
+      }
+
+      if (name) map[String(idx)] = name;
+      idx++;
+      pos = end;
+    } else {
+      pos = skipPbField(u8, pos, wireType);
+    }
+  }
+
+  return map;
+}
+
+async function registerAnkiPackageMedia(zip) {
+  const mediaEntry = zip.entries.get('media');
+  const keyMap = new Map(); // originalFilename (and lower) -> registered mediaStore key
+  if (!mediaEntry) return { keyMap, mediaCount: 0 };
+
+  let raw = await readZipEntryBytes(zip, mediaEntry);
+  if (isZstdCompressed(raw)) {
+    const zstd = await loadFzstd();
+    raw = zstd.decompress(raw);
+  }
+
+  // Detect JSON vs Protobuf
+  let firstNonWs = 0;
+  while (firstNonWs < raw.length && (raw[firstNonWs] === 0x20 || raw[firstNonWs] === 0x09 || raw[firstNonWs] === 0x0a || raw[firstNonWs] === 0x0d)) {
+    firstNonWs++;
+  }
+
+  let manifest = {};
+  if (firstNonWs < raw.length && raw[firstNonWs] === 0x7b) {
+    try {
+      const parsed = JSON.parse(new TextDecoder('utf-8').decode(raw));
+      if (parsed && typeof parsed === 'object') manifest = parsed;
+    } catch (e) { /* ignore malformed media json */ }
+  } else if (raw.length > 0) {
+    manifest = decodeAnkiMediaProtobuf(raw);
+  }
+
+  let mediaCount = 0;
+  const zipIds = Object.keys(manifest);
+  for (let i = 0; i < zipIds.length; i++) {
+    const zipId = zipIds[i];
+    const origName = String(manifest[zipId] || '').trim();
+    if (!origName) continue;
+    const zEntry = zip.entries.get(zipId);
+    if (!zEntry) continue;
+
+    // Skip non-image audio/video files to keep media registry lean
+    if (/\.(mp3|wav|ogg|m4a|flac|aac|mp4|webm|mkv|avi|mov)$/i.test(origName)) continue;
+
+    const regKey = mediaStore.registerZipEntry(origName, zip.file, zEntry);
+    keyMap.set(origName, regKey);
+    keyMap.set(origName.toLowerCase(), regKey);
+    mediaCount++;
+  }
+
+  return { keyMap, mediaCount };
+}
+
 /* --- Pure-JS Read-Only SQLite3 B-Tree Reader (Table + WITHOUT ROWID) --- */
 function readSqliteVarint(u8, offset) {
   let val = 0n;
@@ -174,7 +293,6 @@ function parseCreateTableColumns(sql) {
   const start = sql.indexOf('(');
   if (start === -1) return { columns: [], pkColIndex: -1 };
 
-  // Find matching closing paren for column list
   let depth = 0;
   let end = -1;
   let inQuote = '';
@@ -367,7 +485,6 @@ function openSqliteReader(u8) {
       const cellCount = dv.getUint16(hdrOff + 3, false);
 
       if (pageType === 0x05) {
-        // Interior table B-tree
         const rightMost = dv.getUint32(hdrOff + 8, false);
         const ptrBase = hdrOff + 12;
         for (let i = 0; i < cellCount; i++) {
@@ -377,7 +494,6 @@ function openSqliteReader(u8) {
         }
         visit(rightMost);
       } else if (pageType === 0x0d) {
-        // Leaf table B-tree
         const ptrBase = hdrOff + 8;
         for (let i = 0; i < cellCount; i++) {
           const rel = dv.getUint16(ptrBase + i * 2, false);
@@ -390,7 +506,6 @@ function openSqliteReader(u8) {
           rows.push({ rowid, vals: parseRecord(payload) });
         }
       } else if (pageType === 0x02) {
-        // Interior index B-tree (WITHOUT ROWID tables)
         const rightMost = dv.getUint32(hdrOff + 8, false);
         const ptrBase = hdrOff + 12;
         for (let i = 0; i < cellCount; i++) {
@@ -404,7 +519,6 @@ function openSqliteReader(u8) {
         }
         visit(rightMost);
       } else if (pageType === 0x0a) {
-        // Leaf index B-tree (WITHOUT ROWID tables)
         const ptrBase = hdrOff + 8;
         for (let i = 0; i < cellCount; i++) {
           const rel = dv.getUint16(ptrBase + i * 2, false);
@@ -420,7 +534,6 @@ function openSqliteReader(u8) {
     return rows;
   }
 
-  // Index sqlite_schema (page 1)
   const schemaRows = readBtreeRaw(1);
   const tables = new Map();
   for (let i = 0; i < schemaRows.length; i++) {
@@ -460,45 +573,73 @@ function openSqliteReader(u8) {
   return { hasTable: (n) => tables.has(String(n).toLowerCase()), readTable };
 }
 
-/* --- Anki Field Cleaning, Cloze & Card Conversion --- */
+/* --- Anki HTML -> Text + [[IMG:...]] Preservation & Image Occlusion --- */
 const ankiDomParser = typeof DOMParser !== 'undefined' ? new DOMParser() : null;
 
-function ankiHtmlToText(raw) {
+function mapAnkiImageSrc(rawSrc, mediaKeyMap) {
+  let src = String(rawSrc || '').trim();
+  if (!src) return null;
+  if (/^data:image\//i.test(src)) {
+    return mediaStore.registerDataUrl(src, 'anki_inline');
+  }
+  if (/^https?:\/\//i.test(src)) return src;
+
+  let decoded = src;
+  try { decoded = decodeURIComponent(src); } catch (e) { /* keep raw */ }
+
+  if (mediaKeyMap) {
+    if (mediaKeyMap.has(src)) return mediaKeyMap.get(src);
+    if (mediaKeyMap.has(decoded)) return mediaKeyMap.get(decoded);
+    if (mediaKeyMap.has(decoded.toLowerCase())) return mediaKeyMap.get(decoded.toLowerCase());
+    if (mediaKeyMap.has(src.toLowerCase())) return mediaKeyMap.get(src.toLowerCase());
+  }
+  return decoded;
+}
+
+function ankiHtmlToText(raw, mediaKeyMap = null) {
   if (raw === null || raw === undefined) return '';
   let str = String(raw);
   if (!str.trim()) return '';
 
-  // Remove Anki audio/video tags and inline style/script blocks
   str = str.replace(/\[sound:[^\]]*\]/gi, ' ');
-  str = str.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
-  str = str.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
 
-  // Convert line-breaking HTML tags to explicit newlines before parsing
-  str = str.replace(/<br\s*\/?>/gi, '\n');
-  str = str.replace(/<\/(div|p|li|tr|h[1-6]|blockquote|pre)>/gi, '\n');
-  str = str.replace(/<hr\s*\/?>/gi, '\n');
-  str = str.replace(/<li\b[^>]*>/gi, '- ');
-
-  // Preserve a subtle marker for image-only cards
-  let imgCount = 0;
-  str = str.replace(/<img\b[^>]*>/gi, () => {
-    imgCount++;
-    return ' ';
-  });
-
-  let text = str;
+  let text = '';
   if (ankiDomParser) {
     try {
       const doc = ankiDomParser.parseFromString(str, 'text/html');
-      text = doc.body ? (doc.body.textContent || '') : str.replace(/<[^>]+>/g, '');
+      if (doc && doc.body) {
+        doc.body.querySelectorAll('style, script').forEach((n) => n.remove());
+        doc.body.querySelectorAll('img').forEach((img) => {
+          const mapped = mapAnkiImageSrc(img.getAttribute('src'), mediaKeyMap);
+          if (mapped) {
+            img.replaceWith(doc.createTextNode(`\n[[IMG:${mapped}]]\n`));
+          } else {
+            img.remove();
+          }
+        });
+        doc.body.querySelectorAll('br, hr').forEach((el) => {
+          el.replaceWith(doc.createTextNode('\n'));
+        });
+        doc.body.querySelectorAll('div, p, li, tr, h1, h2, h3, h4, h5, h6, blockquote, pre').forEach((blk) => {
+          if (blk.tagName === 'LI') blk.prepend(doc.createTextNode('- '));
+          blk.append(doc.createTextNode('\n'));
+        });
+        text = doc.body.textContent || '';
+      }
     } catch (e) {
       text = str.replace(/<[^>]+>/g, '');
     }
   } else {
-    text = str.replace(/<[^>]+>/g, '');
+    text = str
+      .replace(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi, (_, s) => {
+        const mapped = mapAnkiImageSrc(s, mediaKeyMap);
+        return mapped ? `\n[[IMG:${mapped}]]\n` : ' ';
+      })
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '');
   }
 
-  text = text
+  return text
     .replace(/\u00a0/g, ' ')
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
@@ -506,11 +647,75 @@ function ankiHtmlToText(raw) {
     .replace(/\n[ \t]+/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
 
-  if (!text && imgCount > 0) {
-    return imgCount === 1 ? '[Image card from Anki]' : `[${imgCount} Images from Anki]`;
+function extractFirstImgKey(tokenText) {
+  const m = String(tokenText || '').match(/\[\[IMG:([^\]]+)\]\]/);
+  return m ? m[1].trim() : '';
+}
+
+function buildBuiltinIoMaskSvgKey(rects, targetClozeIdx) {
+  const shapes = rects.map((r) => {
+    const isTarget = r.cloze === targetClozeIdx;
+    const fill = isTarget ? '#FF5200' : '#FFD600';
+    const x = (r.left * 1000).toFixed(1);
+    const y = (r.top * 1000).toFixed(1);
+    const w = (r.width * 1000).toFixed(1);
+    const h = (r.height * 1000).toFixed(1);
+    if (r.shape === 'ellipse') {
+      const cx = ((r.left + r.width / 2) * 1000).toFixed(1);
+      const cy = ((r.top + r.height / 2) * 1000).toFixed(1);
+      const rx = ((r.width / 2) * 1000).toFixed(1);
+      const ry = ((r.height / 2) * 1000).toFixed(1);
+      return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="#000000" stroke-width="3"/>`;
+    }
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#000000" stroke-width="3"/>`;
+  }).join('');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">${shapes}</svg>`;
+  const blob = new Blob([svg], { type: 'image/svg+xml' });
+  return mediaStore.registerBlob(`io_mask_c${targetClozeIdx}.svg`, blob, true);
+}
+
+function convertBuiltinImageOcclusion(occlusionText, imageFieldText, headerText, extraText) {
+  const baseKey = extractFirstImgKey(imageFieldText);
+  if (!baseKey) return null;
+
+  const reIo = /\{\{c(\d+)::image-occlusion:(rect|ellipse):([^}]+)\}\}/gi;
+  const rects = [];
+  const clozeSet = new Set();
+  let m;
+
+  while ((m = reIo.exec(occlusionText)) !== null) {
+    const cloze = m[1];
+    const shape = m[2].toLowerCase();
+    const params = {};
+    m[3].split(':').forEach((kv) => {
+      const eq = kv.indexOf('=');
+      if (eq > 0) params[kv.slice(0, eq).trim().toLowerCase()] = parseFloat(kv.slice(eq + 1));
+    });
+    if (Number.isFinite(params.left) && Number.isFinite(params.top) && Number.isFinite(params.width) && Number.isFinite(params.height)) {
+      rects.push({ cloze, shape, left: params.left, top: params.top, width: params.width, height: params.height });
+      clozeSet.add(cloze);
+    }
   }
-  return text;
+
+  if (rects.length === 0) return null;
+
+  const sorted = Array.from(clozeSet).sort((a, b) => Number(a) - Number(b));
+  return sorted.map((cIdx) => {
+    const maskKey = buildBuiltinIoMaskSvgKey(rects, cIdx);
+    const qParts = [];
+    if (headerText) qParts.push(headerText);
+    qParts.push(`[[IMG_STACK:${baseKey}|${maskKey}]]`);
+    return {
+      question: qParts.join('\n'),
+      choices: [],
+      answer: '',
+      directAnswer: `[[IMG:${baseKey}]]`,
+      explanation: extraText || ''
+    };
+  });
 }
 
 function cleanAnkiDeckTitle(name, fallback) {
@@ -569,19 +774,76 @@ function expandAnkiCloze(text, extraText) {
   return cards;
 }
 
-function convertAnkiNoteToCards(rawFields, fieldNames, isHtml = true) {
-  const cleaned = rawFields.map((f) => (isHtml ? ankiHtmlToText(f) : cleanCsvCell(f)));
+function convertAnkiNoteToCards(rawFields, fieldNames, isHtml = true, mediaKeyMap = null) {
+  const cleaned = rawFields.map((f) => (isHtml ? ankiHtmlToText(f, mediaKeyMap) : cleanCsvCell(f)));
   const lowerNames = (fieldNames || []).map((n) => String(n || '').toLowerCase().trim());
 
-  // 1. Check for Cloze deletion syntax in first non-empty field
+  // 1A. Built-in Anki 23.10+ Image Occlusion note type
+  const occIdx = lowerNames.findIndex((n) => n === 'occlusion');
+  const imgFieldIdx = lowerNames.findIndex((n) => n === 'image');
+  if (occIdx >= 0 && imgFieldIdx >= 0 && /image-occlusion:/i.test(cleaned[occIdx] || '')) {
+    const hdrIdx = lowerNames.findIndex((n) => n === 'header');
+    const extras = [];
+    for (let i = 0; i < cleaned.length; i++) {
+      if (i === occIdx || i === imgFieldIdx || i === hdrIdx || !cleaned[i]) continue;
+      if (/^(id|tags?)$/i.test(lowerNames[i] || '')) continue;
+      extras.push(cleaned[i]);
+    }
+    const ioCards = convertBuiltinImageOcclusion(
+      cleaned[occIdx],
+      cleaned[imgFieldIdx],
+      hdrIdx >= 0 ? cleaned[hdrIdx] : '',
+      extras.join('\n\n')
+    );
+    if (ioCards && ioCards.length > 0) return ioCards;
+  }
+
+  // 1B. Image Occlusion Enhanced note type (Image + Question Mask + Answer Mask)
+  const qMaskIdx = lowerNames.findIndex((n) => /^question\s*mask$/i.test(n));
+  const aMaskIdx = lowerNames.findIndex((n) => /^answer\s*mask$/i.test(n));
+  if (imgFieldIdx >= 0 && qMaskIdx >= 0) {
+    const baseKey = extractFirstImgKey(cleaned[imgFieldIdx]);
+    const qMaskKey = extractFirstImgKey(cleaned[qMaskIdx]);
+    const aMaskKey = aMaskIdx >= 0 ? extractFirstImgKey(cleaned[aMaskIdx]) : '';
+    if (baseKey) {
+      const hdrIdx = lowerNames.findIndex((n) => n === 'header');
+      const ftrIdx = lowerNames.findIndex((n) => n === 'footer');
+      const skip = new Set([imgFieldIdx, qMaskIdx, aMaskIdx, hdrIdx, ftrIdx]);
+      const origMaskIdx = lowerNames.findIndex((n) => /^original\s*mask$/i.test(n));
+      if (origMaskIdx >= 0) skip.add(origMaskIdx);
+
+      const qParts = [];
+      if (hdrIdx >= 0 && cleaned[hdrIdx]) qParts.push(cleaned[hdrIdx]);
+      qParts.push(qMaskKey ? `[[IMG_STACK:${baseKey}|${qMaskKey}]]` : `[[IMG:${baseKey}]]`);
+      if (ftrIdx >= 0 && cleaned[ftrIdx]) qParts.push(cleaned[ftrIdx]);
+
+      const ansToken = aMaskKey ? `[[IMG_STACK:${baseKey}|${aMaskKey}]]` : `[[IMG:${baseKey}]]`;
+      const extras = [];
+      for (let i = 0; i < cleaned.length; i++) {
+        if (skip.has(i) || !cleaned[i]) continue;
+        if (/^(id|uuid|guid|tags?)$/i.test(lowerNames[i] || '')) continue;
+        extras.push(cleaned[i]);
+      }
+
+      return [{
+        question: qParts.join('\n'),
+        choices: [],
+        answer: '',
+        directAnswer: ansToken,
+        explanation: extras.join('\n\n')
+      }];
+    }
+  }
+
+  // 2. Cloze deletion syntax in first field
   const firstText = cleaned[0] || '';
-  if (/\{\{c\d+::[\s\S]+?\}\}/.test(firstText)) {
+  if (/\{\{c\d+::[\s\S]+?\}\}/.test(firstText) && !/image-occlusion:/i.test(firstText)) {
     const extraParts = cleaned.slice(1).filter(Boolean);
     const clozes = expandAnkiCloze(firstText, extraParts.join('\n\n'));
     if (clozes && clozes.length > 0) return clozes;
   }
 
-  // 2. Check for AllInOne / Multiple-Choice Anki note types (e.g. Question, Q_1..Q_5, Answers)
+  // 3. AllInOne / Multiple-Choice Anki note types (Question, Q_1..Q_5, Answers)
   const qOptIndices = [];
   for (let i = 0; i < lowerNames.length; i++) {
     if (/^(q_?\d+|option\s*[a-f1-6]|choice\s*[a-f1-6]|[a-f])$/i.test(lowerNames[i])) {
@@ -599,7 +861,6 @@ function convertAnkiNoteToCards(rawFields, fieldNames, isHtml = true) {
       const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
       let ansLetter = '';
 
-      // AllInOne binary vector format (e.g. "0 1 0 0")
       if (/^[01](\s+[01])+$/.test(ansRaw)) {
         const bits = ansRaw.split(/\s+/);
         const oneIdx = bits.findIndex((b) => b === '1');
@@ -630,7 +891,7 @@ function convertAnkiNoteToCards(rawFields, fieldNames, isHtml = true) {
     }
   }
 
-  // 3. Standard Basic / Reverse / Multi-field Anki note
+  // 4. Standard Basic / Reverse / Multi-field Anki note (text and/or images)
   const front = cleaned[0] || '';
   const back = cleaned[1] || '';
   if (!front && !back) return [];
@@ -707,9 +968,12 @@ function formatDeckGroupsToFlashdeckText(deckGroups) {
   return deckSections.join('\n\n');
 }
 
-async function convertAnkiPackageToFlashdeck(arrayBuffer, fileName) {
-  const zip = indexZipEntries(arrayBuffer);
-  const fallbackTitle = formatAnkiTitleFromFilename(fileName);
+async function convertAnkiPackageToFlashdeck(file, fileName) {
+  const zip = await indexZipEntriesFromFile(file);
+  const fallbackTitle = formatAnkiTitleFromFilename(fileName || file.name);
+
+  // Register embedded media lazily (0 image bytes decompressed until slide view)
+  const { keyMap: mediaKeyMap, mediaCount } = await registerAnkiPackageMedia(zip);
 
   // Anki export priority: anki21b (modern zstd) > anki21 > anki2
   const entry21b = zip.entries.get('collection.anki21b');
@@ -753,7 +1017,6 @@ async function convertAnkiPackageToFlashdeck(arrayBuffer, fileName) {
     throw new Error('No cards were found inside this Anki file.');
   }
 
-  // Detect Anki's compatibility stub inside collection.anki2 if anki21b failed offline
   if (
     notes.length === 1 &&
     /please update to the latest anki version/i.test(String(notes[0].flds || ''))
@@ -761,7 +1024,6 @@ async function convertAnkiPackageToFlashdeck(arrayBuffer, fileName) {
     throw zstdErr || new Error('This modern Anki package requires internet once to decompress, or re-export with "Support older Anki versions" enabled.');
   }
 
-  // Map deck names & note-type field names (supports both schema v11 & v18)
   const deckNameById = new Map();
   const fieldNamesByMid = new Map();
 
@@ -814,7 +1076,6 @@ async function convertAnkiPackageToFlashdeck(arrayBuffer, fileName) {
     }
   }
 
-  // Map each note ID -> primary deck name via cards table
   const deckNameByNid = new Map();
   if (db.hasTable('cards')) {
     const cardRows = db.readTable('cards');
@@ -828,7 +1089,6 @@ async function convertAnkiPackageToFlashdeck(arrayBuffer, fileName) {
     }
   }
 
-  // Group converted cards by deck so each subdeck gets its own banner title
   const deckGroups = new Map();
   for (let i = 0; i < notes.length; i++) {
     const n = notes[i];
@@ -837,7 +1097,7 @@ async function convertAnkiPackageToFlashdeck(arrayBuffer, fileName) {
 
     const rawFields = fldsRaw.split('\x1f');
     const fieldNames = fieldNamesByMid.get(String(n.mid)) || [];
-    const cards = convertAnkiNoteToCards(rawFields, fieldNames, true);
+    const cards = convertAnkiNoteToCards(rawFields, fieldNames, true, mediaKeyMap);
     if (cards.length === 0) continue;
 
     const deckTitle = deckNameByNid.get(String(n.id)) || fallbackTitle;
@@ -848,7 +1108,7 @@ async function convertAnkiPackageToFlashdeck(arrayBuffer, fileName) {
     }
   }
 
-  return formatDeckGroupsToFlashdeckText(deckGroups);
+  return { text: formatDeckGroupsToFlashdeckText(deckGroups), mediaCount };
 }
 
 /* --- Anki Plain-Text (.txt / .tsv) Export Support --- */
@@ -862,12 +1122,10 @@ function isAnkiPlainTextExport(raw, fileName) {
   const lines = cleaned.replace(/\r\n/g, '\n').split('\n').filter((l) => l.trim().length > 0 && !l.trim().startsWith('#'));
   if (lines.length === 0) return false;
 
-  // If it already looks like Flashdeck numbered format, keep native .txt parser
   const hasFlashdeckNums = lines.some((l) => /^\s*\d+\s*[\.\)]\s+/.test(l)) &&
     lines.some((l) => /^\s*ANS(?:WER)?\s*[:\-]/i.test(l));
   if (hasFlashdeckNums) return false;
 
-  // Otherwise detect tab-separated Anki exports
   const sample = lines.slice(0, 10);
   const tabbed = sample.filter((l) => l.includes('\t')).length;
   return tabbed >= Math.ceil(sample.length * 0.6);
@@ -943,7 +1201,7 @@ function convertAnkiPlainTextToFlashdeck(raw, fileName) {
       noteFields.push(cols[c]);
     }
 
-    const cards = convertAnkiNoteToCards(noteFields, [], isHtml);
+    const cards = convertAnkiNoteToCards(noteFields, [], isHtml, null);
     if (cards.length === 0) continue;
 
     if (!deckGroups.has(deckTitle)) deckGroups.set(deckTitle, []);

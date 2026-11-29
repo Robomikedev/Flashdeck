@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=7" />
-  <link rel="stylesheet" href="css/presentation.css?v=7" />
-  <link rel="stylesheet" href="css/annotations.css?v=7" />
+  <link rel="stylesheet" href="css/base.css?v=8" />
+  <link rel="stylesheet" href="css/presentation.css?v=8" />
+  <link rel="stylesheet" href="css/annotations.css?v=8" />
 </head>
 <body>
 
@@ -48,19 +48,21 @@
             <h2 class="panel-title">Add Questions</h2>
           </div>
           <div class="panel-actions">
+            <button id="btnInsertImage" class="nb-btn nb-btn-xs nb-btn-mint" type="button" title="Insert image(s) at cursor (or press Ctrl+V to paste)">+ Image</button>
+            <input id="imageInput" type="file" accept="image/*" multiple class="hidden" />
             <button id="btnOpenGuideInline" class="nb-btn nb-btn-xs nb-btn-subtle" type="button">Format Guide</button>
             <button id="btnClearText" class="nb-btn nb-btn-xs nb-btn-subtle" type="button" disabled>Clear</button>
           </div>
         </div>
 
         <!-- Drag & Drop Upload Box -->
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload .txt, .csv, or Anki .apkg files">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload .txt, .csv, Anki .apkg, or image files">
           <div class="dropzone-copy">
-            <div class="dropzone-text">Upload <strong>.txt</strong>, <strong>.csv</strong>, or <strong>Anki .apkg</strong></div>
-            <div class="dropzone-sub">Drag &amp; drop Flashdeck .txt, Flashcards World .csv, or Anki .apkg/.colpkg decks</div>
+            <div class="dropzone-text">Upload <strong>Anki .apkg</strong>, <strong>.csv</strong>, <strong>.txt</strong>, or <strong>images</strong></div>
+            <div class="dropzone-sub">Anki decks (including images &amp; image occlusion), Flashcards World .csv, .txt, or .png/.jpg</div>
           </div>
           <button id="btnPickFile" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Choose File(s)</button>
-          <input id="fileInput" type="file" accept=".txt,.csv,.tsv,.apkg,.colpkg,text/plain,text/csv,text/tab-separated-values,application/vnd.ms-excel,application/zip,application/octet-stream" multiple class="hidden" />
+          <input id="fileInput" type="file" accept=".txt,.csv,.tsv,.apkg,.colpkg,.png,.jpg,.jpeg,.gif,.webp,.svg,.bmp,image/*,text/plain,text/csv,text/tab-separated-values,application/vnd.ms-excel,application/zip,application/octet-stream" multiple class="hidden" />
         </div>
 
         <!-- Append toggle (shown only when editor already has content) -->
@@ -494,6 +496,7 @@ ANS: D
 The pump compresses saturated liquid to boiler pressure.</pre>
           <p class="guide-desc"><strong>Anki (.apkg / .colpkg / .txt):</strong> Upload any Anki deck directly &mdash; supports Basic, Cloze (<code>{{c1::...}}</code>), Multiple-Choice, and multi-deck packages with all cards unlocked immediately.</p>
           <p class="guide-desc"><strong>Flashcards World (.csv):</strong> Upload any exported <code>.csv</code> directly &mdash; both 2-column (<code>Front, Back</code>) and multiple-choice (<code>Front, Correct, Option 2, ...</code>) sets convert automatically.</p>
+          <p class="guide-desc"><strong>Images &amp; Anki Media:</strong> Anki <code>.apkg</code> images (front, back, choices, and Image Occlusion) load automatically. You can also paste screenshots (<code>Ctrl+V</code>) or click <strong>+ Image</strong> to insert <code>[[IMG:filename.png]]</code> anywhere; click any slide image to zoom.</p>
           <div class="guide-btn-row">
             <button id="btnCopyTemplate" class="nb-btn nb-btn-sm" type="button">Copy Format</button>
             <button id="btnUseTemplate" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Insert Blank Template</button>
@@ -513,13 +516,20 @@ The pump compresses saturated liquid to boiler pressure.</pre>
     </div>
   </div>
 
+  <!-- Fullscreen Image Zoom Lightbox -->
+  <div id="imgLightbox" class="img-lightbox hidden" role="dialog" aria-modal="true" aria-label="Zoomed slide image">
+    <button id="btnCloseLightbox" class="nb-btn nb-btn-sm img-lightbox-close" type="button">&times; CLOSE</button>
+    <div id="imgLightboxBody" class="img-lightbox-body"></div>
+  </div>
+
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/state.js?v=7"></script>
-  <script defer src="js/anki.js?v=7"></script>
-  <script defer src="js/parser.js?v=7"></script>
-  <script defer src="js/player.js?v=7"></script>
-  <script defer src="js/annotations.js?v=7"></script>
-  <script defer src="js/app.js?v=7"></script>
+  <script defer src="js/state.js?v=8"></script>
+  <script defer src="js/media.js?v=8"></script>
+  <script defer src="js/anki.js?v=8"></script>
+  <script defer src="js/parser.js?v=8"></script>
+  <script defer src="js/player.js?v=8"></script>
+  <script defer src="js/annotations.js?v=8"></script>
+  <script defer src="js/app.js?v=8"></script>
 </body>
 </html>

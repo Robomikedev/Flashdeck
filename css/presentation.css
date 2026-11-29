@@ -946,3 +946,140 @@
     padding: 0.7rem 0.9rem;
   }
 }
+
+/* ==========================================================================
+   SLIDE IMAGE SUPPORT & CLICK-TO-ZOOM LIGHTBOX
+   ========================================================================== */
+.slide-img-wrap {
+  display: block;
+  margin: 0.45rem 0;
+  max-width: 100%;
+}
+
+.slide-img {
+  display: block;
+  max-width: 100%;
+  max-height: 48vh;
+  max-height: 48dvh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 5px;
+  border: 1.5px solid #D8D8CE;
+  background: #FFFFFF;
+  cursor: zoom-in;
+}
+
+.choice-row .slide-img-wrap {
+  margin: 0.25rem 0;
+}
+
+.choice-row .slide-img {
+  max-height: 22vh;
+  max-height: 22dvh;
+}
+
+.direct-answer-box .slide-img,
+.explanation-box .slide-img {
+  max-height: 44vh;
+  max-height: 44dvh;
+}
+
+.slide-img-stack {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  cursor: zoom-in;
+}
+
+.slide-img-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  border-radius: 5px;
+}
+
+.slide-img-missing {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #555555;
+  background: #F4F4EE;
+  border: 1.5px dashed #888888;
+  border-radius: 4px;
+  padding: 0.25rem 0.55rem;
+}
+
+.img-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background: rgba(16, 16, 16, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  cursor: zoom-out;
+}
+
+.img-lightbox-close {
+  position: fixed;
+  top: max(0.9rem, env(safe-area-inset-top));
+  right: max(0.9rem, env(safe-area-inset-right));
+  z-index: 165;
+}
+
+.img-lightbox-body {
+  max-width: 94vw;
+  max-height: 90vh;
+  max-height: 90dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.img-lightbox-stack {
+  position: relative;
+  display: inline-block;
+  max-width: 94vw;
+  max-height: 90vh;
+  max-height: 90dvh;
+  line-height: 0;
+}
+
+.img-lightbox-img {
+  display: block;
+  max-width: 94vw;
+  max-height: 90vh;
+  max-height: 90dvh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  background: #FFFFFF;
+  border-radius: 6px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+}
+
+.img-lightbox-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  border-radius: 6px;
+}
+
+@media screen and (max-width: 768px) {
+  .slide-img {
+    max-height: 38dvh;
+  }
+  .choice-row .slide-img {
+    max-height: 18dvh;
+  }
+}

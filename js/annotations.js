@@ -478,7 +478,7 @@ function wrapCanvasText(ctx, text, maxWidth) {
   return { lines, maxLineW };
 }
 
-function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
+function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgMap = null) {
   const { q, idx } = item;
   const LOGICAL_W = 1280;
   const LOGICAL_H = 720;
@@ -498,7 +498,6 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
   const ctx = pageCanvas.getContext('2d');
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
 
-  // Clean white 16:9 canvas
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
@@ -516,7 +515,59 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
   const displayNum = state.settings.numberingMode === 'sequential' ? idx + 1 : q.originalNumber;
   const questionFull = `${displayNum}. ${q.question}`;
 
-  // Layout helper: measures or draws slide content at a given fitScale
+  // Draw or measure mixed text + [[IMG:...]] / [[IMG_STACK:...]] blocks
+  function layoutRichBlock(text, x, startY, maxW, fontSpec, lineH, color, maxImgH, doDraw) {
+    const tokens = parseRichTokens(text);
+    let curY = startY;
+    let maxUsedW = 0;
+
+    for (let t = 0; t < tokens.length; t++) {
+      const tok = tokens[t];
+      if (tok.type === 'text') {
+        let val = tok.value;
+        if (t > 0 && tokens[t - 1].type !== 'text') val = val.replace(/^\n+/, '');
+        if (t < tokens.length - 1 && tokens[t + 1].type !== 'text') val = val.replace(/\n+$/, '');
+        if (!val) continue;
+
+        ctx.font = fontSpec;
+        const wrapped = wrapCanvasText(ctx, val, maxW);
+        maxUsedW = Math.max(maxUsedW, wrapped.maxLineW);
+        if (doDraw) {
+          ctx.fillStyle = color;
+          ctx.textBaseline = 'top';
+          ctx.textAlign = 'left';
+          for (let ln = 0; ln < wrapped.lines.length; ln++) {
+            ctx.fillText(wrapped.lines[ln], x, curY + ln * lineH);
+          }
+        }
+        curY += wrapped.lines.length * lineH;
+      } else {
+        const baseKey = tok.type === 'stack' ? tok.base : tok.src;
+        const ovKey = tok.type === 'stack' ? tok.overlay : '';
+        const baseImg = imgMap ? imgMap.get(baseKey) : null;
+        const ovImg = (ovKey && imgMap) ? imgMap.get(ovKey) : null;
+
+        if (baseImg && baseImg.naturalWidth > 0 && baseImg.naturalHeight > 0) {
+          if (curY > startY) curY += 6;
+          const imgScale = Math.min(1, maxW / baseImg.naturalWidth, maxImgH / baseImg.naturalHeight);
+          const dw = Math.round(baseImg.naturalWidth * imgScale);
+          const dh = Math.round(baseImg.naturalHeight * imgScale);
+          maxUsedW = Math.max(maxUsedW, dw);
+
+          if (doDraw) {
+            ctx.drawImage(baseImg, x, curY, dw, dh);
+            if (ovImg && ovImg.naturalWidth > 0) {
+              ctx.drawImage(ovImg, x, curY, dw, dh);
+            }
+          }
+          curY += dh + 8;
+        }
+      }
+    }
+
+    return { height: Math.max(lineH, curY - startY), maxW: maxUsedW };
+  }
+
   function layoutContent(fitScale, doDraw) {
     const s = userScale * fitScale;
     const bannerY = Math.round(18 * fitScale);
@@ -559,23 +610,23 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
 
     const padX = Math.round(52 * fitScale);
     const contentW = LOGICAL_W - padX * 2;
-    let y = bannerY + bannerH + Math.round(24 * fitScale);
+    let y = bannerY + bannerH + Math.round(22 * fitScale);
 
-    // Question
+    // Question (text + images)
     const qFont = Math.round(26 * s);
     const qLineH = Math.round(qFont * 1.36);
-    ctx.font = `500 ${qFont}px ${fontSlide}`;
-    const qWrapped = wrapCanvasText(ctx, questionFull, contentW);
-
-    if (doDraw) {
-      ctx.fillStyle = '#000000';
-      ctx.textBaseline = 'top';
-      ctx.textAlign = 'left';
-      for (let i = 0; i < qWrapped.lines.length; i++) {
-        ctx.fillText(qWrapped.lines[i], padX, y + i * qLineH);
-      }
-    }
-    y += qWrapped.lines.length * qLineH + Math.round(18 * fitScale);
+    const qRes = layoutRichBlock(
+      questionFull,
+      padX,
+      y,
+      contentW,
+      `500 ${qFont}px ${fontSlide}`,
+      qLineH,
+      '#000000',
+      Math.round(320 * fitScale),
+      doDraw
+    );
+    y += qRes.height + Math.round(16 * fitScale);
 
     // Choices
     const cFont = Math.round(23 * s);
@@ -590,10 +641,19 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
 
     for (let i = 0; i < q.choices.length; i++) {
       const ch = q.choices[i];
-      ctx.font = `400 ${cFont}px ${fontSlide}`;
-      const wrapped = wrapCanvasText(ctx, ch.text, choiceTextMaxW);
-      const boxH = wrapped.lines.length * cLineH + cPadV * 2;
-      const boxW = Math.min(contentW - cIndent, cPadL + letterColW + wrapped.maxLineW + cPadR);
+      const measured = layoutRichBlock(
+        ch.text,
+        padX + cIndent + cPadL + letterColW,
+        y + cPadV,
+        choiceTextMaxW,
+        `400 ${cFont}px ${fontSlide}`,
+        cLineH,
+        '#000000',
+        Math.round(140 * fitScale),
+        false
+      );
+      const boxH = measured.height + cPadV * 2;
+      const boxW = Math.min(contentW - cIndent, cPadL + letterColW + measured.maxW + cPadR);
       const isCorrect = opts.includeAnswers && q.answer && ch.letter === q.answer;
 
       if (doDraw) {
@@ -611,17 +671,24 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
         ctx.font = `500 ${cFont}px ${fontSlide}`;
         ctx.fillText(`${ch.letter}.`, padX + cIndent + cPadL, y + cPadV);
 
-        ctx.font = `400 ${cFont}px ${fontSlide}`;
-        for (let ln = 0; ln < wrapped.lines.length; ln++) {
-          ctx.fillText(wrapped.lines[ln], padX + cIndent + cPadL + letterColW, y + cPadV + ln * cLineH);
-        }
+        layoutRichBlock(
+          ch.text,
+          padX + cIndent + cPadL + letterColW,
+          y + cPadV,
+          choiceTextMaxW,
+          `400 ${cFont}px ${fontSlide}`,
+          cLineH,
+          '#000000',
+          Math.round(140 * fitScale),
+          true
+        );
       }
 
       y += boxH + cGap;
     }
 
-    // Direct Answer box (2-column Flashcards World Q&A cards)
-    if (opts.includeAnswers && q.choices.length === 0 && q.directAnswer) {
+    // Direct Answer box (supports text & answer images)
+    if (opts.includeAnswers && q.directAnswer) {
       const boxX = padX + cIndent;
       const boxW = Math.min(960, contentW - cIndent);
       const padH = Math.round(16 * fitScale);
@@ -630,10 +697,20 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
       const badgeH = Math.round(badgeFont + 10 * fitScale);
       const ansFont = Math.round(23 * s);
       const ansLineH = Math.round(ansFont * 1.38);
+      const textStartY = y + padV + badgeH + Math.round(8 * fitScale);
 
-      ctx.font = `500 ${ansFont}px ${fontSlide}`;
-      const wrapped = wrapCanvasText(ctx, q.directAnswer, boxW - padH * 2);
-      const boxH = padV * 2 + badgeH + Math.round(8 * fitScale) + wrapped.lines.length * ansLineH;
+      const ansMeasure = layoutRichBlock(
+        q.directAnswer,
+        boxX + padH,
+        textStartY,
+        boxW - padH * 2,
+        `500 ${ansFont}px ${fontSlide}`,
+        ansLineH,
+        '#000000',
+        Math.round(280 * fitScale),
+        false
+      );
+      const boxH = padV * 2 + badgeH + Math.round(8 * fitScale) + ansMeasure.height;
 
       if (doDraw) {
         ctx.fillStyle = '#FFFCE6';
@@ -654,13 +731,17 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
         ctx.textAlign = 'left';
         ctx.fillText('ANSWER', boxX + padH + 8 * fitScale, y + padV + badgeH / 2 + 0.5);
 
-        ctx.fillStyle = '#000000';
-        ctx.font = `500 ${ansFont}px ${fontSlide}`;
-        ctx.textBaseline = 'top';
-        const textStartY = y + padV + badgeH + Math.round(8 * fitScale);
-        for (let ln = 0; ln < wrapped.lines.length; ln++) {
-          ctx.fillText(wrapped.lines[ln], boxX + padH, textStartY + ln * ansLineH);
-        }
+        layoutRichBlock(
+          q.directAnswer,
+          boxX + padH,
+          textStartY,
+          boxW - padH * 2,
+          `500 ${ansFont}px ${fontSlide}`,
+          ansLineH,
+          '#000000',
+          Math.round(280 * fitScale),
+          true
+        );
       }
 
       y += boxH + Math.round(8 * fitScale);
@@ -678,19 +759,27 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
       const badgeH = Math.round(badgeFont + 10 * fitScale);
       const bodyFont = Math.round(17 * s);
       const bodyLineH = Math.round(bodyFont * 1.42);
+      const textStartY = y + padV + badgeH + Math.round(8 * fitScale);
 
-      ctx.font = `400 ${bodyFont}px ${fontSlide}`;
-      const wrapped = wrapCanvasText(ctx, bodyText, boxW - padH * 2);
-      const boxH = padV * 2 + badgeH + Math.round(8 * fitScale) + wrapped.lines.length * bodyLineH;
+      const bodyMeasure = layoutRichBlock(
+        bodyText,
+        boxX + padH,
+        textStartY,
+        boxW - padH * 2,
+        `400 ${bodyFont}px ${fontSlide}`,
+        bodyLineH,
+        '#111111',
+        Math.round(240 * fitScale),
+        false
+      );
+      const boxH = padV * 2 + badgeH + Math.round(8 * fitScale) + bodyMeasure.height;
 
       if (doDraw) {
         const sh = Math.max(2, Math.round(4 * fitScale));
-        // Hard offset shadow
         ctx.fillStyle = '#000000';
         traceRoundRect(ctx, boxX + sh, y + sh, boxW, boxH, 6, 6, 6, 6);
         ctx.fill();
 
-        // Card fill & border
         ctx.fillStyle = boxFill;
         traceRoundRect(ctx, boxX, y, boxW, boxH, 6, 6, 6, 6);
         ctx.fill();
@@ -698,7 +787,6 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
         ctx.lineWidth = Math.max(2, 3 * fitScale);
         ctx.stroke();
 
-        // Badge
         ctx.font = `800 ${badgeFont}px ${fontUi}`;
         const badgeW = Math.round(ctx.measureText(badgeText).width + 16 * fitScale);
         ctx.fillStyle = badgeFill;
@@ -712,14 +800,17 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
         ctx.textAlign = 'left';
         ctx.fillText(badgeText, boxX + padH + 8 * fitScale, y + padV + badgeH / 2 + 0.5);
 
-        // Body text
-        ctx.fillStyle = '#111111';
-        ctx.font = `400 ${bodyFont}px ${fontSlide}`;
-        ctx.textBaseline = 'top';
-        const textStartY = y + padV + badgeH + Math.round(8 * fitScale);
-        for (let ln = 0; ln < wrapped.lines.length; ln++) {
-          ctx.fillText(wrapped.lines[ln], boxX + padH, textStartY + ln * bodyLineH);
-        }
+        layoutRichBlock(
+          bodyText,
+          boxX + padH,
+          textStartY,
+          boxW - padH * 2,
+          `400 ${bodyFont}px ${fontSlide}`,
+          bodyLineH,
+          '#111111',
+          Math.round(240 * fitScale),
+          true
+        );
       }
 
       y += boxH;
@@ -731,22 +822,18 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
     return y;
   }
 
-  // Pass 1: measure height & fit within 16:9 page cleanly
   const neededH = layoutContent(1, false);
   const maxContentH = LOGICAL_H - (opts.includePageNumbers ? 34 : 18);
-  const fitScale = neededH > maxContentH ? Math.max(0.55, maxContentH / neededH) : 1;
+  const fitScale = neededH > maxContentH ? Math.max(0.42, maxContentH / neededH) : 1;
 
-  // Pass 2: draw vector slide content
   layoutContent(fitScale, true);
 
-  // Brutalist outer frame if active
   if (state.settings.frameStyle === 'brutalist') {
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = 4;
     ctx.strokeRect(2, 2, LOGICAL_W - 4, LOGICAL_H - 4);
   }
 
-  // Freehand ink overlay (composited via separate canvas so eraser only erases ink)
   if (strokes.length > 0) {
     const inkCtx = inkCanvas.getContext('2d');
     inkCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
@@ -754,7 +841,6 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
     ctx.drawImage(inkCanvas, 0, 0, LOGICAL_W, LOGICAL_H);
   }
 
-  // Optional bottom-right page number
   if (opts.includePageNumbers) {
     ctx.fillStyle = '#555555';
     ctx.font = `700 13px ${fontMono}`;
@@ -859,8 +945,9 @@ async function exportSlidesToDirectPdf(items, deckLen, opts) {
     const pages = [];
     for (let i = 0; i < items.length; i++) {
       el.btnConfirmExportPdf.textContent = `EXPORTING ${i + 1} / ${items.length}...`;
-      pages.push(renderSlideToJpegBytes(pageCanvas, inkCanvas, items[i], deckLen, opts));
-      if ((i + 1) % 4 === 0) {
+      const imgMap = await preloadSlideImagesForCanvas(items[i].q, opts);
+      pages.push(renderSlideToJpegBytes(pageCanvas, inkCanvas, items[i], deckLen, opts, imgMap));
+      if ((i + 1) % 3 === 0) {
         await new Promise((r) => setTimeout(r, 0));
       }
     }
@@ -880,7 +967,6 @@ async function exportSlidesToDirectPdf(items, deckLen, opts) {
     a.click();
     document.body.removeChild(a);
 
-    // Keep blob URL alive briefly for iOS Safari async download confirmation
     setTimeout(() => URL.revokeObjectURL(url), 60000);
 
     isExportingPdf = false;
@@ -944,7 +1030,8 @@ async function exportSlidesToPdf() {
 
   const PDF_W = 1280;
   const PDF_H = 720;
-  const decodePromises = [];
+  const mediaPromises = [];
+  const stageEntries = [];
 
   items.forEach(({ q, idx }) => {
     const note = getNoteForQuestion(q, false);
@@ -966,7 +1053,6 @@ async function exportSlidesToPdf() {
       stage.style.setProperty('--p-vh', `${guideStroke.refVh}px`);
     }
 
-    // Banner (flush with very left edge)
     const bannerRow = document.createElement('div');
     bannerRow.className = 'slide-banner-row';
     const banner = document.createElement('div');
@@ -975,14 +1061,13 @@ async function exportSlidesToPdf() {
     bannerRow.appendChild(banner);
     stage.appendChild(bannerRow);
 
-    // Content
     const contentBox = document.createElement('div');
     contentBox.className = 'slide-content';
 
     const displayNum = state.settings.numberingMode === 'sequential' ? idx + 1 : q.originalNumber;
     const qDiv = document.createElement('div');
     qDiv.className = 'slide-question';
-    qDiv.textContent = `${displayNum}. ${q.question}`;
+    mediaPromises.push(...renderRichContent(qDiv, `${displayNum}. ${q.question}`, { forPrint: true }));
     contentBox.appendChild(qDiv);
 
     const choicesDiv = document.createElement('div');
@@ -998,14 +1083,16 @@ async function exportSlidesToPdf() {
       lSpan.textContent = `${choice.letter}.`;
       const tSpan = document.createElement('span');
       tSpan.className = 'choice-text';
-      tSpan.textContent = choice.text;
+      mediaPromises.push(...renderRichContent(tSpan, choice.text, { forPrint: true }));
       row.appendChild(lSpan);
       row.appendChild(tSpan);
       choicesDiv.appendChild(row);
     });
     if (q.choices.length > 0) {
       contentBox.appendChild(choicesDiv);
-    } else if (includeAnswers && q.directAnswer) {
+    }
+
+    if (includeAnswers && q.directAnswer) {
       const daBox = document.createElement('div');
       daBox.className = 'direct-answer-box';
       const daHead = document.createElement('div');
@@ -1013,7 +1100,7 @@ async function exportSlidesToPdf() {
       daHead.textContent = 'ANSWER';
       const daText = document.createElement('div');
       daText.className = 'direct-answer-text';
-      daText.textContent = q.directAnswer;
+      mediaPromises.push(...renderRichContent(daText, q.directAnswer, { forPrint: true }));
       daBox.appendChild(daHead);
       daBox.appendChild(daText);
       contentBox.appendChild(daBox);
@@ -1027,7 +1114,7 @@ async function exportSlidesToPdf() {
       expHead.textContent = 'EXPLANATION';
       const expP = document.createElement('p');
       expP.className = 'explanation-text';
-      expP.textContent = q.explanation;
+      mediaPromises.push(...renderRichContent(expP, q.explanation, { forPrint: true }));
       expBox.appendChild(expHead);
       expBox.appendChild(expP);
       contentBox.appendChild(expBox);
@@ -1061,7 +1148,16 @@ async function exportSlidesToPdf() {
     }
 
     root.appendChild(page);
+    stageEntries.push({ stage, strokes, stageW, baseH });
+  });
 
+  // Wait for all embedded slide images to decode BEFORE measuring heights
+  if (mediaPromises.length > 0) {
+    await Promise.all(mediaPromises);
+  }
+
+  const inkDecodePromises = [];
+  stageEntries.forEach(({ stage, strokes, stageW, baseH }) => {
     let maxInkX = stageW;
     let maxInkY = baseH;
     strokes.forEach((st) => {
@@ -1088,7 +1184,7 @@ async function exportSlidesToPdf() {
       img.style.width = `${stageW}px`;
       img.style.height = `${neededH}px`;
       if (img.decode) {
-        decodePromises.push(img.decode().catch(() => {}));
+        inkDecodePromises.push(img.decode().catch(() => {}));
       }
       stage.appendChild(img);
     }
@@ -1097,14 +1193,15 @@ async function exportSlidesToPdf() {
     stage.style.transform = `scale(${scale})`;
   });
 
-  if (decodePromises.length > 0) {
-    await Promise.all(decodePromises);
+  if (inkDecodePromises.length > 0) {
+    await Promise.all(inkDecodePromises);
   }
 
   root.classList.remove('is-measuring');
   closeExportModal();
   window.print();
 }
+
 function initAnnotationsAndExport() {
   // Dock & Setup buttons
   el.btnToggleAnnotate.addEventListener('click', () => setAnnotateOpen(!state.annotate.open));

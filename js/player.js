@@ -97,11 +97,11 @@ function renderSetupPreview() {
     const qText = document.createElement('div');
     qText.className = 'preview-q-text';
     const numLabel = state.settings.numberingMode === 'sequential' ? idx + 1 : q.originalNumber;
-    qText.textContent = `${numLabel}. ${q.question}`;
+    qText.textContent = `${numLabel}. ${stripImageTokensForPreview(q.question)}`;
 
     const ansTag = document.createElement('span');
     ansTag.className = 'preview-ans-tag';
-    ansTag.textContent = q.answer ? `ANS: ${q.answer}` : (q.directAnswer ? 'FLASHCARD' : 'NO ANS');
+    ansTag.textContent = q.answer ? `ANS: ${q.answer}` : (q.directAnswer ? (hasImageTokens(q.directAnswer) ? 'IMG ANS' : 'FLASHCARD') : 'NO ANS');
 
     item.appendChild(qText);
     item.appendChild(ansTag);
@@ -217,16 +217,20 @@ function renderCurrentSlide() {
   const q = state.deck[state.currentIndex];
   if (!q) return;
 
+  const onMediaReady = () => {
+    if (state.isPresenting) requestAnimationFrame(() => resizeAndRedrawInk());
+  };
+
   // Banner
   el.slideBanner.textContent = getEffectiveBannerTitle(q);
 
-  // Question text with numbering mode
+  // Question text + inline images
   const displayNum = state.settings.numberingMode === 'sequential'
     ? state.currentIndex + 1
     : q.originalNumber;
-  el.slideQuestion.textContent = `${displayNum}. ${q.question}`;
+  renderRichContent(el.slideQuestion, `${displayNum}. ${q.question}`, { onMediaReady });
 
-  // Choices
+  // Choices (supports text and/or choice images)
   el.slideChoices.innerHTML = '';
   q.choices.forEach((choice) => {
     const row = document.createElement('div');
@@ -246,7 +250,7 @@ function renderCurrentSlide() {
 
     const textSpan = document.createElement('span');
     textSpan.className = 'choice-text';
-    textSpan.textContent = choice.text;
+    renderRichContent(textSpan, choice.text, { allowZoomWhenUnrevealed: false, onMediaReady });
 
     row.appendChild(letterSpan);
     row.appendChild(textSpan);
@@ -262,11 +266,11 @@ function renderCurrentSlide() {
   });
   el.slideChoices.classList.toggle('hidden', q.choices.length === 0);
 
-  // Direct Answer (for 2-column Flashcards World Q&A cards)
+  // Direct Answer (for 2-column Flashcards World / Anki image & text cards)
   if (el.slideDirectAnswerBox && el.slideDirectAnswerText) {
-    const showDirect = state.isRevealed && q.choices.length === 0 && Boolean(q.directAnswer);
+    const showDirect = state.isRevealed && Boolean(q.directAnswer);
     if (showDirect) {
-      el.slideDirectAnswerText.textContent = q.directAnswer;
+      renderRichContent(el.slideDirectAnswerText, q.directAnswer, { onMediaReady });
       el.slideDirectAnswerBox.classList.remove('hidden');
     } else {
       el.slideDirectAnswerBox.classList.add('hidden');
@@ -277,7 +281,7 @@ function renderCurrentSlide() {
   const hasExp = Boolean(q.explanation && q.explanation.trim().length > 0);
   const showingExp = state.isRevealed && state.showExplanation && hasExp;
   if (showingExp) {
-    el.slideExplanationText.textContent = q.explanation;
+    renderRichContent(el.slideExplanationText, q.explanation, { onMediaReady });
     el.slideExplanationBox.classList.remove('hidden');
     ensureExplanationVisible();
   } else {
@@ -479,14 +483,51 @@ function closeSettingsModal() {
 /* -------------------------------------------------------------------
    11. FILE UPLOAD HANDLER
    ------------------------------------------------------------------- */
-function readFileBuffer(file) {
-  if (typeof file.arrayBuffer === 'function') return file.arrayBuffer();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => resolve(e.target.result);
-    reader.onerror = () => reject(new Error(file.name));
-    reader.readAsArrayBuffer(file);
+function isStandaloneImageFile(file) {
+  return Boolean(
+    file && (
+      /^image\//i.test(file.type || '') ||
+      /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name || '')
+    )
+  );
+}
+
+function insertTextAtCursor(textarea, snippet) {
+  if (!textarea) return;
+  const start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : textarea.value.length;
+  const end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : textarea.value.length;
+  const before = textarea.value.slice(0, start);
+  const after = textarea.value.slice(end);
+  const needsLeadNl = before.length > 0 && !before.endsWith('\n') && !before.endsWith(' ');
+  const insertStr = (needsLeadNl ? '\n' : '') + snippet;
+  textarea.value = before + insertStr + after;
+  const caret = start + insertStr.length;
+  textarea.focus();
+  try { textarea.setSelectionRange(caret, caret); } catch (e) { /* ignore */ }
+  handleRawInputChange();
+}
+
+function insertImageFilesIntoEditor(imageFiles) {
+  const imgs = Array.from(imageFiles || []).filter(isStandaloneImageFile);
+  if (imgs.length === 0) return;
+
+  const tokens = imgs.map((file) => {
+    const key = mediaStore.registerBlob(file.name || 'image.png', file, true);
+    return `[[IMG:${key}]]`;
   });
+
+  if (el.rawInput.value.trim().length === 0) {
+    const blocks = ['IMAGE DECK'];
+    tokens.forEach((tok, idx) => {
+      blocks.push(`${idx + 1}. ${tok}\nANS: Write answer or paste image here`);
+    });
+    el.rawInput.value = blocks.join('\n\n');
+    handleRawInputChange();
+  } else {
+    insertTextAtCursor(el.rawInput, tokens.join('\n'));
+  }
+
+  showToast(`Inserted ${imgs.length} image${imgs.length === 1 ? '' : 's'} into editor.`);
 }
 
 function readFileString(file) {
@@ -501,54 +542,77 @@ function readFileString(file) {
 
 async function readSingleFileAsText(file) {
   if (isAnkiPackageFile(file)) {
-    const buf = await readFileBuffer(file);
-    const converted = await convertAnkiPackageToFlashdeck(buf, file.name);
-    return { name: file.name, isCsv: false, isAnki: true, text: converted.trim() };
+    const res = await convertAnkiPackageToFlashdeck(file, file.name);
+    return {
+      name: file.name,
+      isCsv: false,
+      isAnki: true,
+      mediaCount: res.mediaCount || 0,
+      text: (res.text || '').trim()
+    };
   }
 
   const rawText = await readFileString(file);
   const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
   if (isCsv) {
     const converted = convertCsvToFlashdeckText(rawText, file.name);
-    return { name: file.name, isCsv: true, isAnki: false, text: converted.trim() };
+    return { name: file.name, isCsv: true, isAnki: false, mediaCount: 0, text: converted.trim() };
   }
 
   if (typeof isAnkiPlainTextExport === 'function' && isAnkiPlainTextExport(rawText, file.name)) {
     const converted = convertAnkiPlainTextToFlashdeck(rawText, file.name);
-    return { name: file.name, isCsv: false, isAnki: true, text: converted.trim() };
+    return { name: file.name, isCsv: false, isAnki: true, mediaCount: 0, text: converted.trim() };
   }
 
-  return { name: file.name, isCsv: false, isAnki: false, text: rawText.trim() };
+  return { name: file.name, isCsv: false, isAnki: false, mediaCount: 0, text: rawText.trim() };
 }
 
 async function readTxtFiles(fileList) {
   const files = Array.from(fileList || []);
   if (files.length === 0) return;
 
-  const validFiles = files.filter(
+  const imageFiles = files.filter(isStandaloneImageFile);
+  const deckFiles = files.filter(
     (f) =>
-      f.type === 'text/plain' ||
-      f.type === 'text/csv' ||
-      f.type === 'text/tab-separated-values' ||
-      f.type === 'application/vnd.ms-excel' ||
-      /\.(txt|csv|tsv|apkg|colpkg)$/i.test(f.name)
+      !isStandaloneImageFile(f) && (
+        f.type === 'text/plain' ||
+        f.type === 'text/csv' ||
+        f.type === 'text/tab-separated-values' ||
+        f.type === 'application/vnd.ms-excel' ||
+        /\.(txt|csv|tsv|apkg|colpkg)$/i.test(f.name)
+      )
   );
-  const skippedCount = files.length - validFiles.length;
+  const skippedCount = files.length - deckFiles.length - imageFiles.length;
 
-  if (validFiles.length === 0) {
-    showToast('Please select valid .apkg, .colpkg, .csv, .tsv, or .txt files.');
+  // Standalone image drop/selection -> insert right into editor
+  if (deckFiles.length === 0 && imageFiles.length > 0) {
+    insertImageFilesIntoEditor(imageFiles);
     return;
   }
 
-  const hasAnkiPkg = validFiles.some(isAnkiPackageFile);
-  if (hasAnkiPkg) {
-    showToast('Reading Anki deck...');
+  if (deckFiles.length === 0) {
+    showToast('Please select valid .apkg, .colpkg, .csv, .tsv, .txt, or image files.');
+    return;
   }
 
-  // Preserve natural filename order (e.g. part1, part2, part10)
-  validFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+  const shouldAppend = Boolean(el.chkAppendFiles && el.chkAppendFiles.checked && el.rawInput.value.trim().length > 0);
+  if (!shouldAppend) {
+    mediaStore.clear();
+  }
 
-  const results = await Promise.allSettled(validFiles.map(readSingleFileAsText));
+  // Register any accompanying image files dropped alongside .txt/.csv decks
+  imageFiles.forEach((imgFile) => {
+    mediaStore.registerBlob(imgFile.name, imgFile, false);
+  });
+
+  const hasAnkiPkg = deckFiles.some(isAnkiPackageFile);
+  if (hasAnkiPkg) {
+    showToast('Reading Anki deck & media index...');
+  }
+
+  deckFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+  const results = await Promise.allSettled(deckFiles.map(readSingleFileAsText));
   const loaded = results.filter((r) => r.status === 'fulfilled' && r.value.text).map((r) => r.value);
   const failedReasons = results.filter((r) => r.status === 'rejected').map((r) => r.reason?.message || 'Read error');
   const failedCount = results.length - loaded.length;
@@ -558,9 +622,7 @@ async function readTxtFiles(fileList) {
     return;
   }
 
-  const shouldAppend = Boolean(el.chkAppendFiles && el.chkAppendFiles.checked && el.rawInput.value.trim().length > 0);
   let merged = '';
-
   if (shouldAppend) {
     const appendedBlocks = loaded.map((item) => `--- FILE: ${item.name} ---\n\n${item.text}`);
     merged = `${el.rawInput.value.trimEnd()}\n\n${appendedBlocks.join('\n\n')}`;
@@ -577,7 +639,9 @@ async function readTxtFiles(fileList) {
 
   const actionVerb = shouldAppend ? 'Appended' : 'Loaded';
   const label = loaded.length === 1 ? `"${loaded[0].name}"` : `${loaded.length} files`;
+  const totalMedia = loaded.reduce((sum, item) => sum + (item.mediaCount || 0), 0) + imageFiles.length;
   const notes = [];
+  if (totalMedia > 0) notes.push(`${totalMedia} image${totalMedia === 1 ? '' : 's'}`);
   if (skippedCount > 0) notes.push(`skipped ${skippedCount} unsupported`);
   if (failedCount > 0) notes.push(`${failedCount} failed`);
   const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';

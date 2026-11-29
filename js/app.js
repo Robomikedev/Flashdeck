@@ -14,6 +14,7 @@ el.btnLoadSample.addEventListener('click', () => {
 
 el.btnClearText.addEventListener('click', () => {
   el.rawInput.value = '';
+  mediaStore.clear();
   handleRawInputChange();
   showToast('Editor cleared.');
 });
@@ -194,10 +195,15 @@ document.addEventListener('keydown', (e) => {
   const settingsOpen = !el.settingsModal.classList.contains('hidden');
   const exportOpen = !el.exportModal.classList.contains('hidden');
   const guideOpen = Boolean(el.guideModal && !el.guideModal.classList.contains('hidden'));
+  const lightboxOpen = Boolean(el.imgLightbox && !el.imgLightbox.classList.contains('hidden'));
   const activeEl = document.activeElement;
   const tag = activeEl?.tagName;
 
   if (e.key === 'Escape') {
+    if (lightboxOpen) {
+      closeImageLightbox();
+      return;
+    }
     if (guideOpen) {
       closeGuideModal();
       return;
@@ -228,7 +234,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (!state.isPresenting || settingsOpen || exportOpen || guideOpen) return;
+  if (!state.isPresenting || settingsOpen || exportOpen || guideOpen || lightboxOpen) return;
 
   // Ignore single-key shortcuts while typing inside an input/textarea
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -374,4 +380,46 @@ if (el.btnGuideLoadSample) {
     closeGuideModal();
     el.btnLoadSample.click();
   });
+}
+
+/* --- Image Insert Button, Clipboard Paste (Ctrl+V) & Lightbox --- */
+if (el.btnInsertImage && el.imageInput) {
+  el.btnInsertImage.addEventListener('click', () => el.imageInput.click());
+  el.imageInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files.length > 0) {
+      insertImageFilesIntoEditor(e.target.files);
+      e.target.value = '';
+    }
+  });
+}
+
+el.rawInput.addEventListener('paste', (e) => {
+  const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+  const imgFiles = [];
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].kind === 'file' && /^image\//i.test(items[i].type || '')) {
+      const f = items[i].getAsFile();
+      if (f) imgFiles.push(f);
+    }
+  }
+  if (imgFiles.length > 0) {
+    e.preventDefault();
+    const renamed = imgFiles.map((f, idx) => {
+      const ext = (f.type && f.type.split('/')[1]) ? f.type.split('/')[1].replace('jpeg', 'jpg') : 'png';
+      const named = new File([f], `pasted_${Date.now()}_${idx + 1}.${ext}`, { type: f.type || 'image/png' });
+      return named;
+    });
+    insertImageFilesIntoEditor(renamed);
+  }
+});
+
+if (el.btnCloseLightbox) {
+  el.btnCloseLightbox.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeImageLightbox();
+  });
+}
+
+if (el.imgLightbox) {
+  el.imgLightbox.addEventListener('click', () => closeImageLightbox());
 }

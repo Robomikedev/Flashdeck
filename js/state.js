@@ -219,7 +219,12 @@ const el = {
   btnCopyTemplate: document.getElementById('btnCopyTemplate'),
   btnUseTemplate: document.getElementById('btnUseTemplate'),
   btnGuideLoadSample: document.getElementById('btnGuideLoadSample'),
-  guideSampleCode: document.getElementById('guideSampleCode')
+  guideSampleCode: document.getElementById('guideSampleCode'),
+  btnInsertImage: document.getElementById('btnInsertImage'),
+  imageInput: document.getElementById('imageInput'),
+  imgLightbox: document.getElementById('imgLightbox'),
+  btnCloseLightbox: document.getElementById('btnCloseLightbox'),
+  imgLightboxBody: document.getElementById('imgLightboxBody')
 };
 
 /* -------------------------------------------------------------------
