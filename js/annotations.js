@@ -339,7 +339,30 @@ function finishInkStroke(e) {
   resizeAndRedrawInk();
 }
 
-/* --- PDF EXPORT --- */
+/* --- PDF EXPORT (MOBILE DIRECT 16:9 PDF + DESKTOP PRINT) --- */
+let exportMode = 'print';
+let exportModeManual = false;
+let isExportingPdf = false;
+
+function isMobileExportDevice() {
+  return (
+    (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ||
+    /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(navigator.userAgent || '')
+  );
+}
+
+function setExportMode(mode, manual = false) {
+  exportMode = mode === 'direct' ? 'direct' : 'print';
+  if (manual) exportModeManual = true;
+  if (el.btnExportModeDirect) el.btnExportModeDirect.classList.toggle('active', exportMode === 'direct');
+  if (el.btnExportModePrint) el.btnExportModePrint.classList.toggle('active', exportMode === 'print');
+  if (el.exportModeHint) {
+    el.exportModeHint.innerHTML = exportMode === 'direct'
+      ? 'Downloads an exact <strong>16:9 widescreen .pdf</strong> directly (recommended for mobile &amp; tablets).'
+      : 'Exports as exact <strong>16:9 widescreen</strong>. Choose <strong>Save as PDF</strong> with <strong>Background graphics</strong> enabled.';
+  }
+}
+
 function getExportSourceDeck() {
   if (state.isPresenting && state.deck.length > 0) return state.deck;
   return state.questions;
@@ -362,10 +385,18 @@ function openExportModal() {
       el.exportModal.querySelector('input[name="exportScope"][value="all"]').checked = true;
     }
   }
+
+  if (!exportModeManual) {
+    setExportMode(isMobileExportDevice() ? 'direct' : 'print', false);
+  } else {
+    setExportMode(exportMode, false);
+  }
+
   el.exportModal.classList.remove('hidden');
 }
 
 function closeExportModal() {
+  if (isExportingPdf) return;
   el.exportModal.classList.add('hidden');
 }
 
@@ -380,7 +411,452 @@ function renderStrokesToDataUrl(strokes, stageW, stageH, canvasRefW = stageW) {
   return off.toDataURL('image/png');
 }
 
+function traceRoundRect(ctx, x, y, w, h, tl, tr, br, bl) {
+  ctx.beginPath();
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);
+  if (tr) ctx.arcTo(x + w, y, x + w, y + tr, tr);
+  ctx.lineTo(x + w, y + h - br);
+  if (br) ctx.arcTo(x + w, y + h, x + w - br, y + h, br);
+  ctx.lineTo(x + bl, y + h);
+  if (bl) ctx.arcTo(x, y + h, x, y + h - bl, bl);
+  ctx.lineTo(x, y + tl);
+  if (tl) ctx.arcTo(x, y, x + tl, y, tl);
+  ctx.closePath();
+}
+
+function wrapCanvasText(ctx, text, maxWidth) {
+  const paragraphs = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  const lines = [];
+  let maxLineW = 0;
+
+  for (let p = 0; p < paragraphs.length; p++) {
+    const para = paragraphs[p];
+    if (!para) {
+      lines.push('');
+      continue;
+    }
+    const words = para.split(/\s+/);
+    let current = '';
+
+    for (let w = 0; w < words.length; w++) {
+      const word = words[w];
+      const candidate = current ? `${current} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        if (current) {
+          lines.push(current);
+          maxLineW = Math.max(maxLineW, ctx.measureText(current).width);
+          current = '';
+        }
+        if (ctx.measureText(word).width <= maxWidth) {
+          current = word;
+        } else {
+          // Break oversized token cleanly
+          let chunk = '';
+          for (let c = 0; c < word.length; c++) {
+            const next = chunk + word[c];
+            if (ctx.measureText(next).width > maxWidth && chunk) {
+              lines.push(chunk);
+              maxLineW = Math.max(maxLineW, ctx.measureText(chunk).width);
+              chunk = word[c];
+            } else {
+              chunk = next;
+            }
+          }
+          current = chunk;
+        }
+      }
+    }
+    if (current) {
+      lines.push(current);
+      maxLineW = Math.max(maxLineW, ctx.measureText(current).width);
+    }
+  }
+
+  return { lines, maxLineW };
+}
+
+function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
+  const { q, idx } = item;
+  const LOGICAL_W = 1280;
+  const LOGICAL_H = 720;
+  const SCALE = 1.25; // 1600 x 900 crisp 16:9 bitmap
+  const PX_W = Math.round(LOGICAL_W * SCALE);
+  const PX_H = Math.round(LOGICAL_H * SCALE);
+
+  if (pageCanvas.width !== PX_W || pageCanvas.height !== PX_H) {
+    pageCanvas.width = PX_W;
+    pageCanvas.height = PX_H;
+  }
+  if (inkCanvas.width !== PX_W || inkCanvas.height !== PX_H) {
+    inkCanvas.width = PX_W;
+    inkCanvas.height = PX_H;
+  }
+
+  const ctx = pageCanvas.getContext('2d');
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+
+  // Clean white 16:9 canvas
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+  const fontSlide = "'Inter', Arial, Helvetica, sans-serif";
+  const fontUi = "'Space Grotesk', 'Inter', Arial, sans-serif";
+  const fontMono = "'JetBrains Mono', Consolas, monospace";
+  const userScale = (state.settings.fontScale || 100) / 100;
+
+  const note = getNoteForQuestion(q, false);
+  const strokes = (opts.includeNotes && note && note.strokes) ? note.strokes : [];
+  const noteText = (opts.includeNotes && note && note.text) ? note.text.trim() : '';
+  const expText = (opts.includeExplanations && q.explanation) ? q.explanation.trim() : '';
+
+  const bannerTitle = getEffectiveBannerTitle(q).toUpperCase();
+  const displayNum = state.settings.numberingMode === 'sequential' ? idx + 1 : q.originalNumber;
+  const questionFull = `${displayNum}. ${q.question}`;
+
+  // Layout helper: measures or draws slide content at a given fitScale
+  function layoutContent(fitScale, doDraw) {
+    const s = userScale * fitScale;
+    const bannerY = Math.round(18 * fitScale);
+    const bannerFont = Math.round(24 * fitScale);
+    const bannerPadL = Math.round(22 * fitScale);
+    const bannerPadR = Math.round(28 * fitScale);
+    const bannerPadV = Math.round(8 * fitScale);
+
+    ctx.font = `800 ${bannerFont}px ${fontSlide}`;
+    const bannerTextW = Math.min(ctx.measureText(bannerTitle).width, LOGICAL_W * 0.78);
+    const bannerW = Math.round(bannerPadL + bannerTextW + bannerPadR);
+    const bannerH = Math.round(bannerFont * 1.18 + bannerPadV * 2);
+
+    if (doDraw) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+      ctx.shadowBlur = 10 * fitScale;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 4 * fitScale;
+      ctx.fillStyle = state.settings.bannerColor || '#FF5200';
+      traceRoundRect(ctx, 0, bannerY, bannerW, bannerH, 0, bannerH / 2, bannerH / 2, 0);
+      ctx.fill();
+      ctx.restore();
+
+      if (state.settings.frameStyle === 'brutalist') {
+        ctx.save();
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 3 * fitScale;
+        traceRoundRect(ctx, -2, bannerY, bannerW + 2, bannerH, 0, bannerH / 2, bannerH / 2, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = getContrastTextColor(state.settings.bannerColor || '#FF5200');
+      ctx.font = `800 ${bannerFont}px ${fontSlide}`;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(bannerTitle, bannerPadL, bannerY + bannerH / 2 + 1, LOGICAL_W * 0.78);
+    }
+
+    const padX = Math.round(52 * fitScale);
+    const contentW = LOGICAL_W - padX * 2;
+    let y = bannerY + bannerH + Math.round(24 * fitScale);
+
+    // Question
+    const qFont = Math.round(26 * s);
+    const qLineH = Math.round(qFont * 1.36);
+    ctx.font = `500 ${qFont}px ${fontSlide}`;
+    const qWrapped = wrapCanvasText(ctx, questionFull, contentW);
+
+    if (doDraw) {
+      ctx.fillStyle = '#000000';
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      for (let i = 0; i < qWrapped.lines.length; i++) {
+        ctx.fillText(qWrapped.lines[i], padX, y + i * qLineH);
+      }
+    }
+    y += qWrapped.lines.length * qLineH + Math.round(18 * fitScale);
+
+    // Choices
+    const cFont = Math.round(23 * s);
+    const cLineH = Math.round(cFont * 1.32);
+    const cIndent = Math.round(20 * fitScale);
+    const cPadV = Math.round(5 * fitScale);
+    const cPadL = Math.round(11 * fitScale);
+    const cPadR = Math.round(14 * fitScale);
+    const cGap = Math.round(7 * fitScale);
+    const letterColW = Math.round(cFont * 1.85);
+    const choiceTextMaxW = contentW - cIndent - cPadL - cPadR - letterColW;
+
+    for (let i = 0; i < q.choices.length; i++) {
+      const ch = q.choices[i];
+      ctx.font = `400 ${cFont}px ${fontSlide}`;
+      const wrapped = wrapCanvasText(ctx, ch.text, choiceTextMaxW);
+      const boxH = wrapped.lines.length * cLineH + cPadV * 2;
+      const boxW = Math.min(contentW - cIndent, cPadL + letterColW + wrapped.maxLineW + cPadR);
+      const isCorrect = opts.includeAnswers && q.answer && ch.letter === q.answer;
+
+      if (doDraw) {
+        if (isCorrect) {
+          ctx.fillStyle = '#FFFCE6';
+          ctx.fillRect(padX + cIndent, y, boxW, boxH);
+          ctx.strokeStyle = '#B80000';
+          ctx.lineWidth = Math.max(2, 3 * fitScale);
+          ctx.strokeRect(padX + cIndent, y, boxW, boxH);
+        }
+
+        ctx.fillStyle = '#000000';
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.font = `500 ${cFont}px ${fontSlide}`;
+        ctx.fillText(`${ch.letter}.`, padX + cIndent + cPadL, y + cPadV);
+
+        ctx.font = `400 ${cFont}px ${fontSlide}`;
+        for (let ln = 0; ln < wrapped.lines.length; ln++) {
+          ctx.fillText(wrapped.lines[ln], padX + cIndent + cPadL + letterColW, y + cPadV + ln * cLineH);
+        }
+      }
+
+      y += boxH + cGap;
+    }
+
+    // Helper for Neo-Brutalist Callouts (Explanation & Slide Note)
+    function drawCallout(badgeText, badgeFill, boxFill, bodyText, topMargin) {
+      if (!bodyText) return;
+      y += Math.round(topMargin * fitScale);
+      const boxX = padX + cIndent;
+      const boxW = Math.min(960, contentW - cIndent);
+      const padH = Math.round(15 * fitScale);
+      const padV = Math.round(11 * fitScale);
+      const badgeFont = Math.max(10, Math.round(12 * fitScale));
+      const badgeH = Math.round(badgeFont + 10 * fitScale);
+      const bodyFont = Math.round(17 * s);
+      const bodyLineH = Math.round(bodyFont * 1.42);
+
+      ctx.font = `400 ${bodyFont}px ${fontSlide}`;
+      const wrapped = wrapCanvasText(ctx, bodyText, boxW - padH * 2);
+      const boxH = padV * 2 + badgeH + Math.round(8 * fitScale) + wrapped.lines.length * bodyLineH;
+
+      if (doDraw) {
+        const sh = Math.max(2, Math.round(4 * fitScale));
+        // Hard offset shadow
+        ctx.fillStyle = '#000000';
+        traceRoundRect(ctx, boxX + sh, y + sh, boxW, boxH, 6, 6, 6, 6);
+        ctx.fill();
+
+        // Card fill & border
+        ctx.fillStyle = boxFill;
+        traceRoundRect(ctx, boxX, y, boxW, boxH, 6, 6, 6, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = Math.max(2, 3 * fitScale);
+        ctx.stroke();
+
+        // Badge
+        ctx.font = `800 ${badgeFont}px ${fontUi}`;
+        const badgeW = Math.round(ctx.measureText(badgeText).width + 16 * fitScale);
+        ctx.fillStyle = badgeFill;
+        traceRoundRect(ctx, boxX + padH, y + padV, badgeW, badgeH, 4, 4, 4, 4);
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.5, 2 * fitScale);
+        ctx.stroke();
+
+        ctx.fillStyle = '#000000';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText(badgeText, boxX + padH + 8 * fitScale, y + padV + badgeH / 2 + 0.5);
+
+        // Body text
+        ctx.fillStyle = '#111111';
+        ctx.font = `400 ${bodyFont}px ${fontSlide}`;
+        ctx.textBaseline = 'top';
+        const textStartY = y + padV + badgeH + Math.round(8 * fitScale);
+        for (let ln = 0; ln < wrapped.lines.length; ln++) {
+          ctx.fillText(wrapped.lines[ln], boxX + padH, textStartY + ln * bodyLineH);
+        }
+      }
+
+      y += boxH;
+    }
+
+    drawCallout('EXPLANATION', '#FFD600', '#FFFFFF', expText, 14);
+    drawCallout('SLIDE NOTE', '#B8F2E6', '#FFFDF0', noteText, 12);
+
+    return y;
+  }
+
+  // Pass 1: measure height & fit within 16:9 page cleanly
+  const neededH = layoutContent(1, false);
+  const maxContentH = LOGICAL_H - (opts.includePageNumbers ? 34 : 18);
+  const fitScale = neededH > maxContentH ? Math.max(0.55, maxContentH / neededH) : 1;
+
+  // Pass 2: draw vector slide content
+  layoutContent(fitScale, true);
+
+  // Brutalist outer frame if active
+  if (state.settings.frameStyle === 'brutalist') {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, LOGICAL_W - 4, LOGICAL_H - 4);
+  }
+
+  // Freehand ink overlay (composited via separate canvas so eraser only erases ink)
+  if (strokes.length > 0) {
+    const inkCtx = inkCanvas.getContext('2d');
+    inkCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    renderStrokesToCtx(inkCtx, strokes, LOGICAL_W, LOGICAL_H, LOGICAL_W);
+    ctx.drawImage(inkCanvas, 0, 0, LOGICAL_W, LOGICAL_H);
+  }
+
+  // Optional bottom-right page number
+  if (opts.includePageNumbers) {
+    ctx.fillStyle = '#555555';
+    ctx.font = `700 13px ${fontMono}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`${idx + 1} / ${deckLen}`, LOGICAL_W - 16, LOGICAL_H - 10);
+  }
+
+  const dataUrl = pageCanvas.toDataURL('image/jpeg', 0.90);
+  const base64 = dataUrl.split(',')[1] || '';
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+
+  return { bytes, width: PX_W, height: PX_H };
+}
+
+function asciiBytes(str) {
+  const out = new Uint8Array(str.length);
+  for (let i = 0; i < str.length; i++) {
+    out[i] = str.charCodeAt(i) & 0xff;
+  }
+  return out;
+}
+
+function buildPdfBlobFromJpegs(pages, pageW = 960, pageH = 540) {
+  const parts = [];
+  let offset = 0;
+  const pushBytes = (u8) => {
+    parts.push(u8);
+    offset += u8.length;
+  };
+  const pushStr = (s) => pushBytes(asciiBytes(s));
+
+  // PDF 1.4 header + binary marker
+  pushBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+
+  const totalObjs = 2 + pages.length * 3;
+  const offsets = new Array(totalObjs + 1);
+
+  offsets[1] = offset;
+  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  const kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  offsets[2] = offset;
+  pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>\nendobj\n`);
+
+  for (let i = 0; i < pages.length; i++) {
+    const p = pages[i];
+    const pageId = 3 + i * 3;
+    const contentId = 4 + i * 3;
+    const imgId = 5 + i * 3;
+
+    offsets[pageId] = offset;
+    pushStr(
+      `${pageId} 0 obj\n` +
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+      `/Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\n` +
+      `endobj\n`
+    );
+
+    const streamCmd = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q\n`;
+    offsets[contentId] = offset;
+    pushStr(`${contentId} 0 obj\n<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}endstream\nendobj\n`);
+
+    offsets[imgId] = offset;
+    pushStr(
+      `${imgId} 0 obj\n` +
+      `<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} ` +
+      `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\n` +
+      `stream\n`
+    );
+    pushBytes(p.bytes);
+    pushStr('\nendstream\nendobj\n');
+  }
+
+  const xrefOffset = offset;
+  pushStr(`xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`);
+  for (let id = 1; id <= totalObjs; id++) {
+    pushStr(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+async function exportSlidesToDirectPdf(items, deckLen, opts) {
+  isExportingPdf = true;
+  const origLabel = el.btnConfirmExportPdf.textContent;
+  el.btnConfirmExportPdf.disabled = true;
+
+  const pageCanvas = document.createElement('canvas');
+  const inkCanvas = document.createElement('canvas');
+
+  try {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready.catch(() => {});
+    }
+
+    const pages = [];
+    for (let i = 0; i < items.length; i++) {
+      el.btnConfirmExportPdf.textContent = `EXPORTING ${i + 1} / ${items.length}...`;
+      pages.push(renderSlideToJpegBytes(pageCanvas, inkCanvas, items[i], deckLen, opts));
+      if ((i + 1) % 4 === 0) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+
+    const blob = buildPdfBlobFromJpegs(pages, 960, 540);
+    const rawName = getEffectiveBannerTitle(items[0].q) || 'flashdeck';
+    const safeName = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'flashdeck';
+    const fileName = `${safeName}.pdf`;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    // Keep blob URL alive briefly for iOS Safari async download confirmation
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+    isExportingPdf = false;
+    el.btnConfirmExportPdf.disabled = false;
+    el.btnConfirmExportPdf.textContent = origLabel;
+    closeExportModal();
+    showToast(`Downloaded "${fileName}" (${items.length} slide${items.length === 1 ? '' : 's'})`);
+  } catch (err) {
+    isExportingPdf = false;
+    el.btnConfirmExportPdf.disabled = false;
+    el.btnConfirmExportPdf.textContent = origLabel;
+    showToast('PDF export failed. Try exporting fewer slides.');
+  } finally {
+    pageCanvas.width = 1;
+    pageCanvas.height = 1;
+    inkCanvas.width = 1;
+    inkCanvas.height = 1;
+  }
+}
+
 async function exportSlidesToPdf() {
+  if (isExportingPdf) return;
   const deck = getExportSourceDeck();
   const scope = el.exportModal.querySelector('input[name="exportScope"]:checked')?.value || 'all';
   const includeAnswers = el.chkExportAnswers.checked;
@@ -397,6 +873,16 @@ async function exportSlidesToPdf() {
 
   if (items.length === 0) {
     showToast('No slides match the selected export filter.');
+    return;
+  }
+
+  if (exportMode === 'direct') {
+    await exportSlidesToDirectPdf(items, deck.length, {
+      includeAnswers,
+      includeExplanations,
+      includeNotes,
+      includePageNumbers
+    });
     return;
   }
 
@@ -516,7 +1002,6 @@ async function exportSlidesToPdf() {
 
     root.appendChild(page);
 
-    // Check ink extents so strokes slightly outside guidelines still fit cleanly
     let maxInkX = stageW;
     let maxInkY = baseH;
     strokes.forEach((st) => {
@@ -548,19 +1033,17 @@ async function exportSlidesToPdf() {
       stage.appendChild(img);
     }
 
-    // Scale uniformly anchored at top-left (0, 0) so banner stays flush with left edge
     const scale = Math.min(PDF_W / neededW, PDF_H / neededH);
     stage.style.transform = `scale(${scale})`;
   });
 
-  await Promise.all(decodePromises);
+  if (decodePromises.length > 0) {
+    await Promise.all(decodePromises);
+  }
 
   root.classList.remove('is-measuring');
   closeExportModal();
-
-  requestAnimationFrame(() => {
-    window.print();
-  });
+  window.print();
 }
 function initAnnotationsAndExport() {
   // Dock & Setup buttons
@@ -679,6 +1162,8 @@ function initAnnotationsAndExport() {
   el.exportModal.addEventListener('click', (e) => {
     if (e.target === el.exportModal) closeExportModal();
   });
+  if (el.btnExportModeDirect) el.btnExportModeDirect.addEventListener('click', () => setExportMode('direct', true));
+  if (el.btnExportModePrint) el.btnExportModePrint.addEventListener('click', () => setExportMode('print', true));
   el.btnConfirmExportPdf.addEventListener('click', exportSlidesToPdf);
 
   el.btnClearAllNotes.addEventListener('click', () => {

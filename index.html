@@ -374,7 +374,15 @@
           <input id="chkExportPageNumbers" type="checkbox" class="nb-checkbox" checked />
         </div>
 
-        <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--ink-muted); line-height:1.45;">
+        <div class="setting-group">
+          <span class="field-label">Export Method</span>
+          <div class="segmented-group">
+            <button type="button" id="btnExportModeDirect" class="seg-btn">Direct PDF File</button>
+            <button type="button" id="btnExportModePrint" class="seg-btn active">Print Dialog (Vector)</button>
+          </div>
+        </div>
+
+        <div id="exportModeHint" style="font-family:var(--font-mono); font-size:0.75rem; color:var(--ink-muted); line-height:1.45;">
           Exports as exact <strong>16:9 widescreen</strong>. Choose <strong>Save as PDF</strong> with <strong>Background graphics</strong> enabled.
         </div>
 

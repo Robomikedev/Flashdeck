@@ -193,6 +193,9 @@ const el = {
   chkExportPageNumbers: document.getElementById('chkExportPageNumbers'),
   btnClearAllNotes: document.getElementById('btnClearAllNotes'),
   btnConfirmExportPdf: document.getElementById('btnConfirmExportPdf'),
+  btnExportModeDirect: document.getElementById('btnExportModeDirect'),
+  btnExportModePrint: document.getElementById('btnExportModePrint'),
+  exportModeHint: document.getElementById('exportModeHint'),
   printExportRoot: document.getElementById('printExportRoot')
 };
 
