@@ -825,8 +825,48 @@
 }
 
 @media screen and (max-width: 768px) {
+  .setup-header {
+    gap: 0.45rem;
+    align-items: center;
+  }
+
+  .brand-lockup,
+  .header-actions {
+    display: contents;
+  }
+
+  .brand-logo {
+    order: 1;
+    font-size: 1.08rem;
+    padding: 0.24rem 0.62rem;
+  }
+
+  .version-tag {
+    order: 2;
+    margin-left: auto;
+    font-size: 0.68rem;
+    padding: 0.28rem 0.48rem;
+  }
+
   .step-flow {
-    display: none;
+    order: 3;
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.68rem;
+  }
+
+  .step-pill {
+    padding: 0.2rem 0.48rem;
+  }
+
+  .header-actions .nb-btn {
+    order: 4;
+    flex: 1 1 0;
+    padding: 0.38rem 0.4rem;
+    font-size: 0.7rem;
+    white-space: nowrap;
   }
 
   .slide-hint-bar {
