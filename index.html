@@ -16,9 +16,7 @@
 </head>
 <body>
 
-  <!-- =====================================================================
-       TOAST NOTIFICATION
-       ===================================================================== -->
+  <!-- TOAST NOTIFICATION -->
   <div id="toast" role="status" aria-live="polite"></div>
 
   <!-- =====================================================================
@@ -28,97 +26,166 @@
     <header class="setup-header">
       <div class="brand-lockup">
         <div class="brand-logo">FLASHDECK</div>
+        <div class="step-flow" aria-label="Setup progress">
+          <span id="stepPill1" class="step-pill active">1. Add Questions</span>
+          <span class="step-arrow" aria-hidden="true">&rarr;</span>
+          <span id="stepPill2" class="step-pill">2. Start Flashing</span>
+        </div>
       </div>
-      <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
-        <button id="btnLoadSample" class="nb-btn nb-btn-yellow nb-btn-sm" type="button">Load Sample</button>
-        <button id="btnExportPdfSetup" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Export PDF</button>
-        <button id="btnOpenSettingsSetup" class="nb-btn nb-btn-sm" type="button">⚙ Settings</button>
+      <div class="header-actions">
+        <button id="btnOpenGuide" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">? How to Use</button>
+        <button id="btnExportPdfSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button" disabled>Export PDF</button>
+        <button id="btnOpenSettingsSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">&#9881; Settings</button>
       </div>
     </header>
 
     <main class="setup-grid">
-      <!-- LEFT COLUMN: File Upload + Raw Text Editor -->
+      <!-- LEFT COLUMN: Step 1 - Upload or Paste Questions -->
       <section class="nb-card panel">
         <div class="panel-header">
-          <h2 class="panel-title">1. Paste Text or Upload .TXT</h2>
-          <div style="display:flex; align-items:center; gap:0.6rem;">
-            <label style="display:inline-flex; align-items:center; gap:0.3rem; font-family:var(--font-mono); font-size:0.74rem; font-weight:700; text-transform:uppercase; cursor:pointer;" title="Append uploaded files to existing text instead of replacing">
-              <input id="chkAppendFiles" type="checkbox" class="nb-checkbox" style="width:16px; height:16px;" />
-              Append
-            </label>
-            <button id="btnClearText" class="nb-btn nb-btn-sm" type="button">Clear</button>
+          <div class="panel-title-wrap">
+            <span class="step-num">1</span>
+            <h2 class="panel-title">Add Questions</h2>
+          </div>
+          <div class="panel-actions">
+            <button id="btnOpenGuideInline" class="nb-btn nb-btn-xs nb-btn-subtle" type="button">Format Guide</button>
+            <button id="btnClearText" class="nb-btn nb-btn-xs nb-btn-subtle" type="button" disabled>Clear</button>
           </div>
         </div>
 
-        <!-- Drag & Drop Zone -->
+        <!-- Drag & Drop Upload Box -->
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload one or more .txt files">
-          <div>
-            <div class="dropzone-text">Drop <strong>.txt</strong> file(s) here or click to browse</div>
-            <div class="dropzone-sub">Select or drop multiple .txt decks &mdash; Format: TITLE &rarr; MULTIPLE CHOICE &rarr; 1. Q &rarr; a&ndash;d &rarr; ANS: B</div>
+          <div class="dropzone-copy">
+            <div class="dropzone-text">Upload <strong>.txt</strong> question file(s)</div>
+            <div class="dropzone-sub">Drag &amp; drop here, or click to select one or more files</div>
           </div>
-          <button id="btnPickFile" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Choose .TXT(s)</button>
+          <button id="btnPickFile" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Choose .TXT</button>
           <input id="fileInput" type="file" accept=".txt,text/plain" multiple class="hidden" />
         </div>
+
+        <!-- Append toggle (shown only when editor already has content) -->
+        <label id="appendToggleWrap" class="append-row hidden" title="Add newly uploaded files below your current questions instead of replacing them">
+          <input id="chkAppendFiles" type="checkbox" class="nb-checkbox nb-checkbox-sm" />
+          <span>Append uploaded files to current deck</span>
+        </label>
+
+        <div class="input-divider" aria-hidden="true"><span>or paste / type below</span></div>
 
         <!-- Raw Textarea -->
         <textarea
           id="rawInput"
           class="raw-textarea"
           spellcheck="false"
-          placeholder="REFRESHER PROBLEM&#10;MULTIPLE CHOICE&#10;&#10;1. Example question...&#10;a. Choice 1&#10;b. Choice 2&#10;c. Choice 3&#10;d. Choice 4&#10;&#10;ANS: B&#10;Explanation here..."
+          placeholder="DECK TITLE&#10;&#10;1. Write your question here?&#10;a. First choice&#10;b. Second choice&#10;c. Third choice&#10;d. Fourth choice&#10;&#10;ANS: B&#10;Optional explanation..."
         ></textarea>
       </section>
 
-      <!-- RIGHT COLUMN: Quick Settings, Live Parse Preview & Start CTA -->
+      <!-- RIGHT COLUMN: Step 2 - Onboarding Empty State OR Ready Preview & Launch -->
       <section class="nb-card panel">
         <div class="panel-header">
-          <h2 class="panel-title">2. Deck Preview &amp; Launch</h2>
-          <span id="parseStatusBadge" class="nb-badge">0 QUESTIONS</span>
+          <div class="panel-title-wrap">
+            <span class="step-num">2</span>
+            <h2 class="panel-title">Review &amp; Start</h2>
+          </div>
+          <span id="parseStatusBadge" class="nb-badge nb-badge-muted">0 QUESTIONS</span>
         </div>
 
-        <!-- Detected Stats -->
-        <div class="stats-strip">
-          <div class="stat-box">
-            <div class="stat-label">Banner Title</div>
-            <div id="detectedTitleDisplay" class="stat-value">&mdash;</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">Parsed Questions</div>
-            <div id="detectedCountDisplay" class="stat-value">0</div>
-          </div>
-        </div>
+        <!-- STATE A: Empty / Format Troubleshooter -->
+        <div id="emptyOnboarding" class="onboarding-wrap">
+          <div id="onboardingWelcome" class="onboarding-card">
+            <h3 class="onboarding-heading">Turn plain text into study slides</h3>
+            <p class="onboarding-lead">Add your multiple-choice questions on the left, or try a ready-made deck in one click.</p>
 
-        <!-- Quick Settings -->
-        <div class="quick-settings-box">
-          <div>
-            <label for="quickTitleOverride" class="field-label">Title Override (Optional)</label>
-            <input id="quickTitleOverride" type="text" class="nb-input" placeholder="Leave blank to use parsed title..." />
-          </div>
-          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
-            <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.85rem; font-weight:700; cursor:pointer;">
-              <input id="quickShuffle" type="checkbox" class="nb-checkbox" />
-              Shuffle Order
-            </label>
-            <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.85rem; font-weight:700; cursor:pointer;">
-              <input id="quickAutoExp" type="checkbox" class="nb-checkbox" checked />
-              Auto-Show Explanation
-            </label>
-          </div>
-        </div>
+            <ol class="onboarding-steps">
+              <li>
+                <span class="mini-step">1</span>
+                <div><strong>Upload or paste</strong> &mdash; Drop any <code>.txt</code> quiz file or paste questions directly.</div>
+              </li>
+              <li>
+                <span class="mini-step">2</span>
+                <div><strong>Simple format</strong> &mdash; Numbered question (<code>1.</code>), choices (<code>a.&ndash;d.</code>), and <code>ANS: B</code>.</div>
+              </li>
+              <li>
+                <span class="mini-step">3</span>
+                <div><strong>Flash &amp; annotate</strong> &mdash; Reveal answers, draw notes on slides, and export to 16:9 PDF.</div>
+              </li>
+            </ol>
 
-        <!-- Live Parse Preview List -->
-        <div class="preview-wrap">
-          <div class="field-label" style="margin-bottom:0;">Live Parse Preview (Click any to jump)</div>
-          <div id="previewList" class="preview-list">
-            <div style="padding:1rem; text-align:center; font-family:var(--font-mono); font-size:0.82rem; color:#666;">
-              Paste questions or click <strong>Load Sample</strong> to begin.
+            <div class="onboarding-actions">
+              <button id="btnLoadSample" class="nb-btn nb-btn-yellow" type="button">Try Sample Deck</button>
+              <button id="btnEmptyShowGuide" class="nb-btn" type="button">See Format Example</button>
             </div>
+          </div>
+
+          <div id="onboardingFormatHelp" class="onboarding-card onboarding-warn hidden">
+            <h3 class="onboarding-heading">No questions detected yet</h3>
+            <p class="onboarding-lead">Make sure each question starts with a number (<code>1.</code>) followed by lettered choices (<code>a.</code>&ndash;<code>d.</code>) and an answer line (<code>ANS: B</code>).</p>
+            <pre class="mini-format-example">MY QUIZ TITLE
+
+1. What is the capital of Japan?
+a. Seoul
+b. Tokyo
+c. Kyoto
+ANS: B
+Tokyo has been Japan's capital since 1868.</pre>
+            <div class="onboarding-actions">
+              <button id="btnInsertTemplate" class="nb-btn nb-btn-yellow nb-btn-sm" type="button">Insert Blank Template</button>
+              <button id="btnTroubleshootGuide" class="nb-btn nb-btn-sm" type="button">Open Format Guide</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STATE B: Loaded Deck Preview & Launch -->
+        <div id="deckReadyWrap" class="deck-ready-wrap hidden">
+          <!-- Compact Single-Strip Deck Summary -->
+          <div class="deck-summary-bar">
+            <div class="summary-main">
+              <span class="summary-kicker">Deck Banner</span>
+              <div id="detectedTitleDisplay" class="summary-title">&mdash;</div>
+            </div>
+            <div class="summary-meta">
+              <span id="detectedCountDisplay" class="summary-count">0</span>
+              <span id="detectedAnsInfo" class="summary-sub">questions</span>
+            </div>
+          </div>
+
+          <!-- Collapsible Quick Options (Keeps Screen Clean) -->
+          <details class="quick-options-details">
+            <summary class="quick-options-summary">
+              <span class="quick-options-title">Study Options</span>
+              <span id="quickOptionsSummary" class="quick-options-state">In order &middot; Auto-explain</span>
+            </summary>
+            <div class="quick-options-body">
+              <div class="quick-toggles-row">
+                <label class="inline-check">
+                  <input id="quickShuffle" type="checkbox" class="nb-checkbox nb-checkbox-sm" />
+                  <span>Shuffle order</span>
+                </label>
+                <label class="inline-check">
+                  <input id="quickAutoExp" type="checkbox" class="nb-checkbox nb-checkbox-sm" checked />
+                  <span>Auto-show explanation</span>
+                </label>
+              </div>
+              <div>
+                <label for="quickTitleOverride" class="field-label">Custom Banner Title (Optional)</label>
+                <input id="quickTitleOverride" type="text" class="nb-input nb-input-sm" placeholder="Leave blank to use deck title..." />
+              </div>
+            </div>
+          </details>
+
+          <!-- Live Parse Preview List -->
+          <div class="preview-wrap">
+            <div class="preview-label-row">
+              <span class="field-label" style="margin:0;">Questions Preview</span>
+              <span class="preview-hint">Click any question to start there</span>
+            </div>
+            <div id="previewList" class="preview-list"></div>
           </div>
         </div>
 
         <!-- Primary Launch CTA -->
         <button id="btnStartFlash" class="nb-btn nb-btn-orange start-cta" type="button" disabled>
-          START FLASHING →
+          START FLASHING &rarr;
         </button>
       </section>
     </main>
@@ -136,7 +203,7 @@
         <div id="slideTimerPill" class="slide-timer-pill hidden">
           <span id="timerText">00:30</span>
           <button id="btnTimerToggle" class="timer-mini-btn" type="button" title="Play/Pause Timer">PAUSE</button>
-          <button id="btnTimerReset" class="timer-mini-btn" type="button" title="Reset Timer">↻</button>
+          <button id="btnTimerReset" class="timer-mini-btn" type="button" title="Reset Timer">&#8635;</button>
         </div>
       </div>
 
@@ -144,6 +211,7 @@
       <div class="slide-content">
         <div id="slideQuestion" class="slide-question"></div>
         <div id="slideChoices" class="slide-choices"></div>
+        <div id="slideHintBar" class="slide-hint-bar">Click any choice or press Space to reveal the answer</div>
 
         <!-- Explanation Callout -->
         <div id="slideExplanationBox" class="explanation-box hidden">
@@ -205,7 +273,7 @@
     <div id="jumperPopover" class="jumper-popover hidden">
       <div style="display:flex; align-items:center; justify-content:space-between;">
         <strong style="font-size:0.95rem; text-transform:uppercase;">Jump to Question</strong>
-        <button id="btnCloseJumper" class="nb-btn nb-btn-sm" type="button">✕</button>
+        <button id="btnCloseJumper" class="nb-btn nb-btn-sm" type="button">&times;</button>
       </div>
       <div id="jumperGrid" class="jumper-grid"></div>
     </div>
@@ -213,20 +281,20 @@
     <!-- Floating Neo-Brutalist Control Dock -->
     <div id="controlDockWrap" class="control-dock-wrap">
       <div class="control-dock">
-        <button id="btnPrev" class="nb-btn nb-btn-sm" type="button" data-kbd="←">‹ PREV</button>
-        <button id="btnCounter" class="nb-btn nb-btn-yellow nb-btn-sm" type="button" title="Jump to question">1 / 1</button>
-        <button id="btnReveal" class="nb-btn nb-btn-orange nb-btn-sm" type="button" data-kbd="R / SPC">REVEAL ANSWER</button>
-        <button id="btnNext" class="nb-btn nb-btn-sm" type="button" data-kbd="→">NEXT ›</button>
+        <button id="btnPrev" class="nb-btn nb-btn-sm" type="button" data-kbd="&larr;" title="Previous question">&lsaquo; PREV</button>
+        <button id="btnCounter" class="nb-btn nb-btn-yellow nb-btn-sm" type="button" title="Click to jump to any question">1 / 1</button>
+        <button id="btnReveal" class="nb-btn nb-btn-orange nb-btn-sm" type="button" data-kbd="R / SPC" title="Reveal or hide answer">REVEAL ANSWER</button>
+        <button id="btnNext" class="nb-btn nb-btn-sm" type="button" data-kbd="&rarr;" title="Next question">NEXT &rsaquo;</button>
 
         <div class="dock-divider"></div>
 
-        <button id="btnToggleExp" class="nb-btn nb-btn-mint nb-btn-sm" type="button" data-kbd="E">EXPLANATION</button>
-        <button id="btnToggleAnnotate" class="nb-btn nb-btn-sm" type="button" data-kbd="N">NOTES</button>
-        <button id="btnExportPdf" class="nb-btn nb-btn-sm" type="button" data-kbd="P">PDF</button>
-        <button id="btnSettingsFlash" class="nb-btn nb-btn-sm" type="button" data-kbd="S">⚙ SETTINGS</button>
-        <button id="btnFullscreen" class="nb-btn nb-btn-sm" type="button" data-kbd="F">⛶ FULLSCREEN</button>
-        <button id="btnHideUi" class="nb-btn nb-btn-sm" type="button" data-kbd="H" title="Hide controls">HIDE UI</button>
-        <button id="btnExitFlash" class="nb-btn nb-btn-black nb-btn-sm" type="button" data-kbd="ESC">EXIT</button>
+        <button id="btnToggleExp" class="nb-btn nb-btn-mint nb-btn-sm dock-util-btn" type="button" data-kbd="E" title="Show or hide explanation">EXPLAIN</button>
+        <button id="btnToggleAnnotate" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="N" title="Draw or write notes on this slide">NOTES</button>
+        <button id="btnExportPdf" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="P" title="Export slides and notes to PDF">PDF</button>
+        <button id="btnSettingsFlash" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="S" title="Slide appearance &amp; timer settings">&#9881;</button>
+        <button id="btnFullscreen" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="F" title="Toggle fullscreen">&#9974;</button>
+        <button id="btnHideUi" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="H" title="Hide toolbar">HIDE</button>
+        <button id="btnExitFlash" class="nb-btn nb-btn-black nb-btn-sm dock-util-btn" type="button" data-kbd="ESC" title="Return to setup editor">EXIT</button>
       </div>
     </div>
 
@@ -240,8 +308,8 @@
   <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="settingsModalTitle" class="modal-title">⚙ Flashdeck Settings</h3>
-        <button id="btnCloseSettings" class="nb-btn nb-btn-sm" type="button">✕ CLOSE</button>
+        <h3 id="settingsModalTitle" class="modal-title">&#9881; Flashdeck Settings</h3>
+        <button id="btnCloseSettings" class="nb-btn nb-btn-sm" type="button">&times; CLOSE</button>
       </div>
 
       <div class="modal-body">
@@ -394,10 +462,51 @@
     </div>
   </div>
 
-  <div id="printExportRoot" aria-hidden="true"></div>
   <!-- =====================================================================
-       APPLICATION LOGIC (VANILLA JS)
+       5. BEGINNER FORMAT & CONTROLS GUIDE MODAL
        ===================================================================== -->
+  <div id="guideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="guideModalTitle" class="modal-title">How to Use Flashdeck</h3>
+        <button id="btnCloseGuide" class="nb-btn nb-btn-sm" type="button">&times; CLOSE</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="setting-group">
+          <span class="field-label">1. Text Format (.txt or Copy-Paste)</span>
+          <p class="guide-desc">Put your deck title on the first line, then number each question with choices <code>a.&ndash;f.</code> and an <code>ANS:</code> line. Anything after <code>ANS:</code> becomes the explanation.</p>
+          <pre id="guideSampleCode" class="guide-code">THERMODYNAMICS QUIZ
+
+1. Which component increases liquid pressure in a Rankine cycle?
+a. Boiler
+b. Turbine
+c. Condenser
+d. Pump
+
+ANS: D
+The pump compresses saturated liquid to boiler pressure.</pre>
+          <div class="guide-btn-row">
+            <button id="btnCopyTemplate" class="nb-btn nb-btn-sm" type="button">Copy Format</button>
+            <button id="btnUseTemplate" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Insert Blank Template</button>
+            <button id="btnGuideLoadSample" class="nb-btn nb-btn-yellow nb-btn-sm" type="button">Load Sample Deck</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="field-label">2. Studying &amp; Notes</span>
+          <ul class="guide-tips">
+            <li><strong>Reveal &amp; Move:</strong> Click a choice or press <code>Space</code> to reveal, then press <code>Space</code> again (or <code>&larr;</code> <code>&rarr;</code>) to move slides.</li>
+            <li><strong>Draw or Write Notes:</strong> Click <strong>NOTES</strong> (<code>N</code>) to draw with Pen/Highlighter/Eraser or open a typed note box. Notes stay saved per slide.</li>
+            <li><strong>Save as PDF:</strong> Click <strong>PDF</strong> (<code>P</code>) to export your slides, answers, and notes as a 16:9 widescreen PDF.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="printExportRoot" aria-hidden="true"></div>
+
   <script defer src="js/state.js"></script>
   <script defer src="js/parser.js"></script>
   <script defer src="js/player.js"></script>

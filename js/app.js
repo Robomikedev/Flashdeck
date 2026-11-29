@@ -193,10 +193,15 @@ el.setAutoRevealTimer.addEventListener('change', (e) => {
 document.addEventListener('keydown', (e) => {
   const settingsOpen = !el.settingsModal.classList.contains('hidden');
   const exportOpen = !el.exportModal.classList.contains('hidden');
+  const guideOpen = Boolean(el.guideModal && !el.guideModal.classList.contains('hidden'));
   const activeEl = document.activeElement;
   const tag = activeEl?.tagName;
 
   if (e.key === 'Escape') {
+    if (guideOpen) {
+      closeGuideModal();
+      return;
+    }
     if (exportOpen) {
       closeExportModal();
       return;
@@ -223,7 +228,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (!state.isPresenting || settingsOpen || exportOpen) return;
+  if (!state.isPresenting || settingsOpen || exportOpen || guideOpen) return;
 
   // Ignore single-key shortcuts while typing inside an input/textarea
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -296,3 +301,77 @@ loadSavedState();
 handleRawInputChange();
 applySettingsToUI();
 initAnnotationsAndExport();
+
+const BLANK_TEMPLATE_TEXT = `MY DECK TITLE
+
+1. Write your first question here?
+a. First choice
+b. Second choice
+c. Third choice
+d. Fourth choice
+
+ANS: B
+Write a short explanation here (optional).
+
+2. Write your second question here?
+a. Option A
+b. Option B
+c. Option C
+d. Option D
+
+ANS: A`;
+
+function openGuideModal() {
+  if (el.guideModal) el.guideModal.classList.remove('hidden');
+}
+
+function closeGuideModal() {
+  if (el.guideModal) el.guideModal.classList.add('hidden');
+}
+
+function insertBlankTemplate() {
+  el.rawInput.value = BLANK_TEMPLATE_TEXT;
+  handleRawInputChange();
+  closeGuideModal();
+  el.rawInput.focus();
+  showToast('Blank template inserted - edit and start flashing!');
+}
+
+async function copyFormatTemplate() {
+  const txt = (el.guideSampleCode && el.guideSampleCode.textContent) ? el.guideSampleCode.textContent : BLANK_TEMPLATE_TEXT;
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast('Format example copied to clipboard!');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Format example copied!');
+  }
+}
+
+[el.btnOpenGuide, el.btnOpenGuideInline, el.btnEmptyShowGuide, el.btnTroubleshootGuide].forEach((btn) => {
+  if (btn) btn.addEventListener('click', openGuideModal);
+});
+
+if (el.btnCloseGuide) el.btnCloseGuide.addEventListener('click', closeGuideModal);
+if (el.guideModal) {
+  el.guideModal.addEventListener('click', (e) => {
+    if (e.target === el.guideModal) closeGuideModal();
+  });
+}
+
+if (el.btnInsertTemplate) el.btnInsertTemplate.addEventListener('click', insertBlankTemplate);
+if (el.btnUseTemplate) el.btnUseTemplate.addEventListener('click', insertBlankTemplate);
+if (el.btnCopyTemplate) el.btnCopyTemplate.addEventListener('click', copyFormatTemplate);
+if (el.btnGuideLoadSample) {
+  el.btnGuideLoadSample.addEventListener('click', () => {
+    closeGuideModal();
+    el.btnLoadSample.click();
+  });
+}

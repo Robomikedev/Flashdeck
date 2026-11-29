@@ -23,33 +23,70 @@ function handleRawInputChange() {
   renderSetupPreview();
 }
 
+function updateQuickOptionsSummary() {
+  if (!el.quickOptionsSummary) return;
+  const parts = [];
+  parts.push(state.settings.shuffle ? 'Shuffled' : 'In order');
+  if (state.settings.autoShowExplanation) parts.push('Auto-explain');
+  if (state.settings.titleOverride.trim()) parts.push('Custom title');
+  el.quickOptionsSummary.textContent = parts.join(' \u00B7 ');
+}
+
 function renderSetupPreview() {
   const count = state.questions.length;
+  const hasRawText = el.rawInput.value.trim().length > 0;
+
+  // Header step indicator & status badge
   el.parseStatusBadge.textContent = `${count} QUESTION${count === 1 ? '' : 'S'}`;
-  el.detectedCountDisplay.textContent = String(count);
-  if (count === 0) {
-    el.detectedTitleDisplay.textContent = state.settings.titleOverride.trim() || '\u2014';
-  } else {
-    const uniqueTitles = new Set(state.questions.map((q) => q.sectionTitle).filter(Boolean));
-    el.detectedTitleDisplay.textContent = (!state.settings.titleOverride.trim() && uniqueTitles.size > 1)
-      ? `${getEffectiveBannerTitle()} (+${uniqueTitles.size - 1})`
-      : getEffectiveBannerTitle();
+  el.parseStatusBadge.classList.toggle('nb-badge-muted', count === 0);
+  el.parseStatusBadge.classList.toggle('nb-badge-ready', count > 0);
+
+  if (el.stepPill1 && el.stepPill2) {
+    el.stepPill1.classList.toggle('active', count === 0);
+    el.stepPill1.classList.toggle('done', count > 0);
+    el.stepPill2.classList.toggle('active', count > 0);
   }
+
+  // Contextual button states
+  el.btnClearText.disabled = !hasRawText;
+  if (el.btnExportPdfSetup) el.btnExportPdfSetup.disabled = count === 0;
+  if (el.appendToggleWrap) el.appendToggleWrap.classList.toggle('hidden', !hasRawText);
+
   el.btnStartFlash.disabled = count === 0;
+  el.btnStartFlash.textContent = count > 0
+    ? `START FLASHING (${count}) \u2192`
+    : 'START FLASHING \u2192';
+
+  updateQuickOptionsSummary();
+
+  // Switch between Beginner Onboarding (0 questions) and Ready Preview (>=1)
+  if (el.emptyOnboarding && el.deckReadyWrap) {
+    el.emptyOnboarding.classList.toggle('hidden', count > 0);
+    el.deckReadyWrap.classList.toggle('hidden', count === 0);
+  }
 
   if (count === 0) {
-    const isBlank = el.rawInput.value.trim().length === 0;
-    el.previewList.innerHTML = isBlank
-      ? `
-      <div style="padding:1.25rem; text-align:center; font-family:var(--font-mono); font-size:0.82rem; color:#666;">
-        Paste questions, upload <strong>.txt</strong> file(s), or click <strong>Load Sample</strong> to try it out.
-      </div>`
-      : `
-      <div style="padding:1.25rem; text-align:center; font-family:var(--font-mono); font-size:0.82rem; color:#666;">
-        No valid questions detected yet. Check format or click <strong>Load Sample</strong>.
-      </div>`;
+    if (el.onboardingWelcome && el.onboardingFormatHelp) {
+      el.onboardingWelcome.classList.toggle('hidden', hasRawText);
+      el.onboardingFormatHelp.classList.toggle('hidden', !hasRawText);
+    }
+    el.detectedTitleDisplay.textContent = state.settings.titleOverride.trim() || '\u2014';
+    el.detectedCountDisplay.textContent = '0';
     return;
   }
+
+  const withAns = state.questions.filter((q) => Boolean(q.answer)).length;
+  el.detectedCountDisplay.textContent = String(count);
+  if (el.detectedAnsInfo) {
+    el.detectedAnsInfo.textContent = withAns === count
+      ? `question${count === 1 ? '' : 's'}`
+      : `(${withAns} with ANS)`;
+  }
+
+  const uniqueTitles = new Set(state.questions.map((q) => q.sectionTitle).filter(Boolean));
+  el.detectedTitleDisplay.textContent = (!state.settings.titleOverride.trim() && uniqueTitles.size > 1)
+    ? `${getEffectiveBannerTitle()} (+${uniqueTitles.size - 1})`
+    : getEffectiveBannerTitle();
 
   el.previewList.innerHTML = '';
   state.questions.forEach((q, idx) => {
@@ -245,7 +282,14 @@ function renderCurrentSlide() {
     : 'nb-btn nb-btn-orange nb-btn-sm';
 
   el.btnToggleExp.disabled = !hasExp;
-  el.btnToggleExp.textContent = (state.showExplanation && state.isRevealed) ? 'HIDE EXPLANATION' : 'EXPLANATION';
+  el.btnToggleExp.textContent = (state.showExplanation && state.isRevealed) ? 'HIDE EXPLAIN' : 'EXPLAIN';
+  if (el.slideHintBar) {
+    const isTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    el.slideHintBar.textContent = isTouch
+      ? 'Tap a choice or press Reveal Answer below'
+      : 'Click any choice or press Space to reveal the answer';
+    el.slideHintBar.classList.toggle('hidden', state.isRevealed);
+  }
   syncSlideNoteUI();
   requestAnimationFrame(() => resizeAndRedrawInk());
 }

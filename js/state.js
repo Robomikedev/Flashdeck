@@ -196,7 +196,28 @@ const el = {
   btnExportModeDirect: document.getElementById('btnExportModeDirect'),
   btnExportModePrint: document.getElementById('btnExportModePrint'),
   exportModeHint: document.getElementById('exportModeHint'),
-  printExportRoot: document.getElementById('printExportRoot')
+  printExportRoot: document.getElementById('printExportRoot'),
+  stepPill1: document.getElementById('stepPill1'),
+  stepPill2: document.getElementById('stepPill2'),
+  btnOpenGuide: document.getElementById('btnOpenGuide'),
+  btnOpenGuideInline: document.getElementById('btnOpenGuideInline'),
+  appendToggleWrap: document.getElementById('appendToggleWrap'),
+  emptyOnboarding: document.getElementById('emptyOnboarding'),
+  onboardingWelcome: document.getElementById('onboardingWelcome'),
+  onboardingFormatHelp: document.getElementById('onboardingFormatHelp'),
+  deckReadyWrap: document.getElementById('deckReadyWrap'),
+  detectedAnsInfo: document.getElementById('detectedAnsInfo'),
+  quickOptionsSummary: document.getElementById('quickOptionsSummary'),
+  btnEmptyShowGuide: document.getElementById('btnEmptyShowGuide'),
+  btnTroubleshootGuide: document.getElementById('btnTroubleshootGuide'),
+  btnInsertTemplate: document.getElementById('btnInsertTemplate'),
+  slideHintBar: document.getElementById('slideHintBar'),
+  guideModal: document.getElementById('guideModal'),
+  btnCloseGuide: document.getElementById('btnCloseGuide'),
+  btnCopyTemplate: document.getElementById('btnCopyTemplate'),
+  btnUseTemplate: document.getElementById('btnUseTemplate'),
+  btnGuideLoadSample: document.getElementById('btnGuideLoadSample'),
+  guideSampleCode: document.getElementById('guideSampleCode')
 };
 
 /* -------------------------------------------------------------------
