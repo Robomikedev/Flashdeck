@@ -118,18 +118,21 @@ function convertCsvToFlashdeckText(raw, fileName) {
   let frontColIdx = 0;
   let backColIdx = 1;
   let expColIdx = -1;
+  let correctColIdx = -1;
   const optionColIndices = [];
 
   const reExpHeader = /^(explanations?|hints?|notes?|rationales?|examples?|details?|comments?)$/i;
   const reMetaHeader = /^(card\s*id|id|uuid|guid|links?|urls?|images?|audio|sound|media|tags?|category|deck|folder|status|box|level|starred|favorite|created.*|updated.*|modified.*|timestamp|date)$/i;
-  const reOptionHeader = /^(option|choice|distractor|wrong|incorrect|alt|answer\s*[2-6])/i;
+  const reCorrectHeader = /^(correct(\s*answer)?|right\s*answer|answer\s*key|key)$/i;
+  const reOptionHeader = /^(option|choice|distractor|wrong|incorrect|alt|answer\s*[a-f1-6])/i;
   const reUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const reUrl = /^https?:\/\/\S+$/i;
 
   if (headerCells) {
     expColIdx = headerCells.findIndex((h) => reExpHeader.test(h));
-    for (let c = 2; c < headerCells.length; c++) {
-      if (c === expColIdx) continue;
+    correctColIdx = headerCells.findIndex((h) => reCorrectHeader.test(h));
+    for (let c = 0; c < headerCells.length; c++) {
+      if (c === frontColIdx || c === expColIdx || c === correctColIdx) continue;
       if (reMetaHeader.test(headerCells[c])) continue;
       if (reOptionHeader.test(headerCells[c])) {
         optionColIndices.push(c);
@@ -147,56 +150,95 @@ function convertCsvToFlashdeckText(raw, fileName) {
     const cells = rows[r];
     const front = cleanCsvCell(cells[frontColIdx]);
     const back = cleanCsvCell(cells[backColIdx]);
-    if (!front && !back) continue;
+    const correctCell = correctColIdx >= 0 ? cleanCsvCell(cells[correctColIdx]) : '';
+    const correctText = correctCell || back;
+    if (!front && !correctText) continue;
 
     const cleanFront = front.replace(reLeadingNum, '').trim() || front;
-    const expFromCol = expColIdx >= 0 ? cleanCsvCell(cells[expColIdx]) : '';
+    const expParts = [];
+    if (expColIdx >= 0) {
+      const expVal = cleanCsvCell(cells[expColIdx]);
+      if (expVal) expParts.push(expVal);
+    }
+    if (correctColIdx >= 0 && correctCell && back && back.toLowerCase() !== correctCell.toLowerCase()) {
+      expParts.push(back);
+    }
+    const expFromCol = expParts.join('\n\n');
 
-    // Collect only legitimate multiple-choice distractor columns (never Card ID / Link / URLs)
-    const extraOptions = [];
+    // Collect option columns (supports Answer 1..5 + Correct answer as well as headerless MCQ CSVs)
+    const rawOptions = [];
     if (headerCells) {
       for (let i = 0; i < optionColIndices.length; i++) {
         const val = cleanCsvCell(cells[optionColIndices[i]]);
-        if (val && !reUuid.test(val) && !reUrl.test(val)) extraOptions.push(val);
+        if (val && !reUuid.test(val) && !reUrl.test(val)) rawOptions.push(val);
       }
     } else {
       for (let c = 2; c < cells.length; c++) {
         const val = cleanCsvCell(cells[c]);
-        if (val && !reUuid.test(val) && !reUrl.test(val)) extraOptions.push(val);
+        if (val && !reUuid.test(val) && !reUrl.test(val)) rawOptions.push(val);
       }
     }
 
-    if (extraOptions.length > 0 && back) {
-      const seen = new Set([back.toLowerCase()]);
-      const options = [{ text: back, isCorrect: true }];
-
-      for (let i = 0; i < extraOptions.length && options.length < 6; i++) {
-        const key = extraOptions[i].toLowerCase();
+    if (rawOptions.length > 0 && (correctText || rawOptions.length >= 2)) {
+      const seen = new Set();
+      const uniqueOptions = [];
+      for (let i = 0; i < rawOptions.length && uniqueOptions.length < 6; i++) {
+        const key = rawOptions[i].toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
-        options.push({ text: extraOptions[i], isCorrect: false });
+        uniqueOptions.push(rawOptions[i]);
       }
 
-      const shuffled = shuffleArray(options);
-      const correctIdx = shuffled.findIndex((o) => o.isCorrect);
-      const ansLetter = letters[Math.max(0, correctIdx)].toUpperCase();
+      // Resolve correct answer against explicit Answer 1..6 columns
+      let matchedIdx = -1;
+      if (correctText) {
+        matchedIdx = uniqueOptions.findIndex((o) => o.toLowerCase() === correctText.toLowerCase());
+        if (matchedIdx === -1 && /^[a-f]$/i.test(correctText)) {
+          const letterIdx = letters.indexOf(correctText.toLowerCase());
+          if (letterIdx >= 0 && letterIdx < uniqueOptions.length) matchedIdx = letterIdx;
+        } else if (matchedIdx === -1 && /^[1-6]$/.test(correctText)) {
+          const numIdx = Number(correctText) - 1;
+          if (numIdx >= 0 && numIdx < uniqueOptions.length) matchedIdx = numIdx;
+        }
+      }
+
+      let finalOptions;
+      let ansLetter = '';
+
+      if (matchedIdx >= 0) {
+        // Explicit Answer 1..5 already contains the correct answer: preserve exact source order
+        finalOptions = uniqueOptions;
+        ansLetter = letters[matchedIdx].toUpperCase();
+      } else if (correctText) {
+        // Distractor-only columns (Col B = Correct, Col C+ = Distractors): merge and shuffle
+        const merged = [{ text: correctText, isCorrect: true }];
+        for (let i = 0; i < uniqueOptions.length && merged.length < 6; i++) {
+          merged.push({ text: uniqueOptions[i], isCorrect: false });
+        }
+        const shuffled = shuffleArray(merged);
+        const correctIdx = shuffled.findIndex((o) => o.isCorrect);
+        finalOptions = shuffled.map((o) => o.text);
+        ansLetter = letters[Math.max(0, correctIdx)].toUpperCase();
+      } else {
+        finalOptions = uniqueOptions;
+      }
 
       const lines = [`${qNum}. ${cleanFront}`];
-      shuffled.forEach((opt, i) => {
-        lines.push(`${letters[i]}. ${opt.text}`);
+      finalOptions.forEach((optText, i) => {
+        lines.push(`${letters[i]}. ${optText}`);
       });
       lines.push('');
-      lines.push(`ANS: ${ansLetter}`);
+      if (ansLetter) lines.push(`ANS: ${ansLetter}`);
       if (expFromCol) lines.push(expFromCol);
 
       blocks.push(lines.join('\n'));
       qNum++;
-    } else if (reEmbeddedChoice.test(cleanFront) && back) {
+    } else if (reEmbeddedChoice.test(cleanFront) && correctText) {
       const lines = [`${qNum}. ${cleanFront}`, ''];
-      if (/^\s*ANS(?:WER)?\s*[:\-]/i.test(back)) {
-        lines.push(back);
+      if (/^\s*ANS(?:WER)?\s*[:\-]/i.test(correctText)) {
+        lines.push(correctText);
       } else {
-        lines.push(`ANS: ${back}`);
+        lines.push(`ANS: ${correctText}`);
       }
       if (expFromCol) lines.push(expFromCol);
 
@@ -204,8 +246,8 @@ function convertCsvToFlashdeckText(raw, fileName) {
       qNum++;
     } else {
       const lines = [`${qNum}. ${cleanFront}`];
-      if (back) {
-        lines.push(`ANS: ${back}`);
+      if (correctText) {
+        lines.push(`ANS: ${correctText}`);
       }
       if (expFromCol) {
         lines.push(`EXP: ${expFromCol}`);
