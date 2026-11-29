@@ -3231,12 +3231,6 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
           requestAnimationFrame(() => resizeAndRedrawInk());
         }
       }
-        updateInkCanvasMode();
-        updateAnnotateDockBadge();
-        if (state.isPresenting) {
-          requestAnimationFrame(() => resizeAndRedrawInk());
-        }
-      }
 
       function drawSingleStroke(ctx, stroke, scaleX) {
         const pts = stroke.points;
