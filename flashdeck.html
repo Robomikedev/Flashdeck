@@ -1204,7 +1204,20 @@
     .ink-canvas.is-erasing {
       pointer-events: auto;
       touch-action: none;
-      cursor: cell;
+      cursor: none;
+    }
+
+    .eraser-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      border-radius: 50%;
+      border: 2px solid #000000;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.28);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 82;
     }
 
     /* Per-Slide Typed Note Callout */
@@ -1483,6 +1496,9 @@
       margin-left: clamp(0.4rem, calc(1.8 * var(--p-vw, 12.8px)), 1.4rem);
       max-width: 960px;
       padding: 0.7rem 1rem;
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
     }
 
     .print-stage .explanation-text {
@@ -1549,6 +1565,14 @@
         visibility: visible !important;
         margin: 0 !important;
         padding: 0 !important;
+      }
+
+      #printExportRoot,
+      #printExportRoot * {
+        animation: none !important;
+        transition: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
 
       .print-page {
@@ -1735,6 +1759,7 @@
 
       <!-- Freehand Drawing Canvas Overlay -->
       <canvas id="inkCanvas" class="ink-canvas"></canvas>
+      <div id="eraserCursor" class="eraser-cursor hidden" aria-hidden="true"></div>
     </div>
 
     <!-- Floating Annotation Toolbar -->
@@ -1921,13 +1946,23 @@
         </div>
 
         <div class="toggle-row">
-          <label for="chkExportAnswers">Include revealed answers &amp; explanations</label>
+          <label for="chkExportAnswers">Include revealed answers</label>
           <input id="chkExportAnswers" type="checkbox" class="nb-checkbox" checked />
+        </div>
+
+        <div class="toggle-row">
+          <label for="chkExportExplanations">Include explanations</label>
+          <input id="chkExportExplanations" type="checkbox" class="nb-checkbox" checked />
         </div>
 
         <div class="toggle-row">
           <label for="chkExportNotes">Include drawings &amp; typed slide notes</label>
           <input id="chkExportNotes" type="checkbox" class="nb-checkbox" checked />
+        </div>
+
+        <div class="toggle-row">
+          <label for="chkExportPageNumbers">Include page numbers</label>
+          <input id="chkExportPageNumbers" type="checkbox" class="nb-checkbox" checked />
         </div>
 
         <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--ink-muted); line-height:1.45;">
@@ -2123,6 +2158,7 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         btnExportPdf: document.getElementById('btnExportPdf'),
         inkCanvas: document.getElementById('inkCanvas'),
         pdfGuideBox: document.getElementById('pdfGuideBox'),
+        eraserCursor: document.getElementById('eraserCursor'),
         annotateBar: document.getElementById('annotateBar'),
         btnToggleTextNote: document.getElementById('btnToggleTextNote'),
         btnUndoInk: document.getElementById('btnUndoInk'),
@@ -2137,7 +2173,9 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         lblExportAnnotated: document.getElementById('lblExportAnnotated'),
         rowExportCurrent: document.getElementById('rowExportCurrent'),
         chkExportAnswers: document.getElementById('chkExportAnswers'),
+        chkExportExplanations: document.getElementById('chkExportExplanations'),
         chkExportNotes: document.getElementById('chkExportNotes'),
+        chkExportPageNumbers: document.getElementById('chkExportPageNumbers'),
         btnClearAllNotes: document.getElementById('btnClearAllNotes'),
         btnConfirmExportPdf: document.getElementById('btnConfirmExportPdf'),
         printExportRoot: document.getElementById('printExportRoot')
@@ -3174,11 +3212,43 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         updateAnnotateDockBadge();
       }
 
+      function getEraserDiameterPx() {
+        return (state.annotate.size || 4) * 5;
+      }
+
+      function hideEraserCursor() {
+        if (el.eraserCursor) el.eraserCursor.classList.add('hidden');
+      }
+
+      function updateEraserCursorPosition(e) {
+        if (!el.eraserCursor) return;
+        const active = state.isPresenting && state.annotate.open && state.annotate.tool === 'eraser';
+        if (!active) {
+          hideEraserCursor();
+          return;
+        }
+        const d = getEraserDiameterPx();
+        el.eraserCursor.style.width = `${d}px`;
+        el.eraserCursor.style.height = `${d}px`;
+        if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+          el.eraserCursor.style.left = `${e.clientX}px`;
+          el.eraserCursor.style.top = `${e.clientY}px`;
+        }
+        el.eraserCursor.classList.remove('hidden');
+      }
+
       function updateInkCanvasMode() {
         const drawingTools = state.annotate.open && (state.annotate.tool === 'pen' || state.annotate.tool === 'highlighter');
         const erasingTool = state.annotate.open && state.annotate.tool === 'eraser';
         el.inkCanvas.classList.toggle('is-drawing', drawingTools);
         el.inkCanvas.classList.toggle('is-erasing', erasingTool);
+
+        if (el.eraserCursor) {
+          const d = getEraserDiameterPx();
+          el.eraserCursor.style.width = `${d}px`;
+          el.eraserCursor.style.height = `${d}px`;
+          if (!erasingTool) hideEraserCursor();
+        }
 
         el.annotateBar.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.tool === state.annotate.tool);
@@ -3462,7 +3532,9 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         const deck = getExportSourceDeck();
         const scope = el.exportModal.querySelector('input[name="exportScope"]:checked')?.value || 'all';
         const includeAnswers = el.chkExportAnswers.checked;
+        const includeExplanations = el.chkExportExplanations.checked;
         const includeNotes = el.chkExportNotes.checked;
+        const includePageNumbers = el.chkExportPageNumbers.checked;
 
         let items = deck.map((q, idx) => ({ q, idx }));
         if (scope === 'current' && state.isPresenting) {
@@ -3549,7 +3621,7 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
           });
           contentBox.appendChild(choicesDiv);
 
-          if (includeAnswers && q.explanation && q.explanation.trim().length > 0) {
+          if (includeExplanations && q.explanation && q.explanation.trim().length > 0) {
             const expBox = document.createElement('div');
             expBox.className = 'explanation-box';
             const expHead = document.createElement('div');
@@ -3583,10 +3655,12 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
           stage.appendChild(contentBox);
           page.appendChild(stage);
 
-          const footer = document.createElement('div');
-          footer.className = 'print-page-footer';
-          footer.textContent = `${idx + 1} / ${deck.length}`;
-          page.appendChild(footer);
+          if (includePageNumbers) {
+            const footer = document.createElement('div');
+            footer.className = 'print-page-footer';
+            footer.textContent = `${idx + 1} / ${deck.length}`;
+            page.appendChild(footer);
+          }
 
           root.appendChild(page);
 
@@ -3728,6 +3802,14 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         el.inkCanvas.addEventListener('pointermove', onInkPointerMove);
         el.inkCanvas.addEventListener('pointerup', finishInkStroke);
         el.inkCanvas.addEventListener('pointercancel', finishInkStroke);
+        el.inkCanvas.addEventListener('pointerenter', updateEraserCursorPosition);
+        el.inkCanvas.addEventListener('pointermove', updateEraserCursorPosition);
+        el.inkCanvas.addEventListener('pointerdown', updateEraserCursorPosition);
+        el.inkCanvas.addEventListener('pointerleave', hideEraserCursor);
+        el.inkCanvas.addEventListener('pointerup', (e) => {
+          if (e.pointerType !== 'mouse') hideEraserCursor();
+        });
+        el.inkCanvas.addEventListener('pointercancel', hideEraserCursor);
 
         // Keep ink crisp on slide/window resize
         if (typeof ResizeObserver !== 'undefined') {
