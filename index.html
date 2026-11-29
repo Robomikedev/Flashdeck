@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=5" />
-  <link rel="stylesheet" href="css/presentation.css?v=5" />
-  <link rel="stylesheet" href="css/annotations.css?v=5" />
+  <link rel="stylesheet" href="css/base.css?v=6" />
+  <link rel="stylesheet" href="css/presentation.css?v=6" />
+  <link rel="stylesheet" href="css/annotations.css?v=6" />
 </head>
 <body>
 
@@ -54,13 +54,13 @@
         </div>
 
         <!-- Drag & Drop Upload Box -->
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload .txt or .csv files">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload .txt, .csv, or Anki .apkg files">
           <div class="dropzone-copy">
-            <div class="dropzone-text">Upload <strong>.txt</strong> or <strong>.csv</strong> file(s)</div>
-            <div class="dropzone-sub">Drag &amp; drop Flashdeck .txt or Flashcards World .csv files</div>
+            <div class="dropzone-text">Upload <strong>.txt</strong>, <strong>.csv</strong>, or <strong>Anki .apkg</strong></div>
+            <div class="dropzone-sub">Drag &amp; drop Flashdeck .txt, Flashcards World .csv, or Anki .apkg/.colpkg decks</div>
           </div>
           <button id="btnPickFile" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Choose File(s)</button>
-          <input id="fileInput" type="file" accept=".txt,.csv,text/plain,text/csv,application/vnd.ms-excel" multiple class="hidden" />
+          <input id="fileInput" type="file" accept=".txt,.csv,.tsv,.apkg,.colpkg,text/plain,text/csv,text/tab-separated-values,application/vnd.ms-excel,application/zip,application/octet-stream" multiple class="hidden" />
         </div>
 
         <!-- Append toggle (shown only when editor already has content) -->
@@ -99,7 +99,7 @@
             <ol class="onboarding-steps">
               <li>
                 <span class="mini-step">1</span>
-                <div><strong>Upload or paste</strong> &mdash; Drop <code>.txt</code> files, <strong>Flashcards World</strong> <code>.csv</code> exports, or paste text directly.</div>
+                <div><strong>Upload or paste</strong> &mdash; Drop <strong>Anki</strong> (<code>.apkg</code> / <code>.colpkg</code>), <strong>Flashcards World</strong> (<code>.csv</code>), or <code>.txt</code> files to study every card with no daily limits.</div>
               </li>
               <li>
                 <span class="mini-step">2</span>
@@ -480,7 +480,7 @@ Tokyo has been Japan's capital since 1868.</pre>
 
       <div class="modal-body">
         <div class="setting-group">
-          <span class="field-label">1. Text Format (.txt, Flashcards World .csv, or Paste)</span>
+          <span class="field-label">1. Supported Files (Anki .apkg, .csv, .txt, or Paste)</span>
           <p class="guide-desc">Put your deck title on the first line, then number each question (<code>1.</code>) with lettered choices (<code>a.</code>, <code>b.</code>, <code>c.</code>, <code>d.</code> &mdash; up to 6 choices) and an <code>ANS:</code> line. Anything after <code>ANS:</code> becomes the explanation.</p>
           <pre id="guideSampleCode" class="guide-code">THERMODYNAMICS QUIZ
 
@@ -492,6 +492,7 @@ d. Pump
 
 ANS: D
 The pump compresses saturated liquid to boiler pressure.</pre>
+          <p class="guide-desc"><strong>Anki (.apkg / .colpkg / .txt):</strong> Upload any Anki deck directly &mdash; supports Basic, Cloze (<code>{{c1::...}}</code>), Multiple-Choice, and multi-deck packages with all cards unlocked immediately.</p>
           <p class="guide-desc"><strong>Flashcards World (.csv):</strong> Upload any exported <code>.csv</code> directly &mdash; both 2-column (<code>Front, Back</code>) and multiple-choice (<code>Front, Correct, Option 2, ...</code>) sets convert automatically.</p>
           <div class="guide-btn-row">
             <button id="btnCopyTemplate" class="nb-btn nb-btn-sm" type="button">Copy Format</button>
@@ -514,10 +515,11 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/state.js?v=5"></script>
-  <script defer src="js/parser.js?v=5"></script>
-  <script defer src="js/player.js?v=5"></script>
-  <script defer src="js/annotations.js?v=5"></script>
-  <script defer src="js/app.js?v=5"></script>
+  <script defer src="js/state.js?v=6"></script>
+  <script defer src="js/anki.js?v=6"></script>
+  <script defer src="js/parser.js?v=6"></script>
+  <script defer src="js/player.js?v=6"></script>
+  <script defer src="js/annotations.js?v=6"></script>
+  <script defer src="js/app.js?v=6"></script>
 </body>
 </html>

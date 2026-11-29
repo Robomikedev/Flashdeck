@@ -1,0 +1,957 @@
+'use strict';
+
+/* -------------------------------------------------------------------
+   5B. ANKI IMPORTER (.apkg, .colpkg, AND ANKI PLAIN-TEXT .txt/.tsv)
+   ------------------------------------------------------------------- */
+
+function isAnkiPackageFile(file) {
+  return /\.(apkg|colpkg)$/i.test((file && file.name) || '');
+}
+
+function isZstdCompressed(u8) {
+  return u8 && u8.length >= 4 && u8[0] === 0x28 && u8[1] === 0xb5 && u8[2] === 0x2f && u8[3] === 0xfd;
+}
+
+function isSqliteHeader(u8) {
+  if (!u8 || u8.length < 16) return false;
+  const sig = 'SQLite format 3\0';
+  for (let i = 0; i < 16; i++) {
+    if (u8[i] !== sig.charCodeAt(i)) return false;
+  }
+  return true;
+}
+
+/* --- Minimal ZIP Reader (Central Directory + Native Deflate-Raw) --- */
+async function inflateRawBytes(u8) {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('This browser does not support built-in ZIP decompression.');
+  }
+  const ds = new DecompressionStream('deflate-raw');
+  const writer = ds.writable.getWriter();
+  const writePromise = writer.write(u8).then(() => writer.close());
+  const readPromise = new Response(ds.readable).arrayBuffer();
+  const [, ab] = await Promise.all([writePromise, readPromise]);
+  return new Uint8Array(ab);
+}
+
+function indexZipEntries(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const dv = new DataView(arrayBuffer);
+  const decoder = new TextDecoder('utf-8');
+
+  // Locate End of Central Directory (0x06054b50) scanning backward
+  let eocd = -1;
+  const minPos = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= minPos; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd === -1) {
+    throw new Error('Invalid Anki package (not a valid ZIP archive).');
+  }
+
+  const entryCount = dv.getUint16(eocd + 10, true);
+  const cdOffset = dv.getUint32(eocd + 16, true);
+  if (entryCount === 0xffff || cdOffset === 0xffffffff) {
+    throw new Error('ZIP64 Anki packages over 4GB are not supported.');
+  }
+
+  const entries = new Map();
+  let pos = cdOffset;
+  for (let i = 0; i < entryCount; i++) {
+    if (pos + 46 > bytes.length || dv.getUint32(pos, true) !== 0x02014b50) break;
+    const method = dv.getUint16(pos + 10, true);
+    const compSize = dv.getUint32(pos + 20, true);
+    const uncompSize = dv.getUint32(pos + 24, true);
+    const nameLen = dv.getUint16(pos + 28, true);
+    const extraLen = dv.getUint16(pos + 30, true);
+    const commentLen = dv.getUint16(pos + 32, true);
+    const localHdrOff = dv.getUint32(pos + 42, true);
+    const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+
+    entries.set(name, { name, method, compSize, uncompSize, localHdrOff });
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+
+  return { bytes, dv, entries };
+}
+
+async function readZipEntryBytes(zip, entry) {
+  const { bytes, dv } = zip;
+  const off = entry.localHdrOff;
+  if (off + 30 > bytes.length || dv.getUint32(off, true) !== 0x04034b50) {
+    throw new Error(`Corrupted ZIP entry: ${entry.name}`);
+  }
+  const lNameLen = dv.getUint16(off + 26, true);
+  const lExtraLen = dv.getUint16(off + 28, true);
+  const dataStart = off + 30 + lNameLen + lExtraLen;
+  const compSlice = bytes.subarray(dataStart, dataStart + entry.compSize);
+
+  if (entry.method === 0) {
+    return compSlice.slice();
+  }
+  if (entry.method === 8) {
+    return inflateRawBytes(compSlice);
+  }
+  throw new Error(`Unsupported ZIP compression method (${entry.method}) for ${entry.name}.`);
+}
+
+/* --- On-Demand Zstandard Loader (for Anki 23.10+ collection.anki21b) --- */
+let fzstdLoadPromise = null;
+function loadFzstd() {
+  if (window.fzstd && typeof window.fzstd.decompress === 'function') {
+    return Promise.resolve(window.fzstd);
+  }
+  if (fzstdLoadPromise) return fzstdLoadPromise;
+
+  const urls = [
+    'https://cdn.jsdelivr.net/npm/fzstd@0.1.1/umd/index.js',
+    'https://unpkg.com/fzstd@0.1.1/umd/index.js'
+  ];
+
+  fzstdLoadPromise = new Promise((resolve, reject) => {
+    let idx = 0;
+    function tryNext() {
+      if (idx >= urls.length) {
+        fzstdLoadPromise = null;
+        reject(new Error('Could not load Zstandard decompressor. Check internet connection or re-export with "Support older Anki versions".'));
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = urls[idx++];
+      script.async = true;
+      script.onload = () => {
+        if (window.fzstd && typeof window.fzstd.decompress === 'function') {
+          resolve(window.fzstd);
+        } else {
+          tryNext();
+        }
+      };
+      script.onerror = () => {
+        script.remove();
+        tryNext();
+      };
+      document.head.appendChild(script);
+    }
+    tryNext();
+  });
+
+  return fzstdLoadPromise;
+}
+
+/* --- Pure-JS Read-Only SQLite3 B-Tree Reader (Table + WITHOUT ROWID) --- */
+function readSqliteVarint(u8, offset) {
+  let val = 0n;
+  for (let i = 0; i < 8; i++) {
+    const b = u8[offset + i];
+    val = (val << 7n) | BigInt(b & 0x7f);
+    if ((b & 0x80) === 0) {
+      return { value: val, length: i + 1 };
+    }
+  }
+  val = (val << 8n) | BigInt(u8[offset + 8]);
+  return { value: val, length: 9 };
+}
+
+function readSqliteSignedInt(u8, offset, byteLen) {
+  let val = 0n;
+  for (let i = 0; i < byteLen; i++) {
+    val = (val << 8n) | BigInt(u8[offset + i]);
+  }
+  const bits = BigInt(byteLen * 8);
+  const signBit = 1n << (bits - 1n);
+  if (val >= signBit) {
+    val -= 1n << bits;
+  }
+  const num = Number(val);
+  return Number.isSafeInteger(num) ? num : val.toString();
+}
+
+function parseCreateTableColumns(sql) {
+  if (!sql) return { columns: [], pkColIndex: -1 };
+  const start = sql.indexOf('(');
+  if (start === -1) return { columns: [], pkColIndex: -1 };
+
+  // Find matching closing paren for column list
+  let depth = 0;
+  let end = -1;
+  let inQuote = '';
+  for (let i = start; i < sql.length; i++) {
+    const ch = sql[i];
+    if (inQuote) {
+      if (ch === inQuote) inQuote = '';
+    } else if (ch === "'" || ch === '"' || ch === '`') {
+      inQuote = ch;
+    } else if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      depth--;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  if (end === -1) return { columns: [], pkColIndex: -1 };
+
+  const body = sql.slice(start + 1, end);
+  const parts = [];
+  let cur = '';
+  depth = 0;
+  inQuote = '';
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (inQuote) {
+      cur += ch;
+      if (ch === inQuote) inQuote = '';
+    } else if (ch === "'" || ch === '"' || ch === '`') {
+      inQuote = ch;
+      cur += ch;
+    } else if (ch === '(') {
+      depth++;
+      cur += ch;
+    } else if (ch === ')') {
+      depth--;
+      cur += ch;
+    } else if (ch === ',' && depth === 0) {
+      parts.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) parts.push(cur);
+
+  const columns = [];
+  let pkColIndex = -1;
+  for (let i = 0; i < parts.length; i++) {
+    const seg = parts[i].replace(/--[^\r\n]*/g, '').trim();
+    if (!seg) continue;
+    if (/^(primary\s+key|unique|check|foreign\s+key|constraint)\b/i.test(seg)) continue;
+
+    const m = seg.match(/^(?:"([^"]+)"|`([^`]+)`|\[([^\]]+)\]|([A-Za-z_][A-Za-z0-9_$]*))/);
+    if (!m) continue;
+    const colName = (m[1] || m[2] || m[3] || m[4]).toLowerCase();
+    const colIdx = columns.length;
+    columns.push(colName);
+    if (/\binteger\s+primary\s+key\b/i.test(seg)) {
+      pkColIndex = colIdx;
+    }
+  }
+
+  return { columns, pkColIndex };
+}
+
+function openSqliteReader(u8) {
+  if (!isSqliteHeader(u8)) {
+    throw new Error('Decompressed Anki collection is not a valid SQLite3 database.');
+  }
+
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let pageSize = dv.getUint16(16, false);
+  if (pageSize === 1) pageSize = 65536;
+  const reserved = u8[20];
+  const usable = pageSize - reserved;
+  const encoding = dv.getUint32(56, false);
+
+  const utf8Dec = new TextDecoder('utf-8');
+  const utf16leDec = new TextDecoder('utf-16le');
+  const utf16beDec = new TextDecoder('utf-16be');
+
+  function decodeText(slice) {
+    if (encoding === 2) return utf16leDec.decode(slice);
+    if (encoding === 3) return utf16beDec.decode(slice);
+    return utf8Dec.decode(slice);
+  }
+
+  function readPayload(cellOff, payloadSize, isIndex) {
+    const maxLocal = isIndex
+      ? Math.floor(((usable - 12) * 64) / 255) - 23
+      : usable - 35;
+
+    if (payloadSize <= maxLocal) {
+      return u8.subarray(cellOff, cellOff + payloadSize);
+    }
+
+    const minLocal = Math.floor(((usable - 12) * 32) / 255) - 23;
+    const k = minLocal + ((payloadSize - minLocal) % (usable - 4));
+    const localSize = k <= maxLocal ? k : minLocal;
+
+    const out = new Uint8Array(payloadSize);
+    out.set(u8.subarray(cellOff, cellOff + localSize), 0);
+
+    let outPos = localSize;
+    let remaining = payloadSize - localSize;
+    let ovPage = dv.getUint32(cellOff + localSize, false);
+    let guard = 0;
+
+    while (remaining > 0 && ovPage > 0 && guard < 200000) {
+      guard++;
+      const ovOff = (ovPage - 1) * pageSize;
+      if (ovOff + 4 > u8.length) break;
+      const nextPage = dv.getUint32(ovOff, false);
+      const take = Math.min(remaining, usable - 4);
+      out.set(u8.subarray(ovOff + 4, ovOff + 4 + take), outPos);
+      outPos += take;
+      remaining -= take;
+      ovPage = nextPage;
+    }
+    return out;
+  }
+
+  function parseRecord(payload) {
+    const hdr = readSqliteVarint(payload, 0);
+    const hdrSize = Number(hdr.value);
+    let pos = hdr.length;
+    const serials = [];
+    while (pos < hdrSize && pos < payload.length) {
+      const st = readSqliteVarint(payload, pos);
+      serials.push(Number(st.value));
+      pos += st.length;
+    }
+
+    const pDv = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+    let bodyPos = hdrSize;
+    const vals = new Array(serials.length);
+
+    for (let i = 0; i < serials.length; i++) {
+      const st = serials[i];
+      if (st === 0) {
+        vals[i] = null;
+      } else if (st === 1) {
+        vals[i] = readSqliteSignedInt(payload, bodyPos, 1); bodyPos += 1;
+      } else if (st === 2) {
+        vals[i] = readSqliteSignedInt(payload, bodyPos, 2); bodyPos += 2;
+      } else if (st === 3) {
+        vals[i] = readSqliteSignedInt(payload, bodyPos, 3); bodyPos += 3;
+      } else if (st === 4) {
+        vals[i] = readSqliteSignedInt(payload, bodyPos, 4); bodyPos += 4;
+      } else if (st === 5) {
+        vals[i] = readSqliteSignedInt(payload, bodyPos, 6); bodyPos += 6;
+      } else if (st === 6) {
+        vals[i] = readSqliteSignedInt(payload, bodyPos, 8); bodyPos += 8;
+      } else if (st === 7) {
+        vals[i] = pDv.getFloat64(bodyPos, false); bodyPos += 8;
+      } else if (st === 8) {
+        vals[i] = 0;
+      } else if (st === 9) {
+        vals[i] = 1;
+      } else if (st >= 12) {
+        if (st % 2 === 0) {
+          const len = (st - 12) / 2;
+          vals[i] = payload.subarray(bodyPos, bodyPos + len);
+          bodyPos += len;
+        } else {
+          const len = (st - 13) / 2;
+          vals[i] = decodeText(payload.subarray(bodyPos, bodyPos + len));
+          bodyPos += len;
+        }
+      }
+    }
+    return vals;
+  }
+
+  function readBtreeRaw(rootPage) {
+    const rows = [];
+    const visited = new Set();
+
+    function visit(pageNum) {
+      if (!pageNum || pageNum < 1 || visited.has(pageNum)) return;
+      visited.add(pageNum);
+      const pageOff = (pageNum - 1) * pageSize;
+      if (pageOff + 12 > u8.length) return;
+      const hdrOff = pageOff + (pageNum === 1 ? 100 : 0);
+      const pageType = u8[hdrOff];
+      const cellCount = dv.getUint16(hdrOff + 3, false);
+
+      if (pageType === 0x05) {
+        // Interior table B-tree
+        const rightMost = dv.getUint32(hdrOff + 8, false);
+        const ptrBase = hdrOff + 12;
+        for (let i = 0; i < cellCount; i++) {
+          const rel = dv.getUint16(ptrBase + i * 2, false);
+          const leftChild = dv.getUint32(pageOff + rel, false);
+          visit(leftChild);
+        }
+        visit(rightMost);
+      } else if (pageType === 0x0d) {
+        // Leaf table B-tree
+        const ptrBase = hdrOff + 8;
+        for (let i = 0; i < cellCount; i++) {
+          const rel = dv.getUint16(ptrBase + i * 2, false);
+          let p = pageOff + rel;
+          const pSz = readSqliteVarint(u8, p); p += pSz.length;
+          const rId = readSqliteVarint(u8, p); p += rId.length;
+          const payload = readPayload(p, Number(pSz.value), false);
+          const rowidNum = Number(rId.value);
+          const rowid = Number.isSafeInteger(rowidNum) ? rowidNum : rId.value.toString();
+          rows.push({ rowid, vals: parseRecord(payload) });
+        }
+      } else if (pageType === 0x02) {
+        // Interior index B-tree (WITHOUT ROWID tables)
+        const rightMost = dv.getUint32(hdrOff + 8, false);
+        const ptrBase = hdrOff + 12;
+        for (let i = 0; i < cellCount; i++) {
+          const rel = dv.getUint16(ptrBase + i * 2, false);
+          let p = pageOff + rel;
+          const leftChild = dv.getUint32(p, false); p += 4;
+          visit(leftChild);
+          const pSz = readSqliteVarint(u8, p); p += pSz.length;
+          const payload = readPayload(p, Number(pSz.value), true);
+          rows.push({ rowid: null, vals: parseRecord(payload) });
+        }
+        visit(rightMost);
+      } else if (pageType === 0x0a) {
+        // Leaf index B-tree (WITHOUT ROWID tables)
+        const ptrBase = hdrOff + 8;
+        for (let i = 0; i < cellCount; i++) {
+          const rel = dv.getUint16(ptrBase + i * 2, false);
+          let p = pageOff + rel;
+          const pSz = readSqliteVarint(u8, p); p += pSz.length;
+          const payload = readPayload(p, Number(pSz.value), true);
+          rows.push({ rowid: null, vals: parseRecord(payload) });
+        }
+      }
+    }
+
+    visit(rootPage);
+    return rows;
+  }
+
+  // Index sqlite_schema (page 1)
+  const schemaRows = readBtreeRaw(1);
+  const tables = new Map();
+  for (let i = 0; i < schemaRows.length; i++) {
+    const v = schemaRows[i].vals;
+    if (v[0] === 'table' && v[1] && v[3]) {
+      const meta = parseCreateTableColumns(v[4]);
+      tables.set(String(v[1]).toLowerCase(), {
+        name: String(v[1]),
+        rootPage: Number(v[3]),
+        columns: meta.columns,
+        pkColIndex: meta.pkColIndex
+      });
+    }
+  }
+
+  function readTable(tableName) {
+    const info = tables.get(String(tableName).toLowerCase());
+    if (!info) return [];
+    const rawRows = readBtreeRaw(info.rootPage);
+    const out = new Array(rawRows.length);
+    for (let i = 0; i < rawRows.length; i++) {
+      const { rowid, vals } = rawRows[i];
+      const obj = {};
+      for (let c = 0; c < info.columns.length; c++) {
+        let val = c < vals.length ? vals[c] : null;
+        if (val === null && c === info.pkColIndex && rowid !== null) {
+          val = rowid;
+        }
+        obj[info.columns[c]] = val;
+      }
+      if (obj.id === undefined && rowid !== null) obj.id = rowid;
+      out[i] = obj;
+    }
+    return out;
+  }
+
+  return { hasTable: (n) => tables.has(String(n).toLowerCase()), readTable };
+}
+
+/* --- Anki Field Cleaning, Cloze & Card Conversion --- */
+const ankiDomParser = typeof DOMParser !== 'undefined' ? new DOMParser() : null;
+
+function ankiHtmlToText(raw) {
+  if (raw === null || raw === undefined) return '';
+  let str = String(raw);
+  if (!str.trim()) return '';
+
+  // Remove Anki audio/video tags and inline style/script blocks
+  str = str.replace(/\[sound:[^\]]*\]/gi, ' ');
+  str = str.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+  str = str.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+
+  // Convert line-breaking HTML tags to explicit newlines before parsing
+  str = str.replace(/<br\s*\/?>/gi, '\n');
+  str = str.replace(/<\/(div|p|li|tr|h[1-6]|blockquote|pre)>/gi, '\n');
+  str = str.replace(/<hr\s*\/?>/gi, '\n');
+  str = str.replace(/<li\b[^>]*>/gi, '- ');
+
+  // Preserve a subtle marker for image-only cards
+  let imgCount = 0;
+  str = str.replace(/<img\b[^>]*>/gi, () => {
+    imgCount++;
+    return ' ';
+  });
+
+  let text = str;
+  if (ankiDomParser) {
+    try {
+      const doc = ankiDomParser.parseFromString(str, 'text/html');
+      text = doc.body ? (doc.body.textContent || '') : str.replace(/<[^>]+>/g, '');
+    } catch (e) {
+      text = str.replace(/<[^>]+>/g, '');
+    }
+  } else {
+    text = str.replace(/<[^>]+>/g, '');
+  }
+
+  text = text
+    .replace(/\u00a0/g, ' ')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  if (!text && imgCount > 0) {
+    return imgCount === 1 ? '[Image card from Anki]' : `[${imgCount} Images from Anki]`;
+  }
+  return text;
+}
+
+function cleanAnkiDeckTitle(name, fallback) {
+  const cleaned = String(name || '')
+    .replace(/\x1f/g, ' :: ')
+    .replace(/::/g, ' :: ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || /^default$/i.test(cleaned)) {
+    return fallback;
+  }
+  return cleaned;
+}
+
+function formatAnkiTitleFromFilename(fileName) {
+  const base = String(fileName || '')
+    .replace(/\.(apkg|colpkg|tsv|txt)$/i, '')
+    .replace(/[_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return base || 'ANKI DECK';
+}
+
+function expandAnkiCloze(text, extraText) {
+  const reCloze = /\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
+  const indices = new Set();
+  let m;
+  while ((m = reCloze.exec(text)) !== null) {
+    indices.add(m[1]);
+  }
+  if (indices.size === 0) return null;
+
+  const sorted = Array.from(indices).sort((a, b) => Number(a) - Number(b));
+  const cards = [];
+
+  for (let i = 0; i < sorted.length; i++) {
+    const targetIdx = sorted[i];
+    const answers = [];
+    const prompt = text.replace(reCloze, (_, idx, ans, hint) => {
+      if (idx === targetIdx) {
+        answers.push(ans.trim());
+        return hint && hint.trim() ? `[${hint.trim()}]` : '[...]';
+      }
+      return ans.trim();
+    }).trim();
+
+    cards.push({
+      question: prompt,
+      choices: [],
+      answer: '',
+      directAnswer: answers.join(' / '),
+      explanation: extraText || ''
+    });
+  }
+
+  return cards;
+}
+
+function convertAnkiNoteToCards(rawFields, fieldNames, isHtml = true) {
+  const cleaned = rawFields.map((f) => (isHtml ? ankiHtmlToText(f) : cleanCsvCell(f)));
+  const lowerNames = (fieldNames || []).map((n) => String(n || '').toLowerCase().trim());
+
+  // 1. Check for Cloze deletion syntax in first non-empty field
+  const firstText = cleaned[0] || '';
+  if (/\{\{c\d+::[\s\S]+?\}\}/.test(firstText)) {
+    const extraParts = cleaned.slice(1).filter(Boolean);
+    const clozes = expandAnkiCloze(firstText, extraParts.join('\n\n'));
+    if (clozes && clozes.length > 0) return clozes;
+  }
+
+  // 2. Check for AllInOne / Multiple-Choice Anki note types (e.g. Question, Q_1..Q_5, Answers)
+  const qOptIndices = [];
+  for (let i = 0; i < lowerNames.length; i++) {
+    if (/^(q_?\d+|option\s*[a-f1-6]|choice\s*[a-f1-6]|[a-f])$/i.test(lowerNames[i])) {
+      qOptIndices.push(i);
+    }
+  }
+  const ansFieldIdx = lowerNames.findIndex((n) => /^(answers?|correct(\s*answer)?|key)$/i.test(n));
+  if (qOptIndices.length >= 2 && ansFieldIdx >= 0) {
+    const qFieldIdx = lowerNames.findIndex((n) => /^(question|front|prompt|stem)$/i.test(n));
+    const qText = cleaned[qFieldIdx >= 0 ? qFieldIdx : 0] || '';
+    const opts = qOptIndices.map((idx) => cleaned[idx]).filter(Boolean).slice(0, 6);
+    const ansRaw = (cleaned[ansFieldIdx] || '').trim();
+
+    if (qText && opts.length >= 2) {
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      let ansLetter = '';
+
+      // AllInOne binary vector format (e.g. "0 1 0 0")
+      if (/^[01](\s+[01])+$/.test(ansRaw)) {
+        const bits = ansRaw.split(/\s+/);
+        const oneIdx = bits.findIndex((b) => b === '1');
+        if (oneIdx >= 0 && oneIdx < opts.length) ansLetter = letters[oneIdx];
+      } else if (/^[a-fA-F]$/.test(ansRaw)) {
+        ansLetter = ansRaw.toUpperCase();
+      } else if (/^[1-6]$/.test(ansRaw)) {
+        ansLetter = letters[Number(ansRaw) - 1] || '';
+      } else {
+        const matchIdx = opts.findIndex((o) => o.toLowerCase() === ansRaw.toLowerCase());
+        if (matchIdx >= 0) ansLetter = letters[matchIdx];
+      }
+
+      const expParts = [];
+      for (let i = 0; i < cleaned.length; i++) {
+        if (i === (qFieldIdx >= 0 ? qFieldIdx : 0) || i === ansFieldIdx || qOptIndices.includes(i)) continue;
+        if (/^(qtype|title|id|tags?)$/i.test(lowerNames[i] || '')) continue;
+        if (cleaned[i]) expParts.push(cleaned[i]);
+      }
+
+      return [{
+        question: qText,
+        choices: opts.map((text, idx) => ({ letter: letters[idx], text })),
+        answer: ansLetter,
+        directAnswer: ansLetter ? '' : ansRaw,
+        explanation: expParts.join('\n\n')
+      }];
+    }
+  }
+
+  // 3. Standard Basic / Reverse / Multi-field Anki note
+  const front = cleaned[0] || '';
+  const back = cleaned[1] || '';
+  if (!front && !back) return [];
+
+  const extras = [];
+  for (let i = 2; i < cleaned.length; i++) {
+    if (!cleaned[i]) continue;
+    if (/^(tags?|id|uuid|guid|deck)$/i.test(lowerNames[i] || '')) continue;
+    extras.push(cleaned[i]);
+  }
+
+  return [{
+    question: front || '(Blank front)',
+    choices: [],
+    answer: '',
+    directAnswer: back,
+    explanation: extras.join('\n\n')
+  }];
+}
+
+function formatDeckGroupsToFlashdeckText(deckGroups) {
+  const reLeadingNum = /^\s*\d+\s*[\.\)]\s+/;
+  const reEmbeddedChoice = /^\s*[a-fA-F]\s*[\.\)]\s+.+/m;
+  const deckSections = [];
+  let deckIdx = 0;
+
+  deckGroups.forEach((cards, deckTitle) => {
+    if (!cards || cards.length === 0) return;
+    const blocks = [deckTitle];
+    let qNum = 1;
+
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      const cleanQ = card.question.replace(reLeadingNum, '').trim() || card.question;
+
+      if (card.choices && card.choices.length > 0) {
+        const lines = [`${qNum}. ${cleanQ}`];
+        card.choices.forEach((ch) => {
+          lines.push(`${ch.letter.toLowerCase()}. ${ch.text}`);
+        });
+        lines.push('');
+        if (card.answer) {
+          lines.push(`ANS: ${card.answer}`);
+        } else if (card.directAnswer) {
+          lines.push(`ANS: ${card.directAnswer}`);
+        }
+        if (card.explanation) lines.push(card.explanation);
+        blocks.push(lines.join('\n'));
+        qNum++;
+      } else if (reEmbeddedChoice.test(cleanQ) && card.directAnswer) {
+        const lines = [`${qNum}. ${cleanQ}`, ''];
+        if (/^\s*ANS(?:WER)?\s*[:\-]/i.test(card.directAnswer)) {
+          lines.push(card.directAnswer);
+        } else {
+          lines.push(`ANS: ${card.directAnswer}`);
+        }
+        if (card.explanation) lines.push(card.explanation);
+        blocks.push(lines.join('\n'));
+        qNum++;
+      } else {
+        const lines = [`${qNum}. ${cleanQ}`];
+        if (card.directAnswer) lines.push(`ANS: ${card.directAnswer}`);
+        if (card.explanation) lines.push(`EXP: ${card.explanation}`);
+        blocks.push(lines.join('\n'));
+        qNum++;
+      }
+    }
+
+    const sectionText = blocks.join('\n\n');
+    deckSections.push(deckIdx === 0 ? sectionText : `--- FILE: ${deckTitle} ---\n\n${sectionText}`);
+    deckIdx++;
+  });
+
+  return deckSections.join('\n\n');
+}
+
+async function convertAnkiPackageToFlashdeck(arrayBuffer, fileName) {
+  const zip = indexZipEntries(arrayBuffer);
+  const fallbackTitle = formatAnkiTitleFromFilename(fileName);
+
+  // Anki export priority: anki21b (modern zstd) > anki21 > anki2
+  const entry21b = zip.entries.get('collection.anki21b');
+  const entry21 = zip.entries.get('collection.anki21');
+  const entry2 = zip.entries.get('collection.anki2');
+
+  let dbBytes = null;
+  let zstdErr = null;
+
+  if (entry21b) {
+    try {
+      const raw = await readZipEntryBytes(zip, entry21b);
+      if (isZstdCompressed(raw)) {
+        const zstd = await loadFzstd();
+        dbBytes = zstd.decompress(raw);
+      } else if (isSqliteHeader(raw)) {
+        dbBytes = raw;
+      }
+    } catch (err) {
+      zstdErr = err;
+    }
+  }
+
+  if (!dbBytes && entry21) {
+    const raw = await readZipEntryBytes(zip, entry21);
+    dbBytes = isZstdCompressed(raw) ? (await loadFzstd()).decompress(raw) : raw;
+  }
+
+  if (!dbBytes && entry2) {
+    dbBytes = await readZipEntryBytes(zip, entry2);
+  }
+
+  if (!dbBytes) {
+    if (zstdErr) throw zstdErr;
+    throw new Error('No Anki collection database found inside this package.');
+  }
+
+  const db = openSqliteReader(dbBytes);
+  const notes = db.readTable('notes');
+  if (notes.length === 0) {
+    throw new Error('No cards were found inside this Anki file.');
+  }
+
+  // Detect Anki's compatibility stub inside collection.anki2 if anki21b failed offline
+  if (
+    notes.length === 1 &&
+    /please update to the latest anki version/i.test(String(notes[0].flds || ''))
+  ) {
+    throw zstdErr || new Error('This modern Anki package requires internet once to decompress, or re-export with "Support older Anki versions" enabled.');
+  }
+
+  // Map deck names & note-type field names (supports both schema v11 & v18)
+  const deckNameById = new Map();
+  const fieldNamesByMid = new Map();
+
+  if (db.hasTable('decks')) {
+    const deckRows = db.readTable('decks');
+    for (let i = 0; i < deckRows.length; i++) {
+      const d = deckRows[i];
+      if (d.id !== undefined && d.id !== null) {
+        deckNameById.set(String(d.id), cleanAnkiDeckTitle(d.name, fallbackTitle));
+      }
+    }
+  }
+
+  if (db.hasTable('fields')) {
+    const fieldRows = db.readTable('fields');
+    const grouped = new Map();
+    for (let i = 0; i < fieldRows.length; i++) {
+      const f = fieldRows[i];
+      const key = String(f.ntid);
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key).push({ ord: Number(f.ord) || 0, name: String(f.name || '') });
+    }
+    grouped.forEach((arr, key) => {
+      arr.sort((a, b) => a.ord - b.ord);
+      fieldNamesByMid.set(key, arr.map((x) => x.name));
+    });
+  }
+
+  if ((deckNameById.size === 0 || fieldNamesByMid.size === 0) && db.hasTable('col')) {
+    const colRows = db.readTable('col');
+    if (colRows.length > 0) {
+      const col = colRows[0];
+      if (deckNameById.size === 0 && typeof col.decks === 'string' && col.decks.trim()) {
+        try {
+          const parsedDecks = JSON.parse(col.decks);
+          Object.keys(parsedDecks).forEach((id) => {
+            deckNameById.set(String(id), cleanAnkiDeckTitle(parsedDecks[id].name, fallbackTitle));
+          });
+        } catch (e) { /* ignore malformed json */ }
+      }
+      if (fieldNamesByMid.size === 0 && typeof col.models === 'string' && col.models.trim()) {
+        try {
+          const parsedModels = JSON.parse(col.models);
+          Object.keys(parsedModels).forEach((mid) => {
+            const flds = Array.isArray(parsedModels[mid].flds) ? parsedModels[mid].flds : [];
+            fieldNamesByMid.set(String(mid), flds.map((f) => String(f.name || '')));
+          });
+        } catch (e) { /* ignore malformed json */ }
+      }
+    }
+  }
+
+  // Map each note ID -> primary deck name via cards table
+  const deckNameByNid = new Map();
+  if (db.hasTable('cards')) {
+    const cardRows = db.readTable('cards');
+    for (let i = 0; i < cardRows.length; i++) {
+      const c = cardRows[i];
+      const nid = String(c.nid);
+      if (!deckNameByNid.has(nid)) {
+        const dName = deckNameById.get(String(c.did)) || fallbackTitle;
+        deckNameByNid.set(nid, dName);
+      }
+    }
+  }
+
+  // Group converted cards by deck so each subdeck gets its own banner title
+  const deckGroups = new Map();
+  for (let i = 0; i < notes.length; i++) {
+    const n = notes[i];
+    const fldsRaw = typeof n.flds === 'string' ? n.flds : '';
+    if (!fldsRaw.trim()) continue;
+
+    const rawFields = fldsRaw.split('\x1f');
+    const fieldNames = fieldNamesByMid.get(String(n.mid)) || [];
+    const cards = convertAnkiNoteToCards(rawFields, fieldNames, true);
+    if (cards.length === 0) continue;
+
+    const deckTitle = deckNameByNid.get(String(n.id)) || fallbackTitle;
+    if (!deckGroups.has(deckTitle)) deckGroups.set(deckTitle, []);
+    const bucket = deckGroups.get(deckTitle);
+    for (let c = 0; c < cards.length; c++) {
+      bucket.push(cards[c]);
+    }
+  }
+
+  return formatDeckGroupsToFlashdeckText(deckGroups);
+}
+
+/* --- Anki Plain-Text (.txt / .tsv) Export Support --- */
+function isAnkiPlainTextExport(raw, fileName) {
+  if (/\.tsv$/i.test(fileName || '')) return true;
+  const cleaned = String(raw || '').replace(/^\uFEFF/, '');
+  if (/^#(separator|html|notetype column|deck column|tags column|guid column)\s*:/im.test(cleaned)) {
+    return true;
+  }
+
+  const lines = cleaned.replace(/\r\n/g, '\n').split('\n').filter((l) => l.trim().length > 0 && !l.trim().startsWith('#'));
+  if (lines.length === 0) return false;
+
+  // If it already looks like Flashdeck numbered format, keep native .txt parser
+  const hasFlashdeckNums = lines.some((l) => /^\s*\d+\s*[\.\)]\s+/.test(l)) &&
+    lines.some((l) => /^\s*ANS(?:WER)?\s*[:\-]/i.test(l));
+  if (hasFlashdeckNums) return false;
+
+  // Otherwise detect tab-separated Anki exports
+  const sample = lines.slice(0, 10);
+  const tabbed = sample.filter((l) => l.includes('\t')).length;
+  return tabbed >= Math.ceil(sample.length * 0.6);
+}
+
+function convertAnkiPlainTextToFlashdeck(raw, fileName) {
+  const cleaned = String(raw || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = cleaned.split('\n');
+  const fallbackTitle = formatAnkiTitleFromFilename(fileName);
+
+  let sep = '\t';
+  let isHtml = true;
+  const skipCols = new Set();
+  let deckCol = -1;
+  const bodyLines = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    if (trimmed.startsWith('#')) {
+      const mSep = trimmed.match(/^#separator\s*:\s*(.+)$/i);
+      if (mSep) {
+        const key = mSep[1].trim().toLowerCase();
+        if (key === 'tab') sep = '\t';
+        else if (key === 'comma') sep = ',';
+        else if (key === 'semicolon') sep = ';';
+        else if (key === 'pipe') sep = '|';
+        else if (key === 'colon') sep = ':';
+        else if (key === 'space') sep = ' ';
+        continue;
+      }
+      const mHtml = trimmed.match(/^#html\s*:\s*(true|false)/i);
+      if (mHtml) {
+        isHtml = mHtml[1].toLowerCase() === 'true';
+        continue;
+      }
+      const mDeck = trimmed.match(/^#deck\s+column\s*:\s*(\d+)/i);
+      if (mDeck) {
+        deckCol = Math.max(0, Number(mDeck[1]) - 1);
+        skipCols.add(deckCol);
+        continue;
+      }
+      const mMetaCol = trimmed.match(/^#(notetype|tags|guid)\s+column\s*:\s*(\d+)/i);
+      if (mMetaCol) {
+        skipCols.add(Math.max(0, Number(mMetaCol[2]) - 1));
+        continue;
+      }
+      continue;
+    }
+
+    bodyLines.push(line);
+  }
+
+  const deckGroups = new Map();
+  for (let i = 0; i < bodyLines.length; i++) {
+    let cols;
+    if (sep === ',' || sep === ';' || sep === '\t') {
+      const parsed = parseCsvRows(bodyLines[i]);
+      cols = parsed.length > 0 ? parsed[0] : bodyLines[i].split(sep);
+    } else {
+      cols = bodyLines[i].split(sep);
+    }
+
+    const deckTitle = (deckCol >= 0 && cols[deckCol])
+      ? cleanAnkiDeckTitle(cols[deckCol], fallbackTitle)
+      : fallbackTitle;
+
+    const noteFields = [];
+    for (let c = 0; c < cols.length; c++) {
+      if (skipCols.has(c)) continue;
+      noteFields.push(cols[c]);
+    }
+
+    const cards = convertAnkiNoteToCards(noteFields, [], isHtml);
+    if (cards.length === 0) continue;
+
+    if (!deckGroups.has(deckTitle)) deckGroups.set(deckTitle, []);
+    const bucket = deckGroups.get(deckTitle);
+    for (let k = 0; k < cards.length; k++) {
+      bucket.push(cards[k]);
+    }
+  }
+
+  return formatDeckGroupsToFlashdeckText(deckGroups);
+}

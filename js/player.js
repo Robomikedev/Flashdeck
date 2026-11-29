@@ -479,18 +479,46 @@ function closeSettingsModal() {
 /* -------------------------------------------------------------------
    11. FILE UPLOAD HANDLER
    ------------------------------------------------------------------- */
-function readSingleFileAsText(file) {
+function readFileBuffer(file) {
+  if (typeof file.arrayBuffer === 'function') return file.arrayBuffer();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = (e) => {
-      const rawText = String(e.target.result || '');
-      const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
-      const converted = isCsv ? convertCsvToFlashdeckText(rawText, file.name) : rawText.trim();
-      resolve({ name: file.name, isCsv, text: converted.trim() });
-    };
+    reader.onload = (e) => resolve(e.target.result);
+    reader.onerror = () => reject(new Error(file.name));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function readFileString(file) {
+  if (typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(String(e.target.result || ''));
     reader.onerror = () => reject(new Error(file.name));
     reader.readAsText(file);
   });
+}
+
+async function readSingleFileAsText(file) {
+  if (isAnkiPackageFile(file)) {
+    const buf = await readFileBuffer(file);
+    const converted = await convertAnkiPackageToFlashdeck(buf, file.name);
+    return { name: file.name, isCsv: false, isAnki: true, text: converted.trim() };
+  }
+
+  const rawText = await readFileString(file);
+  const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
+  if (isCsv) {
+    const converted = convertCsvToFlashdeckText(rawText, file.name);
+    return { name: file.name, isCsv: true, isAnki: false, text: converted.trim() };
+  }
+
+  if (typeof isAnkiPlainTextExport === 'function' && isAnkiPlainTextExport(rawText, file.name)) {
+    const converted = convertAnkiPlainTextToFlashdeck(rawText, file.name);
+    return { name: file.name, isCsv: false, isAnki: true, text: converted.trim() };
+  }
+
+  return { name: file.name, isCsv: false, isAnki: false, text: rawText.trim() };
 }
 
 async function readTxtFiles(fileList) {
@@ -501,25 +529,32 @@ async function readTxtFiles(fileList) {
     (f) =>
       f.type === 'text/plain' ||
       f.type === 'text/csv' ||
+      f.type === 'text/tab-separated-values' ||
       f.type === 'application/vnd.ms-excel' ||
-      /\.(txt|csv)$/i.test(f.name)
+      /\.(txt|csv|tsv|apkg|colpkg)$/i.test(f.name)
   );
   const skippedCount = files.length - validFiles.length;
 
   if (validFiles.length === 0) {
-    showToast('Please select valid .txt or .csv files.');
+    showToast('Please select valid .apkg, .colpkg, .csv, .tsv, or .txt files.');
     return;
+  }
+
+  const hasAnkiPkg = validFiles.some(isAnkiPackageFile);
+  if (hasAnkiPkg) {
+    showToast('Reading Anki deck...');
   }
 
   // Preserve natural filename order (e.g. part1, part2, part10)
   validFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
 
   const results = await Promise.allSettled(validFiles.map(readSingleFileAsText));
-  const loaded = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  const loaded = results.filter((r) => r.status === 'fulfilled' && r.value.text).map((r) => r.value);
+  const failedReasons = results.filter((r) => r.status === 'rejected').map((r) => r.reason?.message || 'Read error');
   const failedCount = results.length - loaded.length;
 
   if (loaded.length === 0) {
-    showToast('Failed to read selected file(s).');
+    showToast(failedReasons[0] || 'No readable cards found in selected file(s).');
     return;
   }
 
@@ -546,6 +581,7 @@ async function readTxtFiles(fileList) {
   if (skippedCount > 0) notes.push(`skipped ${skippedCount} unsupported`);
   if (failedCount > 0) notes.push(`${failedCount} failed`);
   const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
+
   const anyCsv = loaded.some((item) => item.isCsv);
   const ansCount = state.questions.filter((q) => Boolean(q.answer || q.directAnswer)).length;
   if (anyCsv && state.questions.length > 0 && ansCount === 0) {
