@@ -21,23 +21,78 @@ function isSqliteHeader(u8) {
   return true;
 }
 
-/* --- Low-RAM Sliced ZIP Reader (Reads Only Needed Byte Ranges) --- */
+/* --- Low-RAM Sliced ZIP Reader with Android WebView Fallback --- */
+function readBlobAsArrayBuffer(blob) {
+  if (blob && typeof blob.arrayBuffer === 'function') {
+    return blob.arrayBuffer().catch(() => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => resolve(e.target.result);
+      reader.onerror = () => reject(new Error('Failed to read file bytes.'));
+      reader.readAsArrayBuffer(blob);
+    }));
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('Failed to read file bytes.'));
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+function hasZipMagicBytes(u8) {
+  return Boolean(
+    u8 &&
+    u8.length >= 4 &&
+    u8[0] === 0x50 &&
+    u8[1] === 0x4b &&
+    (
+      (u8[2] === 0x03 && u8[3] === 0x04) ||
+      (u8[2] === 0x05 && u8[3] === 0x06) ||
+      (u8[2] === 0x07 && u8[3] === 0x08)
+    )
+  );
+}
+
+async function sniffFileHeaderBytes(file, maxBytes = 16) {
+  try {
+    const end = Math.min(file.size || maxBytes, maxBytes);
+    const slice = typeof file.slice === 'function' ? file.slice(0, end) : file;
+    const ab = await readBlobAsArrayBuffer(slice);
+    return new Uint8Array(ab);
+  } catch (e) {
+    return new Uint8Array(0);
+  }
+}
+
 async function inflateRawBytes(u8) {
   if (typeof DecompressionStream === 'undefined') {
     throw new Error('This browser does not support built-in ZIP decompression.');
   }
-  const ds = new DecompressionStream('deflate-raw');
-  const writer = ds.writable.getWriter();
-  const writePromise = writer.write(u8).then(() => writer.close());
-  const readPromise = new Response(ds.readable).arrayBuffer();
-  const [, ab] = await Promise.all([writePromise, readPromise]);
-  return new Uint8Array(ab);
+  try {
+    const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const ab = await new Response(stream).arrayBuffer();
+    return new Uint8Array(ab);
+  } catch (streamErr) {
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    const writePromise = writer.write(u8).then(() => writer.close());
+    const readPromise = new Response(ds.readable).arrayBuffer();
+    const [, ab] = await Promise.all([writePromise, readPromise]);
+    return new Uint8Array(ab);
+  }
 }
 
-async function indexZipEntriesFromFile(file) {
-  const fileSize = file.size;
+async function indexZipFromBlob(sourceBlob) {
+  const fileSize = sourceBlob.size;
+  if (!fileSize || fileSize < 22) {
+    throw new Error('Invalid Anki package (file is empty or truncated).');
+  }
+
   const tailLen = Math.min(fileSize, 65557);
-  const tailBuf = await file.slice(fileSize - tailLen, fileSize).arrayBuffer();
+  const tailBuf = await readBlobAsArrayBuffer(sourceBlob.slice(fileSize - tailLen, fileSize));
+  if (tailBuf.byteLength !== tailLen) {
+    throw new Error('Short read on ZIP tail.');
+  }
   const tailBytes = new Uint8Array(tailBuf);
   const tailDv = new DataView(tailBuf);
 
@@ -58,8 +113,14 @@ async function indexZipEntriesFromFile(file) {
   if (entryCount === 0xffff || cdOffset === 0xffffffff) {
     throw new Error('ZIP64 Anki packages over 4GB are not supported.');
   }
+  if (cdOffset + cdSize > fileSize) {
+    throw new Error('Corrupted ZIP central directory bounds.');
+  }
 
-  const cdBuf = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+  const cdBuf = await readBlobAsArrayBuffer(sourceBlob.slice(cdOffset, cdOffset + cdSize));
+  if (cdBuf.byteLength !== cdSize) {
+    throw new Error('Short read on ZIP central directory.');
+  }
   const cdBytes = new Uint8Array(cdBuf);
   const cdDv = new DataView(cdBuf);
   const decoder = new TextDecoder('utf-8');
@@ -81,11 +142,42 @@ async function indexZipEntriesFromFile(file) {
     pos += 46 + nameLen + extraLen + commentLen;
   }
 
-  return { file, entries };
+  if (entries.size === 0) {
+    throw new Error('No entries found inside ZIP archive.');
+  }
+
+  // Probe a non-zero offset entry to verify Android WebView supports random-access slicing
+  let probeEntry = null;
+  for (const ent of entries.values()) {
+    if (ent.localHdrOff > 0) {
+      probeEntry = ent;
+      break;
+    }
+  }
+  if (probeEntry) {
+    const probeBuf = await readBlobAsArrayBuffer(sourceBlob.slice(probeEntry.localHdrOff, probeEntry.localHdrOff + 30));
+    if (probeBuf.byteLength < 30 || new DataView(probeBuf).getUint32(0, true) !== 0x04034b50) {
+      throw new Error('Random-access file slicing failed.');
+    }
+  }
+
+  return { file: sourceBlob, entries };
+}
+
+async function indexZipEntriesFromFile(file) {
+  try {
+    return await indexZipFromBlob(file);
+  } catch (sliceErr) {
+    // Android in-app WebViews (like Messenger) frequently break file.slice() on content:// URIs.
+    // Fall back to reading the file once into an in-memory Blob where slicing always works.
+    const fullBuf = await readBlobAsArrayBuffer(file);
+    const memBlob = new Blob([fullBuf], { type: 'application/zip' });
+    return await indexZipFromBlob(memBlob);
+  }
 }
 
 async function readZipEntryBytes(zip, entry) {
-  const hdrBuf = await zip.file.slice(entry.localHdrOff, entry.localHdrOff + 30).arrayBuffer();
+  const hdrBuf = await readBlobAsArrayBuffer(zip.file.slice(entry.localHdrOff, entry.localHdrOff + 30));
   const hdrDv = new DataView(hdrBuf);
   if (hdrBuf.byteLength < 30 || hdrDv.getUint32(0, true) !== 0x04034b50) {
     throw new Error(`Corrupted ZIP entry: ${entry.name}`);
@@ -93,7 +185,10 @@ async function readZipEntryBytes(zip, entry) {
   const lNameLen = hdrDv.getUint16(26, true);
   const lExtraLen = hdrDv.getUint16(28, true);
   const dataStart = entry.localHdrOff + 30 + lNameLen + lExtraLen;
-  const dataBuf = await zip.file.slice(dataStart, dataStart + entry.compSize).arrayBuffer();
+  const dataBuf = await readBlobAsArrayBuffer(zip.file.slice(dataStart, dataStart + entry.compSize));
+  if (dataBuf.byteLength !== entry.compSize) {
+    throw new Error(`Incomplete ZIP entry read: ${entry.name}`);
+  }
   const compSlice = new Uint8Array(dataBuf);
 
   if (entry.method === 0) return compSlice;

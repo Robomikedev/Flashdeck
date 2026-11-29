@@ -531,7 +531,14 @@ function insertImageFilesIntoEditor(imageFiles) {
 }
 
 function readFileString(file) {
-  if (typeof file.text === 'function') return file.text();
+  if (typeof file.text === 'function') {
+    return file.text().catch(() => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => resolve(String(e.target.result || ''));
+      reader.onerror = () => reject(new Error(file.name));
+      reader.readAsText(file);
+    }));
+  }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => resolve(String(e.target.result || ''));
@@ -540,11 +547,56 @@ function readFileString(file) {
   });
 }
 
-async function readSingleFileAsText(file) {
+async function classifyUploadedFile(file) {
+  if (!file) return { file, kind: 'unsupported' };
+  const name = file.name || '';
+  const type = (file.type || '').toLowerCase();
+
   if (isAnkiPackageFile(file)) {
-    const res = await convertAnkiPackageToFlashdeck(file, file.name);
+    return { file, kind: 'anki' };
+  }
+  if (isStandaloneImageFile(file)) {
+    return { file, kind: 'image' };
+  }
+  if (/\.csv$/i.test(name) || type === 'text/csv' || type === 'application/vnd.ms-excel') {
+    return { file, kind: 'csv' };
+  }
+  if (/\.(txt|tsv)$/i.test(name) || type === 'text/plain' || type === 'text/tab-separated-values') {
+    return { file, kind: 'text' };
+  }
+
+  // Fallback for Messenger/Android WebView content:// files with stripped names or empty/generic MIME types
+  if (typeof sniffFileHeaderBytes === 'function') {
+    const head = await sniffFileHeaderBytes(file, 16);
+    if (typeof hasZipMagicBytes === 'function' && hasZipMagicBytes(head)) {
+      return { file, kind: 'anki' };
+    }
+    if (typeof detectImageMime === 'function') {
+      const imgMime = detectImageMime(head, name);
+      if (imgMime && imgMime.startsWith('image/')) {
+        return { file, kind: 'image' };
+      }
+    }
+    if (head.length > 0) {
+      let hasNull = false;
+      for (let i = 0; i < head.length; i++) {
+        if (head[i] === 0) { hasNull = true; break; }
+      }
+      if (!hasNull) {
+        return { file, kind: 'text' };
+      }
+    }
+  }
+
+  return { file, kind: 'unsupported' };
+}
+
+async function readSingleFileAsText(entry) {
+  const file = entry.file;
+  if (entry.kind === 'anki') {
+    const res = await convertAnkiPackageToFlashdeck(file, file.name || 'Anki Deck');
     return {
-      name: file.name,
+      name: file.name || 'Anki Deck.apkg',
       isCsv: false,
       isAnki: true,
       mediaCount: res.mediaCount || 0,
@@ -553,8 +605,7 @@ async function readSingleFileAsText(file) {
   }
 
   const rawText = await readFileString(file);
-  const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
-  if (isCsv) {
+  if (entry.kind === 'csv') {
     const converted = convertCsvToFlashdeckText(rawText, file.name);
     return { name: file.name, isCsv: true, isAnki: false, mediaCount: 0, text: converted.trim() };
   }
@@ -571,26 +622,18 @@ async function readTxtFiles(fileList) {
   const files = Array.from(fileList || []);
   if (files.length === 0) return;
 
-  const imageFiles = files.filter(isStandaloneImageFile);
-  const deckFiles = files.filter(
-    (f) =>
-      !isStandaloneImageFile(f) && (
-        f.type === 'text/plain' ||
-        f.type === 'text/csv' ||
-        f.type === 'text/tab-separated-values' ||
-        f.type === 'application/vnd.ms-excel' ||
-        /\.(txt|csv|tsv|apkg|colpkg)$/i.test(f.name)
-      )
-  );
-  const skippedCount = files.length - deckFiles.length - imageFiles.length;
+  const classified = await Promise.all(files.map(classifyUploadedFile));
+  const imageFiles = classified.filter((c) => c.kind === 'image').map((c) => c.file);
+  const deckEntries = classified.filter((c) => c.kind === 'anki' || c.kind === 'csv' || c.kind === 'text');
+  const skippedCount = classified.length - deckEntries.length - imageFiles.length;
 
   // Standalone image drop/selection -> insert right into editor
-  if (deckFiles.length === 0 && imageFiles.length > 0) {
+  if (deckEntries.length === 0 && imageFiles.length > 0) {
     insertImageFilesIntoEditor(imageFiles);
     return;
   }
 
-  if (deckFiles.length === 0) {
+  if (deckEntries.length === 0) {
     showToast('Please select valid .apkg, .colpkg, .csv, .tsv, .txt, or image files.');
     return;
   }
@@ -605,14 +648,16 @@ async function readTxtFiles(fileList) {
     mediaStore.registerBlob(imgFile.name, imgFile, false);
   });
 
-  const hasAnkiPkg = deckFiles.some(isAnkiPackageFile);
+  const hasAnkiPkg = deckEntries.some((entry) => entry.kind === 'anki');
   if (hasAnkiPkg) {
     showToast('Reading Anki deck & media index...');
   }
 
-  deckFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+  deckEntries.sort((a, b) =>
+    (a.file.name || '').localeCompare(b.file.name || '', undefined, { numeric: true, sensitivity: 'base' })
+  );
 
-  const results = await Promise.allSettled(deckFiles.map(readSingleFileAsText));
+  const results = await Promise.allSettled(deckEntries.map(readSingleFileAsText));
   const loaded = results.filter((r) => r.status === 'fulfilled' && r.value.text).map((r) => r.value);
   const failedReasons = results.filter((r) => r.status === 'rejected').map((r) => r.reason?.message || 'Read error');
   const failedCount = results.length - loaded.length;
