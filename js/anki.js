@@ -596,6 +596,35 @@ function mapAnkiImageSrc(rawSrc, mediaKeyMap) {
   return decoded;
 }
 
+const ANKI_SUP_MAP = {
+  '0': '\u2070', '1': '\u00B9', '2': '\u00B2', '3': '\u00B3', '4': '\u2074',
+  '5': '\u2075', '6': '\u2076', '7': '\u2077', '8': '\u2078', '9': '\u2079',
+  '+': '\u207A', '-': '\u207B', '=': '\u207C', '(': '\u207D', ')': '\u207E'
+};
+const ANKI_SUB_MAP = {
+  '0': '\u2080', '1': '\u2081', '2': '\u2082', '3': '\u2083', '4': '\u2084',
+  '5': '\u2085', '6': '\u2086', '7': '\u2087', '8': '\u2088', '9': '\u2089',
+  '+': '\u208A', '-': '\u208B', '=': '\u208C', '(': '\u208D', ')': '\u208E'
+};
+
+function formatAnkiScriptText(raw, isSup) {
+  const t = String(raw || '').replace(/\u00a0/g, ' ').trim();
+  if (!t) return '';
+  const map = isSup ? ANKI_SUP_MAP : ANKI_SUB_MAP;
+  let allMapped = true;
+  let out = '';
+  for (let i = 0; i < t.length; i++) {
+    if (map[t[i]]) {
+      out += map[t[i]];
+    } else {
+      allMapped = false;
+      break;
+    }
+  }
+  if (allMapped) return out;
+  return isSup ? (t.length > 1 ? `^(${t})` : `^${t}`) : `_${t}`;
+}
+
 function ankiHtmlToText(raw, mediaKeyMap = null) {
   if (raw === null || raw === undefined) return '';
   let str = String(raw);
@@ -616,6 +645,14 @@ function ankiHtmlToText(raw, mediaKeyMap = null) {
           } else {
             img.remove();
           }
+        });
+        doc.body.querySelectorAll('sup').forEach((sup) => {
+          if (!sup.textContent || sup.textContent.includes('[[IMG:')) return;
+          sup.replaceWith(doc.createTextNode(formatAnkiScriptText(sup.textContent, true)));
+        });
+        doc.body.querySelectorAll('sub').forEach((sub) => {
+          if (!sub.textContent || sub.textContent.includes('[[IMG:')) return;
+          sub.replaceWith(doc.createTextNode(formatAnkiScriptText(sub.textContent, false)));
         });
         doc.body.querySelectorAll('br, hr').forEach((el) => {
           el.replaceWith(doc.createTextNode('\n'));
@@ -914,7 +951,7 @@ function convertAnkiNoteToCards(rawFields, fieldNames, isHtml = true, mediaKeyMa
 
 function formatDeckGroupsToFlashdeckText(deckGroups) {
   const reLeadingNum = /^\s*\d+\s*[\.\)]\s+/;
-  const reEmbeddedChoice = /^\s*[a-fA-F]\s*[\.\)]\s+.+/m;
+  const reEmbeddedChoice = /^\s*(?:[a-fA-F]\s*[\.\)]\s+|[A-F][\.\)](?=\d))/m;
   const deckSections = [];
   let deckIdx = 0;
 

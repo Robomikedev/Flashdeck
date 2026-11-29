@@ -268,12 +268,15 @@ function parseQuestionsText(raw) {
   const questions = [];
 
   const reQuestion = /^\s*(\d+)\s*[\.\)]\s+(.+)$/;
-  const reChoice = /^\s*([a-fA-F])\s*[\.\)]\s+(.+)$/;
-  const reMcAnswer = /^\s*ANS(?:WER)?\s*[:\-]\s*\(?\s*([a-fA-F])\s*\)?(?:\s*[\.\):\-]?\s*(.*))?$/i;
+  const reChoice = /^\s*(?:([a-fA-F])\s*[\.\)]\s+|([A-F])[\.\)](?=\d))(.+)$/;
+  const reMcAnswer = /^\s*ANS(?:WER)?\s*[:\-]\s*\(?\s*([a-fA-F])\s*\)?(?:$|[\.\):\-]\s*(.*)$|\s+(.*)$)/i;
+  const reNestedAnsLetter = /^\(?\s*ANS(?:WER)?\.?\s*[:\-]?\s*([a-fA-F])\s*\)?$/i;
   const reAnyAnswer = /^\s*ANS(?:WER)?\s*[:\-]\s*(.+)$/i;
   const reExplicitExp = /^\s*(?:EXP(?:LANATION)?)\s*[:\-]\s*(.*)$/i;
   const reHeaderIgnore = /^\s*MULTIPLE\s+CHOICE\s*$/i;
   const reFileBreak = /^\s*---+\s*FILE:.*?---+\s*$/i;
+
+  const normCmp = (s) => String(s || '').replace(/[\.\s]+$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
   // Find first question line index to extract primary Title before it
   let firstQIdx = lines.findIndex((line) => reQuestion.test(line));
@@ -350,32 +353,54 @@ function parseQuestionsText(raw) {
       }
     }
 
-    // Check for ANS: <letter or direct answer text>
+    // Check for ANS: <letter or direct answer text> (never overwrite an active directAnswer)
     const anyAnsMatch = rawLine.match(reAnyAnswer);
-    if (anyAnsMatch && mode !== 'explanation') {
+    if (anyAnsMatch && mode !== 'explanation' && mode !== 'directAnswer') {
       const fullAnsText = (anyAnsMatch[1] || '').trim();
       if (currentQ.choices.length > 0) {
-        const mcMatch = rawLine.match(reMcAnswer);
-        const letterCandidate = mcMatch ? mcMatch[1].toUpperCase() : '';
-        const hasLetterChoice = letterCandidate && currentQ.choices.some((c) => c.letter === letterCandidate);
+        // Detect multi-part answers (e.g. A. 10\nB. 4\nC. 8\nD. 9.11)
+        let nextNonEmpty = '';
+        for (let j = i + 1; j < lines.length; j++) {
+          if (lines[j].trim()) {
+            nextNonEmpty = lines[j].trim();
+            break;
+          }
+        }
+        const isMultiPartAns = /^[b-fB-F]\s*[\.\)]\s*\S/.test(nextNonEmpty);
 
-        if (hasLetterChoice) {
+        const mcMatch = rawLine.match(reMcAnswer);
+        let letterCandidate = '';
+        let trailing = '';
+        if (mcMatch) {
+          letterCandidate = mcMatch[1].toUpperCase();
+          trailing = (mcMatch[2] !== undefined ? mcMatch[2] : (mcMatch[3] || '')).trim();
+        } else {
+          const nestedMatch = fullAnsText.match(reNestedAnsLetter);
+          if (nestedMatch) {
+            letterCandidate = nestedMatch[1].toUpperCase();
+          }
+        }
+
+        const matchedByLetter = letterCandidate
+          ? currentQ.choices.find((c) => c.letter === letterCandidate)
+          : null;
+
+        if (matchedByLetter && !isMultiPartAns) {
           currentQ.answer = letterCandidate;
-          const trailing = (mcMatch[2] || '').trim();
-          if (trailing) currentQ.explanation = trailing;
+          if (trailing) {
+            const nt = normCmp(trailing);
+            const nc = normCmp(matchedByLetter.text);
+            if (nt && nt !== nc && !nc.startsWith(nt)) {
+              currentQ.explanation = trailing;
+            }
+          }
           mode = 'explanation';
         } else {
-          // Fallback: match answer text directly against one of the choices
           const matchedChoice = currentQ.choices.find(
-            (c) => c.text.trim().toLowerCase() === fullAnsText.toLowerCase()
+            (c) => normCmp(c.text) === normCmp(fullAnsText)
           );
-          if (matchedChoice) {
+          if (matchedChoice && !isMultiPartAns) {
             currentQ.answer = matchedChoice.letter;
-            mode = 'explanation';
-          } else if (mcMatch) {
-            currentQ.answer = letterCandidate;
-            const trailing = (mcMatch[2] || '').trim();
-            if (trailing) currentQ.explanation = trailing;
             mode = 'explanation';
           } else {
             currentQ.directAnswer = fullAnsText;
@@ -395,8 +420,8 @@ function parseQuestionsText(raw) {
       const cMatch = rawLine.match(reChoice);
       if (cMatch) {
         currentQ.choices.push({
-          letter: cMatch[1].toUpperCase(),
-          text: cMatch[2].trim()
+          letter: (cMatch[1] || cMatch[2]).toUpperCase(),
+          text: cMatch[3].trim()
         });
         mode = 'choice';
         continue;
