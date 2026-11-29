@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=9" />
-  <link rel="stylesheet" href="css/presentation.css?v=9" />
-  <link rel="stylesheet" href="css/annotations.css?v=9" />
+  <link rel="stylesheet" href="css/base.css?v=10" />
+  <link rel="stylesheet" href="css/presentation.css?v=10" />
+  <link rel="stylesheet" href="css/annotations.css?v=10" />
 </head>
 <body>
 
@@ -101,15 +101,15 @@
             <ol class="onboarding-steps">
               <li>
                 <span class="mini-step">1</span>
-                <div><strong>Upload or paste</strong> &mdash; Drop <strong>Anki</strong> (<code>.apkg</code> / <code>.colpkg</code>), <strong>Flashcards World</strong> (<code>.csv</code>), or <code>.txt</code> files to study every card with no daily limits.</div>
+                <div>Drop <strong>Anki</strong> (<code>.apkg</code> / <code>.colpkg</code>), <strong>Flashcards World</strong> (<code>.csv</code>), or <code>.txt</code> files on the left, or paste your questions directly.</div>
               </li>
               <li>
                 <span class="mini-step">2</span>
-                <div><strong>Simple format</strong> &mdash; Numbered question (<code>1.</code>), lettered choices (<code>a.</code>, <code>b.</code>, <code>c.</code>, <code>d.</code>), and <code>ANS: B</code>.</div>
+                <div>For plain text, number each question (<code>1.</code>), list lettered choices (<code>a.</code>, <code>b.</code>, <code>c.</code>, <code>d.</code>), and add <code>ANS: B</code>.</div>
               </li>
               <li>
                 <span class="mini-step">3</span>
-                <div><strong>Flash &amp; annotate</strong> &mdash; Reveal answers, draw notes on slides, and export to 16:9 PDF.</div>
+                <div>Study every card with no daily limits, draw notes on slides, and export to 16:9 PDF.</div>
               </li>
             </ol>
 
@@ -483,7 +483,7 @@ Tokyo has been Japan's capital since 1868.</pre>
       <div class="modal-body">
         <div class="setting-group">
           <span class="field-label">1. Supported Files (Anki .apkg, .csv, .txt, or Paste)</span>
-          <p class="guide-desc">Put your deck title on the first line, then number each question (<code>1.</code>) with lettered choices (<code>a.</code>, <code>b.</code>, <code>c.</code>, <code>d.</code> &mdash; up to 6 choices) and an <code>ANS:</code> line. Anything after <code>ANS:</code> becomes the explanation.</p>
+          <p class="guide-desc">Put your deck title on the first line, then number each question (<code>1.</code>) with lettered choices (<code>a.</code>, <code>b.</code>, <code>c.</code>, <code>d.</code>, up to 6 choices) and an <code>ANS:</code> line. Anything after <code>ANS:</code> becomes the explanation.</p>
           <pre id="guideSampleCode" class="guide-code">THERMODYNAMICS QUIZ
 
 1. Which component increases liquid pressure in a Rankine cycle?
@@ -494,9 +494,9 @@ d. Pump
 
 ANS: D
 The pump compresses saturated liquid to boiler pressure.</pre>
-          <p class="guide-desc"><strong>Anki (.apkg / .colpkg / .txt):</strong> Upload any Anki deck directly &mdash; supports Basic, Cloze (<code>{{c1::...}}</code>), Multiple-Choice, and multi-deck packages with all cards unlocked immediately.</p>
-          <p class="guide-desc"><strong>Flashcards World (.csv):</strong> Upload any exported <code>.csv</code> directly &mdash; both 2-column (<code>Front, Back</code>) and multiple-choice (<code>Front, Correct, Option 2, ...</code>) sets convert automatically.</p>
-          <p class="guide-desc"><strong>Images &amp; Anki Media:</strong> Anki <code>.apkg</code> images (front, back, choices, and Image Occlusion) load automatically. You can also paste screenshots (<code>Ctrl+V</code>) or click <strong>+ Image</strong> to insert <code>[[IMG:filename.png]]</code> anywhere; click any slide image to zoom.</p>
+          <p class="guide-desc">Anki decks (<code>.apkg</code>, <code>.colpkg</code>, <code>.txt</code>) import with all cards unlocked. Basic, fill-in-the-blank (Cloze), multiple-choice, and multi-deck packages work automatically.</p>
+          <p class="guide-desc">Flashcards World <code>.csv</code> exports convert on upload, supporting both 2-column (<code>Front, Back</code>) and multiple-choice sets.</p>
+          <p class="guide-desc">Images inside Anki decks (front, back, choices, and Image Occlusion) load automatically. You can also paste screenshots with <code>Ctrl+V</code> or click <strong>+ Image</strong> to insert an image anywhere, then click any slide image to zoom.</p>
           <div class="guide-btn-row">
             <button id="btnCopyTemplate" class="nb-btn nb-btn-sm" type="button">Copy Format</button>
             <button id="btnUseTemplate" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Insert Blank Template</button>
@@ -507,15 +507,14 @@ The pump compresses saturated liquid to boiler pressure.</pre>
         <div class="setting-group">
           <span class="field-label">2. Studying &amp; Notes</span>
           <ul class="guide-tips">
-            <li><strong>Reveal &amp; Move:</strong> Click a choice or press <code>Space</code> to reveal, then press <code>Space</code> again (or <code>&larr;</code> <code>&rarr;</code>) to move slides.</li>
-            <li><strong>Draw or Write Notes:</strong> Click <strong>NOTES</strong> (<code>N</code>) to draw with Pen/Highlighter/Eraser or open a typed note box. Notes stay saved per slide.</li>
-            <li><strong>Save as PDF:</strong> Click <strong>PDF</strong> (<code>P</code>) to export your slides, answers, and notes as a 16:9 widescreen PDF.</li>
+            <li>Click a choice or press <code>Space</code> to reveal the answer, then press <code>Space</code> again or use <code>&larr;</code> <code>&rarr;</code> to move slides.</li>
+            <li>Click <strong>NOTES</strong> (<code>N</code>) to draw with the pen, highlighter, or eraser, or open a typed note box. Notes stay saved per slide.</li>
+            <li>Click <strong>PDF</strong> (<code>P</code>) to save your slides, answers, and notes as a 16:9 widescreen PDF.</li>
           </ul>
         </div>
       </div>
     </div>
   </div>
-
   <!-- Fullscreen Image Zoom Lightbox -->
   <div id="imgLightbox" class="img-lightbox hidden" role="dialog" aria-modal="true" aria-label="Zoomed slide image">
     <button id="btnCloseLightbox" class="nb-btn nb-btn-sm img-lightbox-close" type="button">&times; CLOSE</button>
@@ -524,12 +523,12 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/state.js?v=9"></script>
-  <script defer src="js/media.js?v=9"></script>
-  <script defer src="js/anki.js?v=9"></script>
-  <script defer src="js/parser.js?v=9"></script>
-  <script defer src="js/player.js?v=9"></script>
-  <script defer src="js/annotations.js?v=9"></script>
-  <script defer src="js/app.js?v=9"></script>
+  <script defer src="js/state.js?v=10"></script>
+  <script defer src="js/media.js?v=10"></script>
+  <script defer src="js/anki.js?v=10"></script>
+  <script defer src="js/parser.js?v=10"></script>
+  <script defer src="js/player.js?v=10"></script>
+  <script defer src="js/annotations.js?v=10"></script>
+  <script defer src="js/app.js?v=10"></script>
 </body>
 </html>

@@ -424,7 +424,7 @@ function resetTimerForCurrentSlide() {
       stopTimer();
       if (state.settings.autoRevealOnTimer && !state.isRevealed) {
         revealAnswer(true);
-        showToast('Time is up — Answer revealed!');
+        showToast('Time is up. Answer revealed.');
       }
     }
   }, 1000);

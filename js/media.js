@@ -305,7 +305,7 @@ function createMissingImgBadge(name) {
   const span = document.createElement('span');
   span.className = 'slide-img-missing';
   const shortName = String(name || 'image').slice(0, 40);
-  span.textContent = `[Image missing: ${shortName} — re-upload file]`;
+  span.textContent = `[Missing image (${shortName}), re-upload file]`;
   return span;
 }
 
