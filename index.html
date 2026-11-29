@@ -1671,7 +1671,7 @@
         <div class="stats-strip">
           <div class="stat-box">
             <div class="stat-label">Banner Title</div>
-            <div id="detectedTitleDisplay" class="stat-value">REFRESHER PROBLEM</div>
+            <div id="detectedTitleDisplay" class="stat-value">&mdash;</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">Parsed Questions</div>
@@ -2223,13 +2223,9 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
             if (parsedNotes && typeof parsedNotes === 'object') state.notes = parsedNotes;
           }
           const savedText = localStorage.getItem(STORAGE_KEYS.TEXT);
-          if (savedText !== null && savedText.trim().length > 0) {
-            el.rawInput.value = savedText;
-          } else {
-            el.rawInput.value = SAMPLE_TEXT;
-          }
+          el.rawInput.value = (savedText !== null && savedText.trim().length > 0) ? savedText : '';
         } catch (e) {
-          el.rawInput.value = SAMPLE_TEXT;
+          el.rawInput.value = '';
         }
       }
 
@@ -2421,14 +2417,24 @@ In internal pipe flow, flow is generally laminar for Re < 2,300, transitional be
         const count = state.questions.length;
         el.parseStatusBadge.textContent = `${count} QUESTION${count === 1 ? '' : 'S'}`;
         el.detectedCountDisplay.textContent = String(count);
-        const uniqueTitles = new Set(state.questions.map((q) => q.sectionTitle).filter(Boolean));
-        el.detectedTitleDisplay.textContent = (!state.settings.titleOverride.trim() && uniqueTitles.size > 1)
-          ? `${getEffectiveBannerTitle()} (+${uniqueTitles.size - 1})`
-          : getEffectiveBannerTitle();
+        if (count === 0) {
+          el.detectedTitleDisplay.textContent = state.settings.titleOverride.trim() || '\u2014';
+        } else {
+          const uniqueTitles = new Set(state.questions.map((q) => q.sectionTitle).filter(Boolean));
+          el.detectedTitleDisplay.textContent = (!state.settings.titleOverride.trim() && uniqueTitles.size > 1)
+            ? `${getEffectiveBannerTitle()} (+${uniqueTitles.size - 1})`
+            : getEffectiveBannerTitle();
+        }
         el.btnStartFlash.disabled = count === 0;
 
         if (count === 0) {
-          el.previewList.innerHTML = `
+          const isBlank = el.rawInput.value.trim().length === 0;
+          el.previewList.innerHTML = isBlank
+            ? `
+            <div style="padding:1.25rem; text-align:center; font-family:var(--font-mono); font-size:0.82rem; color:#666;">
+              Paste questions, upload <strong>.txt</strong> file(s), or click <strong>Load Sample</strong> to try it out.
+            </div>`
+            : `
             <div style="padding:1.25rem; text-align:center; font-family:var(--font-mono); font-size:0.82rem; color:#666;">
               No valid questions detected yet. Check format or click <strong>Load Sample</strong>.
             </div>`;
