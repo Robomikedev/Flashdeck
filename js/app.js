@@ -423,3 +423,99 @@ if (el.btnCloseLightbox) {
 if (el.imgLightbox) {
   el.imgLightbox.addEventListener('click', () => closeImageLightbox());
 }
+
+/* --- Mobile Screen Tap Zones (Left: Prev, Middle: Reveal/Next, Right: Next) --- */
+(function initMobileTapZones() {
+  if (!el.slideCanvas) return;
+
+  let touchStart = null;
+  let multiTouch = false;
+
+  const INTERACTIVE_SELECTOR = [
+    'button',
+    'a',
+    'input',
+    'textarea',
+    'select',
+    'label',
+    '.choice-row',
+    '.slide-img',
+    '.slide-img-stack',
+    '.slide-note-box',
+    '.slide-timer-pill',
+    '.control-dock-wrap',
+    '.annotate-bar',
+    '.jumper-popover'
+  ].join(', ');
+
+  function isOverlayOpen() {
+    const modals = [el.settingsModal, el.exportModal, el.guideModal, el.imgLightbox, el.jumperPopover];
+    return modals.some((m) => m && !m.classList.contains('hidden'));
+  }
+
+  function isDrawingActive() {
+    return Boolean(state.annotate && state.annotate.open && state.annotate.tool !== 'cursor');
+  }
+
+  el.slideCanvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    if (!e.isPrimary) {
+      multiTouch = true;
+      touchStart = null;
+      return;
+    }
+    multiTouch = false;
+    touchStart = {
+      x: e.clientX,
+      y: e.clientY,
+      t: Date.now(),
+      target: e.target
+    };
+  }, { passive: true });
+
+  el.slideCanvas.addEventListener('pointercancel', () => {
+    touchStart = null;
+    multiTouch = false;
+  }, { passive: true });
+
+  el.slideCanvas.addEventListener('pointerup', (e) => {
+    if (e.pointerType !== 'touch' || !touchStart || multiTouch) {
+      touchStart = null;
+      return;
+    }
+
+    const start = touchStart;
+    touchStart = null;
+
+    if (!state.isPresenting || isOverlayOpen() || isDrawingActive()) return;
+
+    // Ignore drags, vertical scrolling, or long presses
+    const dx = Math.abs(e.clientX - start.x);
+    const dy = Math.abs(e.clientY - start.y);
+    const dt = Date.now() - start.t;
+    if (dx > 12 || dy > 12 || dt > 450) return;
+
+    // Ignore taps on interactive slide elements (choices, images, notes, buttons)
+    const targetEl = start.target && start.target.nodeType === 1 ? start.target : null;
+    if (targetEl && targetEl.closest(INTERACTIVE_SELECTOR)) return;
+
+    // Ignore if user has active text selection
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (sel && sel.toString().trim().length > 0) return;
+
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1;
+    const ratio = e.clientX / vw;
+
+    if (ratio < 0.28) {
+      if (el.btnPrev && !el.btnPrev.disabled) el.btnPrev.click();
+    } else if (ratio > 0.72) {
+      if (el.btnNext && !el.btnNext.disabled) el.btnNext.click();
+    } else {
+      if (!state.isRevealed) {
+        if (el.btnReveal) el.btnReveal.click();
+      } else if (el.btnNext && !el.btnNext.disabled) {
+        el.btnNext.click();
+      }
+    }
+  }, { passive: true });
+})();
