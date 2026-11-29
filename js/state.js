@@ -6,7 +6,7 @@
 const SAMPLE_TEXT = `REFRESHER PROBLEM
 MULTIPLE CHOICE
 
-31. Which equation defines the coefficient of performance (COP) of a refrigerator?
+1. Which equation defines the coefficient of performance (COP) of a refrigerator?
 a. COP = Heat rejected / Work input
 b. COP = Refrigeration effect / Work input
 c. COP = Work input / Refrigeration effect
@@ -15,7 +15,7 @@ d. COP = Power × Time
 ANS: B
 The coefficient of performance (COP) of a refrigerator is the ratio of the desired output (refrigeration effect or heat removed from the cold space, Q_L) to the required net work input (W_net).
 
-32. In an ideal Rankine cycle, which component is responsible for increasing the pressure of the working fluid in the liquid phase?
+2. In an ideal Rankine cycle, which component is responsible for increasing the pressure of the working fluid in the liquid phase?
 a. Boiler
 b. Turbine
 c. Condenser
@@ -24,7 +24,7 @@ d. Pump
 ANS: D
 The pump compresses the saturated liquid leaving the condenser to the boiler pressure, requiring significantly less work than compressing a vapor.
 
-33. Which law of thermodynamics states that the entropy of a pure crystalline substance at absolute zero temperature is zero?
+3. Which law of thermodynamics states that the entropy of a pure crystalline substance at absolute zero temperature is zero?
 a. Zeroth Law of Thermodynamics
 b. First Law of Thermodynamics
 c. Second Law of Thermodynamics
@@ -33,7 +33,7 @@ d. Third Law of Thermodynamics
 ANS: D
 The Third Law of Thermodynamics establishes an absolute reference point for entropy: a perfect crystal at 0 K has zero entropy.
 
-34. For an ideal gas undergoing an isothermal process, which of the following quantities remains constant?
+4. For an ideal gas undergoing an isothermal process, which of the following quantities remains constant?
 a. Pressure
 b. Volume
 c. Internal energy
@@ -42,7 +42,7 @@ d. Entropy
 ANS: C
 For an ideal gas, internal energy is a function of temperature alone (u = u(T)). Therefore, during a constant-temperature (isothermal) process, ΔU = 0.
 
-35. What is the Reynolds number threshold typically used to indicate the onset of turbulent flow in a smooth circular pipe?
+5. What is the Reynolds number threshold typically used to indicate the onset of turbulent flow in a smooth circular pipe?
 a. Re < 500
 b. Re ≈ 1,200
 c. Re > 4,000
