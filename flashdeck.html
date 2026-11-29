@@ -442,11 +442,15 @@
     #flashView {
       position: fixed;
       inset: 0;
+      height: 100vh;
+      height: 100dvh;
       background-color: var(--bg-slide);
       display: flex;
       flex-direction: column;
       z-index: 50;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
 
     /* Brutalist Card Mode Wrapper */
@@ -683,17 +687,17 @@
        ========================================================================== */
     .control-dock-wrap {
       position: fixed;
-      bottom: 0.65rem;
+      bottom: 0.7rem;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 60;
+      z-index: 80;
       width: calc(100% - 2rem);
       max-width: 1120px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.3rem;
       pointer-events: none;
+      will-change: transform;
     }
 
     .control-dock {
@@ -702,12 +706,12 @@
       border: 3px solid #000000;
       box-shadow: 6px 6px 0 #000000;
       border-radius: 8px;
-      padding: 0.42rem 0.65rem;
+      padding: 0.72rem 0.65rem 0.45rem 0.65rem;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 0.4rem;
+      gap: 0.55rem 0.45rem;
     }
 
     .dock-divider {
@@ -721,29 +725,38 @@
       .dock-divider { display: none; }
     }
 
-    .shortcut-hint {
-      pointer-events: auto;
-      font-family: var(--font-mono);
-      font-size: 0.66rem;
-      font-weight: 600;
-      color: #333333;
-      background: rgba(255, 255, 255, 0.92);
-      border: 2px solid #000000;
-      border-radius: 4px;
-      padding: 0.14rem 0.55rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.6rem;
+    /* Inline Top-Right Keyboard Shortcut Badges on Buttons (Desktop Only) */
+    .control-dock .nb-btn[data-kbd],
+    #showUiTrigger[data-kbd] {
+      position: relative;
     }
 
-    .kbd {
+    .control-dock .nb-btn[data-kbd]::after,
+    #showUiTrigger[data-kbd]::after {
+      content: attr(data-kbd);
+      position: absolute;
+      top: -0.58rem;
+      right: 0.25rem;
       background: #000000;
       color: #FFFFFF;
-      padding: 0.05rem 0.32rem;
+      border: 1.5px solid #000000;
       border-radius: 3px;
-      font-size: 0.65rem;
-      margin-right: 0.2rem;
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      padding: 0.14rem 0.28rem;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 1px 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .control-dock .nb-btn-black[data-kbd]::after {
+      background: var(--accent-yellow);
+      color: #000000;
+      border-color: #000000;
+      box-shadow: 1px 1px 0 #000000;
     }
     /* Subtle Show-UI Trigger when Dock is Hidden */
     #showUiTrigger {
@@ -1037,12 +1050,13 @@
     }
 
     @media (max-width: 768px) {
-      .shortcut-hint {
+      .control-dock .nb-btn[data-kbd]::after,
+      #showUiTrigger[data-kbd]::after {
         display: none;
       }
 
       #flashView.mode-brutalist {
-        padding: 0.65rem 0.65rem 6.5rem 0.65rem;
+        padding: 0.65rem 0.65rem calc(8.5rem + env(safe-area-inset-bottom)) 0.65rem;
       }
 
       #flashView.mode-brutalist .slide-canvas {
@@ -1052,7 +1066,7 @@
       }
 
       .slide-canvas {
-        padding-bottom: 8rem;
+        padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
       }
 
       .slide-banner-row {
@@ -1108,18 +1122,27 @@
       }
 
       .control-dock-wrap {
-        bottom: max(0.55rem, env(safe-area-inset-bottom));
+        position: fixed;
+        bottom: max(0.65rem, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
         width: calc(100% - 1rem);
+        z-index: 80;
       }
 
       .control-dock {
-        padding: 0.4rem 0.45rem;
+        width: 100%;
+        padding: 0.45rem 0.5rem;
         gap: 0.35rem;
-        box-shadow: 4px 4px 0 #000000;
+        background: rgba(244, 244, 238, 0.94);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22), 4px 4px 0 #000000;
+        touch-action: manipulation;
       }
 
       .control-dock .nb-btn-sm {
-        padding: 0.4rem 0.55rem;
+        padding: 0.42rem 0.58rem;
         font-size: 0.72rem;
         box-shadow: 2px 2px 0 #000000;
       }
@@ -1166,8 +1189,13 @@
     }
 
     @media (hover: none) and (pointer: coarse) {
-      .shortcut-hint {
+      .control-dock .nb-btn[data-kbd]::after,
+      #showUiTrigger[data-kbd]::after {
         display: none;
+      }
+
+      .control-dock {
+        padding: 0.45rem 0.65rem;
       }
     }
   </style>
@@ -1318,33 +1346,23 @@
     <!-- Floating Neo-Brutalist Control Dock -->
     <div id="controlDockWrap" class="control-dock-wrap">
       <div class="control-dock">
-        <button id="btnPrev" class="nb-btn nb-btn-sm" type="button">← PREV</button>
+        <button id="btnPrev" class="nb-btn nb-btn-sm" type="button" data-kbd="←">‹ PREV</button>
         <button id="btnCounter" class="nb-btn nb-btn-yellow nb-btn-sm" type="button" title="Jump to question">1 / 1</button>
-        <button id="btnReveal" class="nb-btn nb-btn-orange nb-btn-sm" type="button">REVEAL ANSWER</button>
-        <button id="btnNext" class="nb-btn nb-btn-sm" type="button">NEXT →</button>
+        <button id="btnReveal" class="nb-btn nb-btn-orange nb-btn-sm" type="button" data-kbd="R / SPC">REVEAL ANSWER</button>
+        <button id="btnNext" class="nb-btn nb-btn-sm" type="button" data-kbd="→">NEXT ›</button>
 
         <div class="dock-divider"></div>
 
-        <button id="btnToggleExp" class="nb-btn nb-btn-mint nb-btn-sm" type="button">EXPLANATION</button>
-        <button id="btnSettingsFlash" class="nb-btn nb-btn-sm" type="button">⚙ SETTINGS</button>
-        <button id="btnFullscreen" class="nb-btn nb-btn-sm" type="button">⛶ FULLSCREEN</button>
-        <button id="btnHideUi" class="nb-btn nb-btn-sm" type="button" title="Hide controls (H)">HIDE UI</button>
-        <button id="btnExitFlash" class="nb-btn nb-btn-black nb-btn-sm" type="button">EXIT</button>
-      </div>
-
-      <div class="shortcut-hint">
-        <span><span class="kbd">SPACE</span>Advance / Reveal</span>
-        <span><span class="kbd">←</span><span class="kbd">→</span>Navigate</span>
-        <span><span class="kbd">R</span>Reveal</span>
-        <span><span class="kbd">E</span>Explanation</span>
-        <span><span class="kbd">S</span>Settings</span>
-        <span><span class="kbd">H</span>Hide UI</span>
-        <span><span class="kbd">F</span>Fullscreen</span>
+        <button id="btnToggleExp" class="nb-btn nb-btn-mint nb-btn-sm" type="button" data-kbd="E">EXPLANATION</button>
+        <button id="btnSettingsFlash" class="nb-btn nb-btn-sm" type="button" data-kbd="S">⚙ SETTINGS</button>
+        <button id="btnFullscreen" class="nb-btn nb-btn-sm" type="button" data-kbd="F">⛶ FULLSCREEN</button>
+        <button id="btnHideUi" class="nb-btn nb-btn-sm" type="button" data-kbd="H" title="Hide controls">HIDE UI</button>
+        <button id="btnExitFlash" class="nb-btn nb-btn-black nb-btn-sm" type="button" data-kbd="ESC">EXIT</button>
       </div>
     </div>
 
     <!-- Subtle Trigger to Restore Dock when Hidden -->
-    <button id="showUiTrigger" class="nb-btn nb-btn-yellow nb-btn-sm hidden" type="button">SHOW UI (H)</button>
+    <button id="showUiTrigger" class="nb-btn nb-btn-yellow nb-btn-sm hidden" type="button" data-kbd="H">SHOW UI</button>
   </div>
 
   <!-- =====================================================================
