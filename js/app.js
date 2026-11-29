@@ -1,0 +1,298 @@
+'use strict';
+
+/* -------------------------------------------------------------------
+   12. EVENT LISTENERS
+   ------------------------------------------------------------------- */
+// Setup view events
+el.rawInput.addEventListener('input', handleRawInputChange);
+
+el.btnLoadSample.addEventListener('click', () => {
+  el.rawInput.value = SAMPLE_TEXT;
+  handleRawInputChange();
+  showToast('Sample refresher deck loaded!');
+});
+
+el.btnClearText.addEventListener('click', () => {
+  el.rawInput.value = '';
+  handleRawInputChange();
+  showToast('Editor cleared.');
+});
+
+el.btnPickFile.addEventListener('click', (e) => {
+  e.stopPropagation();
+  el.fileInput.click();
+});
+
+el.dropzone.addEventListener('click', () => el.fileInput.click());
+el.dropzone.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    el.fileInput.click();
+  }
+});
+
+el.fileInput.addEventListener('change', (e) => {
+  if (e.target.files && e.target.files.length > 0) {
+    readTxtFiles(e.target.files);
+    e.target.value = '';
+  }
+});
+
+['dragenter', 'dragover'].forEach((evt) => {
+  el.dropzone.addEventListener(evt, (e) => {
+    e.preventDefault();
+    el.dropzone.classList.add('drag-over');
+  });
+});
+
+['dragleave', 'drop'].forEach((evt) => {
+  el.dropzone.addEventListener(evt, (e) => {
+    e.preventDefault();
+    el.dropzone.classList.remove('drag-over');
+  });
+});
+
+el.dropzone.addEventListener('drop', (e) => {
+  const files = e.dataTransfer?.files;
+  if (files && files.length > 0) readTxtFiles(files);
+});
+
+el.btnStartFlash.addEventListener('click', () => startPresentation(0));
+el.btnOpenSettingsSetup.addEventListener('click', openSettingsModal);
+
+// Quick settings sync
+el.quickTitleOverride.addEventListener('input', (e) => {
+  state.settings.titleOverride = e.target.value;
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.quickShuffle.addEventListener('change', (e) => {
+  state.settings.shuffle = e.target.checked;
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.quickAutoExp.addEventListener('change', (e) => {
+  state.settings.autoShowExplanation = e.target.checked;
+  saveSettings();
+  applySettingsToUI();
+});
+
+// Presentation dock events
+el.btnPrev.addEventListener('click', () => goToSlide(state.currentIndex - 1));
+el.btnNext.addEventListener('click', () => goToSlide(state.currentIndex + 1));
+el.btnReveal.addEventListener('click', () => revealAnswer());
+el.btnToggleExp.addEventListener('click', toggleExplanation);
+el.btnCounter.addEventListener('click', toggleJumper);
+el.btnCloseJumper.addEventListener('click', () => el.jumperPopover.classList.add('hidden'));
+el.btnSettingsFlash.addEventListener('click', openSettingsModal);
+el.btnFullscreen.addEventListener('click', toggleFullscreen);
+el.btnHideUi.addEventListener('click', toggleUiVisibility);
+el.showUiTrigger.addEventListener('click', toggleUiVisibility);
+el.btnExitFlash.addEventListener('click', exitPresentation);
+
+el.btnTimerToggle.addEventListener('click', () => {
+  state.timer.paused = !state.timer.paused;
+  el.btnTimerToggle.textContent = state.timer.paused ? 'PLAY' : 'PAUSE';
+});
+
+el.btnTimerReset.addEventListener('click', resetTimerForCurrentSlide);
+
+// Settings modal events
+el.btnCloseSettings.addEventListener('click', closeSettingsModal);
+el.settingsModal.addEventListener('click', (e) => {
+  if (e.target === el.settingsModal) closeSettingsModal();
+});
+
+el.setTitleOverride.addEventListener('input', (e) => {
+  state.settings.titleOverride = e.target.value;
+  saveSettings();
+  applySettingsToUI();
+});
+
+document.querySelectorAll('.swatch-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.settings.bannerColor = btn.dataset.color;
+    saveSettings();
+    applySettingsToUI();
+  });
+});
+
+el.setCustomColor.addEventListener('input', (e) => {
+  state.settings.bannerColor = e.target.value;
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.btnStyleClean.addEventListener('click', () => {
+  state.settings.frameStyle = 'clean';
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.btnStyleBrutalist.addEventListener('click', () => {
+  state.settings.frameStyle = 'brutalist';
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.setFontScale.addEventListener('input', (e) => {
+  state.settings.fontScale = Number(e.target.value);
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.btnNumOriginal.addEventListener('click', () => {
+  state.settings.numberingMode = 'original';
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.btnNumSequential.addEventListener('click', () => {
+  state.settings.numberingMode = 'sequential';
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.setShuffle.addEventListener('change', (e) => {
+  state.settings.shuffle = e.target.checked;
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.setAutoExp.addEventListener('change', (e) => {
+  state.settings.autoShowExplanation = e.target.checked;
+  saveSettings();
+  applySettingsToUI();
+});
+
+el.timerPresets.querySelectorAll('.timer-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    state.settings.timerSeconds = Number(chip.dataset.sec);
+    saveSettings();
+    applySettingsToUI();
+    if (state.isPresenting) resetTimerForCurrentSlide();
+  });
+});
+
+el.setCustomTimer.addEventListener('change', (e) => {
+  const val = Math.max(0, Math.min(3600, parseInt(e.target.value, 10) || 0));
+  state.settings.timerSeconds = val;
+  saveSettings();
+  applySettingsToUI();
+  if (state.isPresenting) resetTimerForCurrentSlide();
+});
+
+el.setAutoRevealTimer.addEventListener('change', (e) => {
+  state.settings.autoRevealOnTimer = e.target.checked;
+  saveSettings();
+});
+
+// Keyboard Shortcuts (Presentation Mode)
+document.addEventListener('keydown', (e) => {
+  const settingsOpen = !el.settingsModal.classList.contains('hidden');
+  const exportOpen = !el.exportModal.classList.contains('hidden');
+  const activeEl = document.activeElement;
+  const tag = activeEl?.tagName;
+
+  if (e.key === 'Escape') {
+    if (exportOpen) {
+      closeExportModal();
+      return;
+    }
+    if (settingsOpen) {
+      closeSettingsModal();
+      return;
+    }
+    if (activeEl === el.slideNoteInput) {
+      el.slideNoteInput.blur();
+      return;
+    }
+    if (!el.jumperPopover.classList.contains('hidden')) {
+      el.jumperPopover.classList.add('hidden');
+      return;
+    }
+    if (state.annotate.open) {
+      setAnnotateOpen(false);
+      return;
+    }
+    if (state.isPresenting) {
+      exitPresentation();
+    }
+    return;
+  }
+
+  if (!state.isPresenting || settingsOpen || exportOpen) return;
+
+  // Ignore single-key shortcuts while typing inside an input/textarea
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    undoLastStroke();
+    return;
+  }
+
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  switch (e.key) {
+    case ' ':
+    case 'Enter':
+      if (tag === 'BUTTON') return;
+      e.preventDefault();
+      smartAdvance();
+      break;
+    case 'ArrowRight':
+      e.preventDefault();
+      goToSlide(state.currentIndex + 1);
+      break;
+    case 'ArrowLeft':
+      e.preventDefault();
+      goToSlide(state.currentIndex - 1);
+      break;
+    case 'r':
+    case 'R':
+      e.preventDefault();
+      revealAnswer();
+      break;
+    case 'e':
+    case 'E':
+      e.preventDefault();
+      toggleExplanation();
+      break;
+    case 'n':
+    case 'N':
+      e.preventDefault();
+      setAnnotateOpen(!state.annotate.open);
+      break;
+    case 'p':
+    case 'P':
+      e.preventDefault();
+      openExportModal();
+      break;
+    case 's':
+    case 'S':
+      e.preventDefault();
+      openSettingsModal();
+      break;
+    case 'h':
+    case 'H':
+      e.preventDefault();
+      toggleUiVisibility();
+      break;
+    case 'f':
+    case 'F':
+      e.preventDefault();
+      toggleFullscreen();
+      break;
+  }
+});
+
+/* -------------------------------------------------------------------
+   13. INITIALIZATION
+   ------------------------------------------------------------------- */
+loadSavedState();
+handleRawInputChange();
+applySettingsToUI();
+initAnnotationsAndExport();

@@ -1,0 +1,254 @@
+'use strict';
+
+/* -------------------------------------------------------------------
+   1. SAMPLE DATA
+   ------------------------------------------------------------------- */
+const SAMPLE_TEXT = `REFRESHER PROBLEM
+MULTIPLE CHOICE
+
+31. Which equation defines the coefficient of performance (COP) of a refrigerator?
+a. COP = Heat rejected / Work input
+b. COP = Refrigeration effect / Work input
+c. COP = Work input / Refrigeration effect
+d. COP = Power × Time
+
+ANS: B
+The coefficient of performance (COP) of a refrigerator is the ratio of the desired output (refrigeration effect or heat removed from the cold space, Q_L) to the required net work input (W_net).
+
+32. In an ideal Rankine cycle, which component is responsible for increasing the pressure of the working fluid in the liquid phase?
+a. Boiler
+b. Turbine
+c. Condenser
+d. Pump
+
+ANS: D
+The pump compresses the saturated liquid leaving the condenser to the boiler pressure, requiring significantly less work than compressing a vapor.
+
+33. Which law of thermodynamics states that the entropy of a pure crystalline substance at absolute zero temperature is zero?
+a. Zeroth Law of Thermodynamics
+b. First Law of Thermodynamics
+c. Second Law of Thermodynamics
+d. Third Law of Thermodynamics
+
+ANS: D
+The Third Law of Thermodynamics establishes an absolute reference point for entropy: a perfect crystal at 0 K has zero entropy.
+
+34. For an ideal gas undergoing an isothermal process, which of the following quantities remains constant?
+a. Pressure
+b. Volume
+c. Internal energy
+d. Entropy
+
+ANS: C
+For an ideal gas, internal energy is a function of temperature alone (u = u(T)). Therefore, during a constant-temperature (isothermal) process, ΔU = 0.
+
+35. What is the Reynolds number threshold typically used to indicate the onset of turbulent flow in a smooth circular pipe?
+a. Re < 500
+b. Re ≈ 1,200
+c. Re > 4,000
+d. Re > 100,000
+
+ANS: C
+In internal pipe flow, flow is generally laminar for Re < 2,300, transitional between 2,300 and 4,000, and fully turbulent for Re > 4,000.`;
+
+/* -------------------------------------------------------------------
+   2. STATE & PERSISTENCE
+   ------------------------------------------------------------------- */
+const STORAGE_KEYS = {
+  TEXT: 'flashdeck_raw_text_v1',
+  SETTINGS: 'flashdeck_settings_v1',
+  NOTES: 'flashdeck_notes_v1'
+};
+
+const DEFAULT_SETTINGS = {
+  titleOverride: '',
+  bannerColor: '#FF5200',
+  frameStyle: 'clean',      // 'clean' | 'brutalist'
+  fontScale: 100,           // 80 - 150
+  numberingMode: 'original',// 'original' | 'sequential'
+  shuffle: false,
+  autoShowExplanation: true,
+  timerSeconds: 0,
+  autoRevealOnTimer: true
+};
+
+const state = {
+  parsedTitle: 'REFRESHER PROBLEM',
+  questions: [],        // Original parsed array
+  deck: [],             // Active deck (possibly shuffled)
+  currentIndex: 0,
+  isRevealed: false,
+  showExplanation: false,
+  pickedChoice: null,   // Letter clicked by user
+  isPresenting: false,
+  uiHidden: false,
+  settings: { ...DEFAULT_SETTINGS },
+  timer: {
+    remaining: 0,
+    intervalId: null,
+    paused: false
+  },
+  notes: {},
+  annotate: {
+    open: false,
+    tool: 'pen',
+    color: '#D90429',
+    size: 4,
+    drawing: false,
+    activeStroke: null,
+    pointerId: null
+  }
+};
+
+/* -------------------------------------------------------------------
+   3. DOM REFERENCES
+   ------------------------------------------------------------------- */
+const el = {
+  toast: document.getElementById('toast'),
+  setupView: document.getElementById('setupView'),
+  flashView: document.getElementById('flashView'),
+  dropzone: document.getElementById('dropzone'),
+  fileInput: document.getElementById('fileInput'),
+  btnPickFile: document.getElementById('btnPickFile'),
+  rawInput: document.getElementById('rawInput'),
+  btnLoadSample: document.getElementById('btnLoadSample'),
+  btnClearText: document.getElementById('btnClearText'),
+  chkAppendFiles: document.getElementById('chkAppendFiles'),
+  btnOpenSettingsSetup: document.getElementById('btnOpenSettingsSetup'),
+  parseStatusBadge: document.getElementById('parseStatusBadge'),
+  detectedTitleDisplay: document.getElementById('detectedTitleDisplay'),
+  detectedCountDisplay: document.getElementById('detectedCountDisplay'),
+  quickTitleOverride: document.getElementById('quickTitleOverride'),
+  quickShuffle: document.getElementById('quickShuffle'),
+  quickAutoExp: document.getElementById('quickAutoExp'),
+  previewList: document.getElementById('previewList'),
+  btnStartFlash: document.getElementById('btnStartFlash'),
+
+  // Presentation view
+  slideCanvas: document.getElementById('slideCanvas'),
+  slideBanner: document.getElementById('slideBanner'),
+  slideTimerPill: document.getElementById('slideTimerPill'),
+  timerText: document.getElementById('timerText'),
+  btnTimerToggle: document.getElementById('btnTimerToggle'),
+  btnTimerReset: document.getElementById('btnTimerReset'),
+  slideQuestion: document.getElementById('slideQuestion'),
+  slideChoices: document.getElementById('slideChoices'),
+  slideExplanationBox: document.getElementById('slideExplanationBox'),
+  slideExplanationText: document.getElementById('slideExplanationText'),
+
+  // Dock & Jumper
+  controlDockWrap: document.getElementById('controlDockWrap'),
+  showUiTrigger: document.getElementById('showUiTrigger'),
+  btnPrev: document.getElementById('btnPrev'),
+  btnCounter: document.getElementById('btnCounter'),
+  btnReveal: document.getElementById('btnReveal'),
+  btnNext: document.getElementById('btnNext'),
+  btnToggleExp: document.getElementById('btnToggleExp'),
+  btnSettingsFlash: document.getElementById('btnSettingsFlash'),
+  btnFullscreen: document.getElementById('btnFullscreen'),
+  btnHideUi: document.getElementById('btnHideUi'),
+  btnExitFlash: document.getElementById('btnExitFlash'),
+  jumperPopover: document.getElementById('jumperPopover'),
+  jumperGrid: document.getElementById('jumperGrid'),
+  btnCloseJumper: document.getElementById('btnCloseJumper'),
+
+  // Settings Modal
+  settingsModal: document.getElementById('settingsModal'),
+  btnCloseSettings: document.getElementById('btnCloseSettings'),
+  setTitleOverride: document.getElementById('setTitleOverride'),
+  setCustomColor: document.getElementById('setCustomColor'),
+  btnStyleClean: document.getElementById('btnStyleClean'),
+  btnStyleBrutalist: document.getElementById('btnStyleBrutalist'),
+  setFontScale: document.getElementById('setFontScale'),
+  fontScaleLabel: document.getElementById('fontScaleLabel'),
+  btnNumOriginal: document.getElementById('btnNumOriginal'),
+  btnNumSequential: document.getElementById('btnNumSequential'),
+  setShuffle: document.getElementById('setShuffle'),
+  setAutoExp: document.getElementById('setAutoExp'),
+  timerPresets: document.getElementById('timerPresets'),
+  setCustomTimer: document.getElementById('setCustomTimer'),
+  setAutoRevealTimer: document.getElementById('setAutoRevealTimer'),
+  btnExportPdfSetup: document.getElementById('btnExportPdfSetup'),
+  btnToggleAnnotate: document.getElementById('btnToggleAnnotate'),
+  btnExportPdf: document.getElementById('btnExportPdf'),
+  inkCanvas: document.getElementById('inkCanvas'),
+  pdfGuideBox: document.getElementById('pdfGuideBox'),
+  eraserCursor: document.getElementById('eraserCursor'),
+  annotateBar: document.getElementById('annotateBar'),
+  btnToggleTextNote: document.getElementById('btnToggleTextNote'),
+  btnUndoInk: document.getElementById('btnUndoInk'),
+  btnClearInk: document.getElementById('btnClearInk'),
+  btnCloseAnnotate: document.getElementById('btnCloseAnnotate'),
+  slideNoteBox: document.getElementById('slideNoteBox'),
+  slideNoteInput: document.getElementById('slideNoteInput'),
+  btnClearSlideNoteText: document.getElementById('btnClearSlideNoteText'),
+  exportModal: document.getElementById('exportModal'),
+  btnCloseExport: document.getElementById('btnCloseExport'),
+  lblExportAll: document.getElementById('lblExportAll'),
+  lblExportAnnotated: document.getElementById('lblExportAnnotated'),
+  rowExportCurrent: document.getElementById('rowExportCurrent'),
+  chkExportAnswers: document.getElementById('chkExportAnswers'),
+  chkExportExplanations: document.getElementById('chkExportExplanations'),
+  chkExportNotes: document.getElementById('chkExportNotes'),
+  chkExportPageNumbers: document.getElementById('chkExportPageNumbers'),
+  btnClearAllNotes: document.getElementById('btnClearAllNotes'),
+  btnConfirmExportPdf: document.getElementById('btnConfirmExportPdf'),
+  printExportRoot: document.getElementById('printExportRoot')
+};
+
+/* -------------------------------------------------------------------
+   4. UTILITIES
+   ------------------------------------------------------------------- */
+let toastTimeout = null;
+function showToast(msg) {
+  el.toast.textContent = msg;
+  el.toast.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    el.toast.classList.remove('show');
+  }, 2200);
+}
+
+// Compute high-contrast text color (black or white) for any hex banner color
+function getContrastTextColor(hex) {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return '#FFFFFF';
+  const r = parseInt(clean.substring(0, 2), 16);
+  const g = parseInt(clean.substring(2, 4), 16);
+  const b = parseInt(clean.substring(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62 ? '#000000' : '#FFFFFF';
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+  } catch (e) { /* ignore storage quota errors */ }
+}
+
+function loadSavedState() {
+  try {
+    const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    if (savedSettings) {
+      state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) };
+    }
+    const savedNotes = localStorage.getItem(STORAGE_KEYS.NOTES);
+    if (savedNotes) {
+      const parsedNotes = JSON.parse(savedNotes);
+      if (parsedNotes && typeof parsedNotes === 'object') state.notes = parsedNotes;
+    }
+    const savedText = localStorage.getItem(STORAGE_KEYS.TEXT);
+    el.rawInput.value = (savedText !== null && savedText.trim().length > 0) ? savedText : '';
+  } catch (e) {
+    el.rawInput.value = '';
+  }
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}

@@ -1,0 +1,477 @@
+'use strict';
+
+/* -------------------------------------------------------------------
+   6. SETUP VIEW RENDERING
+   ------------------------------------------------------------------- */
+function getEffectiveBannerTitle(q = null) {
+  const override = state.settings.titleOverride.trim();
+  if (override) return override;
+  if (q && q.sectionTitle) return q.sectionTitle;
+  return state.parsedTitle || 'REFRESHER PROBLEM';
+}
+
+function handleRawInputChange() {
+  const text = el.rawInput.value;
+  try {
+    localStorage.setItem(STORAGE_KEYS.TEXT, text);
+  } catch (e) { /* ignore */ }
+
+  const parsed = parseQuestionsText(text);
+  state.parsedTitle = parsed.title;
+  state.questions = parsed.questions;
+
+  renderSetupPreview();
+}
+
+function renderSetupPreview() {
+  const count = state.questions.length;
+  el.parseStatusBadge.textContent = `${count} QUESTION${count === 1 ? '' : 'S'}`;
+  el.detectedCountDisplay.textContent = String(count);
+  if (count === 0) {
+    el.detectedTitleDisplay.textContent = state.settings.titleOverride.trim() || '\u2014';
+  } else {
+    const uniqueTitles = new Set(state.questions.map((q) => q.sectionTitle).filter(Boolean));
+    el.detectedTitleDisplay.textContent = (!state.settings.titleOverride.trim() && uniqueTitles.size > 1)
+      ? `${getEffectiveBannerTitle()} (+${uniqueTitles.size - 1})`
+      : getEffectiveBannerTitle();
+  }
+  el.btnStartFlash.disabled = count === 0;
+
+  if (count === 0) {
+    const isBlank = el.rawInput.value.trim().length === 0;
+    el.previewList.innerHTML = isBlank
+      ? `
+      <div style="padding:1.25rem; text-align:center; font-family:var(--font-mono); font-size:0.82rem; color:#666;">
+        Paste questions, upload <strong>.txt</strong> file(s), or click <strong>Load Sample</strong> to try it out.
+      </div>`
+      : `
+      <div style="padding:1.25rem; text-align:center; font-family:var(--font-mono); font-size:0.82rem; color:#666;">
+        No valid questions detected yet. Check format or click <strong>Load Sample</strong>.
+      </div>`;
+    return;
+  }
+
+  el.previewList.innerHTML = '';
+  state.questions.forEach((q, idx) => {
+    const item = document.createElement('div');
+    item.className = 'preview-item';
+    item.title = 'Click to start flashing from this question';
+
+    const qText = document.createElement('div');
+    qText.className = 'preview-q-text';
+    const numLabel = state.settings.numberingMode === 'sequential' ? idx + 1 : q.originalNumber;
+    qText.textContent = `${numLabel}. ${q.question}`;
+
+    const ansTag = document.createElement('span');
+    ansTag.className = 'preview-ans-tag';
+    ansTag.textContent = q.answer ? `ANS: ${q.answer}` : 'NO ANS';
+
+    item.appendChild(qText);
+    item.appendChild(ansTag);
+
+    item.addEventListener('click', () => {
+      startPresentation(idx);
+    });
+
+    el.previewList.appendChild(item);
+  });
+}
+
+/* -------------------------------------------------------------------
+   7. SETTINGS SYNC & APPLICATION
+   ------------------------------------------------------------------- */
+function applySettingsToUI() {
+  const s = state.settings;
+
+  // CSS variables
+  document.documentElement.style.setProperty('--banner-bg', s.bannerColor);
+  document.documentElement.style.setProperty('--banner-text', getContrastTextColor(s.bannerColor));
+  document.documentElement.style.setProperty('--slide-scale', String(s.fontScale / 100));
+
+  // Sync inputs
+  el.quickTitleOverride.value = s.titleOverride;
+  el.setTitleOverride.value = s.titleOverride;
+  el.setCustomColor.value = s.bannerColor;
+  el.setFontScale.value = String(s.fontScale);
+  el.fontScaleLabel.textContent = `${s.fontScale}%`;
+  el.quickShuffle.checked = s.shuffle;
+  el.setShuffle.checked = s.shuffle;
+  el.quickAutoExp.checked = s.autoShowExplanation;
+  el.setAutoExp.checked = s.autoShowExplanation;
+  el.setAutoRevealTimer.checked = s.autoRevealOnTimer;
+  el.setCustomTimer.value = s.timerSeconds > 0 ? String(s.timerSeconds) : '';
+
+  // Swatches active state
+  document.querySelectorAll('.swatch-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.color.toLowerCase() === s.bannerColor.toLowerCase());
+  });
+
+  // Frame style
+  el.btnStyleClean.classList.toggle('active', s.frameStyle === 'clean');
+  el.btnStyleBrutalist.classList.toggle('active', s.frameStyle === 'brutalist');
+  el.flashView.classList.toggle('mode-brutalist', s.frameStyle === 'brutalist');
+
+  // Numbering mode
+  el.btnNumOriginal.classList.toggle('active', s.numberingMode === 'original');
+  el.btnNumSequential.classList.toggle('active', s.numberingMode === 'sequential');
+
+  // Timer preset chips
+  el.timerPresets.querySelectorAll('.timer-chip').forEach((chip) => {
+    chip.classList.toggle('active', Number(chip.dataset.sec) === s.timerSeconds);
+  });
+
+  // Update live banner & setup display
+  const effectiveTitle = getEffectiveBannerTitle();
+  el.detectedTitleDisplay.textContent = effectiveTitle;
+  el.slideBanner.textContent = effectiveTitle;
+
+  if (state.isPresenting) {
+    renderCurrentSlide();
+  } else {
+    renderSetupPreview();
+  }
+}
+
+/* -------------------------------------------------------------------
+   8. PRESENTATION / FLASH ENGINE
+   ------------------------------------------------------------------- */
+function startPresentation(startAtIndex = 0) {
+  if (state.questions.length === 0) {
+    showToast('Add at least one question first!');
+    return;
+  }
+
+  state.deck = state.settings.shuffle
+    ? shuffleArray(state.questions)
+    : [...state.questions];
+
+  state.currentIndex = Math.max(0, Math.min(startAtIndex, state.deck.length - 1));
+  state.isRevealed = false;
+  state.showExplanation = false;
+  state.pickedChoice = null;
+  state.isPresenting = true;
+  state.uiHidden = false;
+
+  el.setupView.classList.add('hidden');
+  el.flashView.classList.remove('hidden');
+  el.controlDockWrap.classList.remove('hidden');
+  el.showUiTrigger.classList.add('hidden');
+  el.jumperPopover.classList.add('hidden');
+
+  applySettingsToUI();
+  renderCurrentSlide();
+  resetTimerForCurrentSlide();
+}
+
+function exitPresentation() {
+  stopTimer();
+  setAnnotateOpen(false);
+  state.isPresenting = false;
+  el.flashView.classList.add('hidden');
+  el.setupView.classList.remove('hidden');
+  el.jumperPopover.classList.add('hidden');
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+function renderCurrentSlide() {
+  const q = state.deck[state.currentIndex];
+  if (!q) return;
+
+  // Banner
+  el.slideBanner.textContent = getEffectiveBannerTitle(q);
+
+  // Question text with numbering mode
+  const displayNum = state.settings.numberingMode === 'sequential'
+    ? state.currentIndex + 1
+    : q.originalNumber;
+  el.slideQuestion.textContent = `${displayNum}. ${q.question}`;
+
+  // Choices
+  el.slideChoices.innerHTML = '';
+  q.choices.forEach((choice) => {
+    const row = document.createElement('div');
+    row.className = 'choice-row';
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
+
+    const isCorrect = state.isRevealed && q.answer && choice.letter === q.answer;
+    const isWrongPicked = state.isRevealed && state.pickedChoice === choice.letter && choice.letter !== q.answer;
+
+    if (isCorrect) row.classList.add('is-correct');
+    if (isWrongPicked) row.classList.add('is-wrong-picked');
+
+    const letterSpan = document.createElement('span');
+    letterSpan.className = 'choice-letter';
+    letterSpan.textContent = `${choice.letter}.`;
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'choice-text';
+    textSpan.textContent = choice.text;
+
+    row.appendChild(letterSpan);
+    row.appendChild(textSpan);
+
+    row.addEventListener('click', () => {
+      if (!state.isRevealed) {
+        state.pickedChoice = choice.letter;
+        revealAnswer(true);
+      }
+    });
+
+    el.slideChoices.appendChild(row);
+  });
+
+  // Explanation
+  const hasExp = Boolean(q.explanation && q.explanation.trim().length > 0);
+  const showingExp = state.isRevealed && state.showExplanation && hasExp;
+  if (showingExp) {
+    el.slideExplanationText.textContent = q.explanation;
+    el.slideExplanationBox.classList.remove('hidden');
+    ensureExplanationVisible();
+  } else {
+    el.slideExplanationBox.classList.add('hidden');
+  }
+
+  // Dock Buttons State
+  el.btnPrev.disabled = state.currentIndex === 0;
+  el.btnNext.disabled = state.currentIndex === state.deck.length - 1;
+  el.btnCounter.textContent = `${state.currentIndex + 1} / ${state.deck.length}`;
+  el.btnReveal.textContent = state.isRevealed ? 'HIDE ANSWER' : 'REVEAL ANSWER';
+  el.btnReveal.className = state.isRevealed
+    ? 'nb-btn nb-btn-yellow nb-btn-sm'
+    : 'nb-btn nb-btn-orange nb-btn-sm';
+
+  el.btnToggleExp.disabled = !hasExp;
+  el.btnToggleExp.textContent = (state.showExplanation && state.isRevealed) ? 'HIDE EXPLANATION' : 'EXPLANATION';
+  syncSlideNoteUI();
+  requestAnimationFrame(() => resizeAndRedrawInk());
+}
+
+function revealAnswer(forceState = null) {
+  const nextVal = forceState !== null ? forceState : !state.isRevealed;
+  state.isRevealed = nextVal;
+
+  if (state.isRevealed) {
+    stopTimer();
+    if (state.settings.autoShowExplanation) {
+      state.showExplanation = true;
+    }
+  } else {
+    state.pickedChoice = null;
+    state.showExplanation = false;
+  }
+  renderCurrentSlide();
+}
+
+function toggleExplanation() {
+  const q = state.deck[state.currentIndex];
+  if (!q || !q.explanation) return;
+  if (!state.isRevealed) {
+    state.isRevealed = true;
+    state.showExplanation = true;
+    stopTimer();
+  } else {
+    state.showExplanation = !state.showExplanation;
+  }
+  renderCurrentSlide();
+}
+
+function ensureExplanationVisible() {
+  requestAnimationFrame(() => {
+    if (!state.isPresenting || el.slideExplanationBox.classList.contains('hidden')) return;
+    const dockVisible = !el.controlDockWrap.classList.contains('hidden');
+    const safeBottom = dockVisible
+      ? el.controlDockWrap.getBoundingClientRect().top - 12
+      : window.innerHeight - 16;
+    const boxRect = el.slideExplanationBox.getBoundingClientRect();
+    if (boxRect.bottom > safeBottom) {
+      el.flashView.scrollBy({ top: boxRect.bottom - safeBottom, behavior: 'smooth' });
+    }
+  });
+}
+
+function goToSlide(index) {
+  if (index < 0 || index >= state.deck.length) return;
+  state.currentIndex = index;
+  state.isRevealed = false;
+  state.showExplanation = false;
+  state.pickedChoice = null;
+  el.jumperPopover.classList.add('hidden');
+  el.flashView.scrollTop = 0;
+  renderCurrentSlide();
+  resetTimerForCurrentSlide();
+}
+
+function smartAdvance() {
+  if (!state.isRevealed) {
+    revealAnswer(true);
+  } else if (state.currentIndex < state.deck.length - 1) {
+    goToSlide(state.currentIndex + 1);
+  } else {
+    showToast('End of deck reached!');
+  }
+}
+
+/* -------------------------------------------------------------------
+   9. FLASH TIMER
+   ------------------------------------------------------------------- */
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function stopTimer() {
+  if (state.timer.intervalId) {
+    clearInterval(state.timer.intervalId);
+    state.timer.intervalId = null;
+  }
+}
+
+function resetTimerForCurrentSlide() {
+  stopTimer();
+  const total = Number(state.settings.timerSeconds) || 0;
+  if (total <= 0) {
+    el.slideTimerPill.classList.add('hidden');
+    return;
+  }
+
+  state.timer.remaining = total;
+  state.timer.paused = false;
+  el.slideTimerPill.classList.remove('hidden', 'urgent');
+  el.btnTimerToggle.textContent = 'PAUSE';
+  el.timerText.textContent = formatTime(state.timer.remaining);
+
+  state.timer.intervalId = setInterval(() => {
+    if (state.timer.paused || !state.isPresenting) return;
+    state.timer.remaining = Math.max(0, state.timer.remaining - 1);
+    el.timerText.textContent = formatTime(state.timer.remaining);
+
+    if (state.timer.remaining <= 5 && state.timer.remaining > 0) {
+      el.slideTimerPill.classList.add('urgent');
+    }
+
+    if (state.timer.remaining === 0) {
+      stopTimer();
+      if (state.settings.autoRevealOnTimer && !state.isRevealed) {
+        revealAnswer(true);
+        showToast('Time is up — Answer revealed!');
+      }
+    }
+  }, 1000);
+}
+
+/* -------------------------------------------------------------------
+   10. JUMPER POPOVER, UI VISIBILITY & FULLSCREEN
+   ------------------------------------------------------------------- */
+function toggleJumper() {
+  const isHidden = el.jumperPopover.classList.contains('hidden');
+  if (!isHidden) {
+    el.jumperPopover.classList.add('hidden');
+    return;
+  }
+
+  el.jumperGrid.innerHTML = '';
+  state.deck.forEach((q, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'jumper-btn' + (idx === state.currentIndex ? ' active' : '') + (hasSlideNote(q) ? ' has-note' : '');
+    btn.textContent = state.settings.numberingMode === 'sequential' ? String(idx + 1) : q.originalNumber;
+    btn.addEventListener('click', () => goToSlide(idx));
+    el.jumperGrid.appendChild(btn);
+  });
+
+  el.jumperPopover.classList.remove('hidden');
+}
+
+function toggleUiVisibility() {
+  state.uiHidden = !state.uiHidden;
+  el.controlDockWrap.classList.toggle('hidden', state.uiHidden);
+  el.showUiTrigger.classList.toggle('hidden', !state.uiHidden);
+  el.jumperPopover.classList.add('hidden');
+  el.annotateBar.classList.toggle('hidden', state.uiHidden || !state.annotate.open);
+  updatePdfGuideBox();
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {
+      showToast('Fullscreen not supported in this frame.');
+    });
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+function openSettingsModal() {
+  el.settingsModal.classList.remove('hidden');
+}
+
+function closeSettingsModal() {
+  el.settingsModal.classList.add('hidden');
+}
+
+/* -------------------------------------------------------------------
+   11. FILE UPLOAD HANDLER
+   ------------------------------------------------------------------- */
+function readSingleFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve({ name: file.name, text: (e.target.result || '').trim() });
+    reader.onerror = () => reject(new Error(file.name));
+    reader.readAsText(file);
+  });
+}
+
+async function readTxtFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (files.length === 0) return;
+
+  const validFiles = files.filter((f) => f.type === 'text/plain' || /\.txt$/i.test(f.name));
+  const skippedCount = files.length - validFiles.length;
+
+  if (validFiles.length === 0) {
+    showToast('Please select valid .txt files.');
+    return;
+  }
+
+  // Preserve natural filename order (e.g. part1, part2, part10)
+  validFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+  const results = await Promise.allSettled(validFiles.map(readSingleFileAsText));
+  const loaded = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  const failedCount = results.length - loaded.length;
+
+  if (loaded.length === 0) {
+    showToast('Failed to read selected file(s).');
+    return;
+  }
+
+  const shouldAppend = Boolean(el.chkAppendFiles && el.chkAppendFiles.checked && el.rawInput.value.trim().length > 0);
+  let merged = '';
+
+  if (shouldAppend) {
+    const appendedBlocks = loaded.map((item) => `--- FILE: ${item.name} ---\n\n${item.text}`);
+    merged = `${el.rawInput.value.trimEnd()}\n\n${appendedBlocks.join('\n\n')}`;
+  } else if (loaded.length === 1) {
+    merged = loaded[0].text;
+  } else {
+    merged = loaded
+      .map((item, idx) => (idx === 0 ? item.text : `--- FILE: ${item.name} ---\n\n${item.text}`))
+      .join('\n\n');
+  }
+
+  el.rawInput.value = merged;
+  handleRawInputChange();
+
+  const actionVerb = shouldAppend ? 'Appended' : 'Loaded';
+  const label = loaded.length === 1 ? `"${loaded[0].name}"` : `${loaded.length} files`;
+  const notes = [];
+  if (skippedCount > 0) notes.push(`skipped ${skippedCount} non-.txt`);
+  if (failedCount > 0) notes.push(`${failedCount} failed`);
+  const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
+  showToast(`${actionVerb} ${label} - ${state.questions.length} total questions${suffix}`);
+}
