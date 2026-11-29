@@ -133,6 +133,8 @@ const el = {
   btnTimerReset: document.getElementById('btnTimerReset'),
   slideQuestion: document.getElementById('slideQuestion'),
   slideChoices: document.getElementById('slideChoices'),
+  slideDirectAnswerBox: document.getElementById('slideDirectAnswerBox'),
+  slideDirectAnswerText: document.getElementById('slideDirectAnswerText'),
   slideExplanationBox: document.getElementById('slideExplanationBox'),
   slideExplanationText: document.getElementById('slideExplanationText'),
 

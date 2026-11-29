@@ -905,3 +905,44 @@
     font-size: 0.78rem;
   }
 }
+
+/* Direct Answer Box (2-column Q&A / Flashcards World cards) */
+.direct-answer-box {
+  margin-top: clamp(0.8rem, 2vh, 1.45rem);
+  margin-left: clamp(0.4rem, 1.8vw, 1.4rem);
+  max-width: 960px;
+  background: var(--highlight-fill);
+  border: 3px solid var(--accent-red);
+  border-radius: 6px;
+  padding: 0.75rem 1.05rem;
+}
+
+.direct-answer-header {
+  display: inline-block;
+  background: var(--accent-red);
+  color: #FFFFFF;
+  border-radius: 4px;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.52rem;
+  margin-bottom: 0.45rem;
+}
+
+.direct-answer-text {
+  font-family: var(--font-slide);
+  font-size: calc(clamp(1.05rem, min(1.85vw, 2.75vh), 1.58rem) * var(--slide-scale));
+  font-weight: 500;
+  line-height: 1.38;
+  color: #000000;
+  white-space: pre-wrap;
+}
+
+@media screen and (max-width: 768px) {
+  .direct-answer-box {
+    margin-left: 0;
+    padding: 0.7rem 0.9rem;
+  }
+}

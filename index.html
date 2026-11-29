@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=3" />
-  <link rel="stylesheet" href="css/presentation.css?v=3" />
-  <link rel="stylesheet" href="css/annotations.css?v=3" />
+  <link rel="stylesheet" href="css/base.css?v=5" />
+  <link rel="stylesheet" href="css/presentation.css?v=5" />
+  <link rel="stylesheet" href="css/annotations.css?v=5" />
 </head>
 <body>
 
@@ -54,13 +54,13 @@
         </div>
 
         <!-- Drag & Drop Upload Box -->
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload one or more .txt files">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload .txt or .csv files">
           <div class="dropzone-copy">
-            <div class="dropzone-text">Upload <strong>.txt</strong> question file(s)</div>
-            <div class="dropzone-sub">Drag &amp; drop here, or click to select one or more files</div>
+            <div class="dropzone-text">Upload <strong>.txt</strong> or <strong>.csv</strong> file(s)</div>
+            <div class="dropzone-sub">Drag &amp; drop Flashdeck .txt or Flashcards World .csv files</div>
           </div>
-          <button id="btnPickFile" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Choose .TXT</button>
-          <input id="fileInput" type="file" accept=".txt,text/plain" multiple class="hidden" />
+          <button id="btnPickFile" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Choose File(s)</button>
+          <input id="fileInput" type="file" accept=".txt,.csv,text/plain,text/csv,application/vnd.ms-excel" multiple class="hidden" />
         </div>
 
         <!-- Append toggle (shown only when editor already has content) -->
@@ -99,7 +99,7 @@
             <ol class="onboarding-steps">
               <li>
                 <span class="mini-step">1</span>
-                <div><strong>Upload or paste</strong> &mdash; Drop any <code>.txt</code> quiz file or paste questions directly.</div>
+                <div><strong>Upload or paste</strong> &mdash; Drop <code>.txt</code> files, <strong>Flashcards World</strong> <code>.csv</code> exports, or paste text directly.</div>
               </li>
               <li>
                 <span class="mini-step">2</span>
@@ -211,6 +211,12 @@ Tokyo has been Japan's capital since 1868.</pre>
       <div class="slide-content">
         <div id="slideQuestion" class="slide-question"></div>
         <div id="slideChoices" class="slide-choices"></div>
+
+        <!-- Direct Answer Callout (for Q&A / 2-column Flashcards World cards) -->
+        <div id="slideDirectAnswerBox" class="direct-answer-box hidden">
+          <div class="direct-answer-header">ANSWER</div>
+          <div id="slideDirectAnswerText" class="direct-answer-text"></div>
+        </div>
         <div id="slideHintBar" class="slide-hint-bar">Click any choice or press Space to reveal the answer</div>
 
         <!-- Explanation Callout -->
@@ -474,7 +480,7 @@ Tokyo has been Japan's capital since 1868.</pre>
 
       <div class="modal-body">
         <div class="setting-group">
-          <span class="field-label">1. Text Format (.txt or Copy-Paste)</span>
+          <span class="field-label">1. Text Format (.txt, Flashcards World .csv, or Paste)</span>
           <p class="guide-desc">Put your deck title on the first line, then number each question (<code>1.</code>) with lettered choices (<code>a.</code>, <code>b.</code>, <code>c.</code>, <code>d.</code> &mdash; up to 6 choices) and an <code>ANS:</code> line. Anything after <code>ANS:</code> becomes the explanation.</p>
           <pre id="guideSampleCode" class="guide-code">THERMODYNAMICS QUIZ
 
@@ -486,6 +492,7 @@ d. Pump
 
 ANS: D
 The pump compresses saturated liquid to boiler pressure.</pre>
+          <p class="guide-desc"><strong>Flashcards World (.csv):</strong> Upload any exported <code>.csv</code> directly &mdash; both 2-column (<code>Front, Back</code>) and multiple-choice (<code>Front, Correct, Option 2, ...</code>) sets convert automatically.</p>
           <div class="guide-btn-row">
             <button id="btnCopyTemplate" class="nb-btn nb-btn-sm" type="button">Copy Format</button>
             <button id="btnUseTemplate" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Insert Blank Template</button>
@@ -507,10 +514,10 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/state.js?v=3"></script>
-  <script defer src="js/parser.js?v=3"></script>
-  <script defer src="js/player.js?v=3"></script>
-  <script defer src="js/annotations.js?v=3"></script>
-  <script defer src="js/app.js?v=3"></script>
+  <script defer src="js/state.js?v=5"></script>
+  <script defer src="js/parser.js?v=5"></script>
+  <script defer src="js/player.js?v=5"></script>
+  <script defer src="js/annotations.js?v=5"></script>
+  <script defer src="js/app.js?v=5"></script>
 </body>
 </html>

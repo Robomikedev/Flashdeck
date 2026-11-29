@@ -1,8 +1,223 @@
 'use strict';
 
 /* -------------------------------------------------------------------
-   5. RESILIENT QUESTION FORMAT PARSER
+   5. FLASHCARDS WORLD CSV CONVERTER & QUESTION FORMAT PARSER
    ------------------------------------------------------------------- */
+function detectCsvDelimiter(raw) {
+  const sample = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter((l) => l.trim().length > 0).slice(0, 6);
+  const counts = { ',': 0, ';': 0, '\t': 0 };
+
+  for (let s = 0; s < sample.length; s++) {
+    const line = sample[s];
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (!inQuotes && (ch === ',' || ch === ';' || ch === '\t')) {
+        counts[ch]++;
+      }
+    }
+  }
+
+  if (counts['\t'] > counts[','] && counts['\t'] >= counts[';']) return '\t';
+  if (counts[';'] > counts[','] && counts[';'] > counts['\t']) return ';';
+  return ',';
+}
+
+function parseCsvRows(raw) {
+  const cleaned = String(raw || '').replace(/^\uFEFF/, '');
+  if (!cleaned.trim()) return [];
+
+  const delimiter = detectCsvDelimiter(cleaned);
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (cleaned[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"' && field.length === 0) {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(field.trim());
+      field = '';
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && cleaned[i + 1] === '\n') i++;
+      row.push(field.trim());
+      if (row.some((cell) => cell.length > 0)) {
+        rows.push(row);
+      }
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+
+  if (field.length > 0 || row.length > 0) {
+    row.push(field.trim());
+    if (row.some((cell) => cell.length > 0)) {
+      rows.push(row);
+    }
+  }
+
+  return rows;
+}
+
+function isCsvHeaderRow(cells) {
+  if (!cells || cells.length < 2) return false;
+  const c0 = cells[0].toLowerCase().trim();
+  const c1 = cells[1].toLowerCase().trim();
+  const frontHeaders = new Set(['front', 'term', 'question', 'prompt', 'word', 'card front', 'q', 'front text']);
+  const backHeaders = new Set(['back', 'definition', 'answer', 'correct', 'correct answer', 'meaning', 'translation', 'card back', 'a', 'back text', 'option 1', 'option a', 'choice a']);
+  return frontHeaders.has(c0) && backHeaders.has(c1);
+}
+
+function formatCsvTitleFromFilename(fileName) {
+  const base = String(fileName || '').replace(/\.csv$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return base || 'FLASHCARDS WORLD DECK';
+}
+
+function cleanCsvCell(val) {
+  return String(val || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim();
+}
+
+function convertCsvToFlashdeckText(raw, fileName) {
+  const rows = parseCsvRows(raw);
+  if (rows.length === 0) return '';
+
+  const title = formatCsvTitleFromFilename(fileName);
+  let startIdx = 0;
+  let headerCells = null;
+
+  if (isCsvHeaderRow(rows[0])) {
+    headerCells = rows[0].map((c) => cleanCsvCell(c).toLowerCase());
+    startIdx = 1;
+  }
+
+  let frontColIdx = 0;
+  let backColIdx = 1;
+  let expColIdx = -1;
+  const optionColIndices = [];
+
+  const reExpHeader = /^(explanations?|hints?|notes?|rationales?|examples?|details?|comments?)$/i;
+  const reMetaHeader = /^(card\s*id|id|uuid|guid|links?|urls?|images?|audio|sound|media|tags?|category|deck|folder|status|box|level|starred|favorite|created.*|updated.*|modified.*|timestamp|date)$/i;
+  const reOptionHeader = /^(option|choice|distractor|wrong|incorrect|alt|answer\s*[2-6])/i;
+  const reUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const reUrl = /^https?:\/\/\S+$/i;
+
+  if (headerCells) {
+    expColIdx = headerCells.findIndex((h) => reExpHeader.test(h));
+    for (let c = 2; c < headerCells.length; c++) {
+      if (c === expColIdx) continue;
+      if (reMetaHeader.test(headerCells[c])) continue;
+      if (reOptionHeader.test(headerCells[c])) {
+        optionColIndices.push(c);
+      }
+    }
+  }
+
+  const letters = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const reEmbeddedChoice = /^\s*[a-fA-F]\s*[\.\)]\s+.+/m;
+  const reLeadingNum = /^\s*\d+\s*[\.\)]\s+/;
+  const blocks = [title];
+  let qNum = 1;
+
+  for (let r = startIdx; r < rows.length; r++) {
+    const cells = rows[r];
+    const front = cleanCsvCell(cells[frontColIdx]);
+    const back = cleanCsvCell(cells[backColIdx]);
+    if (!front && !back) continue;
+
+    const cleanFront = front.replace(reLeadingNum, '').trim() || front;
+    const expFromCol = expColIdx >= 0 ? cleanCsvCell(cells[expColIdx]) : '';
+
+    // Collect only legitimate multiple-choice distractor columns (never Card ID / Link / URLs)
+    const extraOptions = [];
+    if (headerCells) {
+      for (let i = 0; i < optionColIndices.length; i++) {
+        const val = cleanCsvCell(cells[optionColIndices[i]]);
+        if (val && !reUuid.test(val) && !reUrl.test(val)) extraOptions.push(val);
+      }
+    } else {
+      for (let c = 2; c < cells.length; c++) {
+        const val = cleanCsvCell(cells[c]);
+        if (val && !reUuid.test(val) && !reUrl.test(val)) extraOptions.push(val);
+      }
+    }
+
+    if (extraOptions.length > 0 && back) {
+      const seen = new Set([back.toLowerCase()]);
+      const options = [{ text: back, isCorrect: true }];
+
+      for (let i = 0; i < extraOptions.length && options.length < 6; i++) {
+        const key = extraOptions[i].toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        options.push({ text: extraOptions[i], isCorrect: false });
+      }
+
+      const shuffled = shuffleArray(options);
+      const correctIdx = shuffled.findIndex((o) => o.isCorrect);
+      const ansLetter = letters[Math.max(0, correctIdx)].toUpperCase();
+
+      const lines = [`${qNum}. ${cleanFront}`];
+      shuffled.forEach((opt, i) => {
+        lines.push(`${letters[i]}. ${opt.text}`);
+      });
+      lines.push('');
+      lines.push(`ANS: ${ansLetter}`);
+      if (expFromCol) lines.push(expFromCol);
+
+      blocks.push(lines.join('\n'));
+      qNum++;
+    } else if (reEmbeddedChoice.test(cleanFront) && back) {
+      const lines = [`${qNum}. ${cleanFront}`, ''];
+      if (/^\s*ANS(?:WER)?\s*[:\-]/i.test(back)) {
+        lines.push(back);
+      } else {
+        lines.push(`ANS: ${back}`);
+      }
+      if (expFromCol) lines.push(expFromCol);
+
+      blocks.push(lines.join('\n'));
+      qNum++;
+    } else {
+      const lines = [`${qNum}. ${cleanFront}`];
+      if (back) {
+        lines.push(`ANS: ${back}`);
+      }
+      if (expFromCol) {
+        lines.push(`EXP: ${expFromCol}`);
+      }
+      blocks.push(lines.join('\n'));
+      qNum++;
+    }
+  }
+
+  return blocks.join('\n\n');
+}
+
 function parseQuestionsText(raw) {
   const normalized = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   const lines = normalized.split('\n');
@@ -12,7 +227,9 @@ function parseQuestionsText(raw) {
 
   const reQuestion = /^\s*(\d+)\s*[\.\)]\s+(.+)$/;
   const reChoice = /^\s*([a-fA-F])\s*[\.\)]\s+(.+)$/;
-  const reAnswer = /^\s*ANS(?:WER)?\s*[:\-]\s*([a-fA-F])\b(.*)$/i;
+  const reMcAnswer = /^\s*ANS(?:WER)?\s*[:\-]\s*\(?\s*([a-fA-F])\s*\)?(?:\s*[\.\):\-]?\s*(.*))?$/i;
+  const reAnyAnswer = /^\s*ANS(?:WER)?\s*[:\-]\s*(.+)$/i;
+  const reExplicitExp = /^\s*(?:EXP(?:LANATION)?)\s*[:\-]\s*(.*)$/i;
   const reHeaderIgnore = /^\s*MULTIPLE\s+CHOICE\s*$/i;
   const reFileBreak = /^\s*---+\s*FILE:.*?---+\s*$/i;
 
@@ -36,7 +253,7 @@ function parseQuestionsText(raw) {
 
   let currentQ = null;
   let currentSectionTitle = title;
-  let mode = 'idle'; // 'idle' | 'fileHeader' | 'question' | 'choice' | 'explanation'
+  let mode = 'idle'; // 'idle' | 'fileHeader' | 'question' | 'choice' | 'directAnswer' | 'explanation'
 
   for (let i = firstQIdx; i < lines.length; i++) {
     const rawLine = lines[i];
@@ -66,6 +283,7 @@ function parseQuestionsText(raw) {
         question: qMatch[2].trim(),
         choices: [],
         answer: '',
+        directAnswer: '',
         explanation: ''
       };
       mode = 'question';
@@ -79,20 +297,59 @@ function parseQuestionsText(raw) {
       continue;
     }
 
-    // Check for ANS: <letter>
-    const ansMatch = rawLine.match(reAnswer);
-    if (ansMatch) {
-      currentQ.answer = ansMatch[1].toUpperCase();
-      const trailing = (ansMatch[2] || '').trim();
-      if (trailing) {
-        currentQ.explanation = trailing;
+    // Check for explicit EXP: / EXPLANATION: label (useful on Q&A cards)
+    if (mode === 'directAnswer') {
+      const expMatch = rawLine.match(reExplicitExp);
+      if (expMatch) {
+        const expText = (expMatch[1] || '').trim();
+        if (expText) currentQ.explanation = expText;
+        mode = 'explanation';
+        continue;
       }
-      mode = 'explanation';
+    }
+
+    // Check for ANS: <letter or direct answer text>
+    const anyAnsMatch = rawLine.match(reAnyAnswer);
+    if (anyAnsMatch && mode !== 'explanation') {
+      const fullAnsText = (anyAnsMatch[1] || '').trim();
+      if (currentQ.choices.length > 0) {
+        const mcMatch = rawLine.match(reMcAnswer);
+        const letterCandidate = mcMatch ? mcMatch[1].toUpperCase() : '';
+        const hasLetterChoice = letterCandidate && currentQ.choices.some((c) => c.letter === letterCandidate);
+
+        if (hasLetterChoice) {
+          currentQ.answer = letterCandidate;
+          const trailing = (mcMatch[2] || '').trim();
+          if (trailing) currentQ.explanation = trailing;
+          mode = 'explanation';
+        } else {
+          // Fallback: match answer text directly against one of the choices
+          const matchedChoice = currentQ.choices.find(
+            (c) => c.text.trim().toLowerCase() === fullAnsText.toLowerCase()
+          );
+          if (matchedChoice) {
+            currentQ.answer = matchedChoice.letter;
+            mode = 'explanation';
+          } else if (mcMatch) {
+            currentQ.answer = letterCandidate;
+            const trailing = (mcMatch[2] || '').trim();
+            if (trailing) currentQ.explanation = trailing;
+            mode = 'explanation';
+          } else {
+            currentQ.directAnswer = fullAnsText;
+            mode = 'directAnswer';
+          }
+        }
+      } else {
+        // 2-column Q&A flashcard (no multiple-choice options)
+        currentQ.directAnswer = fullAnsText;
+        mode = 'directAnswer';
+      }
       continue;
     }
 
     // Check for choice a.-f. (only before answer is reached)
-    if (mode !== 'explanation') {
+    if (mode !== 'explanation' && mode !== 'directAnswer') {
       const cMatch = rawLine.match(reChoice);
       if (cMatch) {
         currentQ.choices.push({
@@ -108,6 +365,8 @@ function parseQuestionsText(raw) {
     if (!trimmed) {
       if (mode === 'explanation' && currentQ.explanation) {
         currentQ.explanation += '\n';
+      } else if (mode === 'directAnswer' && currentQ.directAnswer) {
+        currentQ.directAnswer += '\n';
       }
       continue;
     }
@@ -117,6 +376,10 @@ function parseQuestionsText(raw) {
       currentQ.question += '\n' + trimmed;
     } else if (mode === 'choice' && currentQ.choices.length > 0) {
       currentQ.choices[currentQ.choices.length - 1].text += '\n' + trimmed;
+    } else if (mode === 'directAnswer') {
+      currentQ.directAnswer = currentQ.directAnswer
+        ? currentQ.directAnswer + '\n' + trimmed
+        : trimmed;
     } else if (mode === 'explanation') {
       currentQ.explanation = currentQ.explanation
         ? currentQ.explanation + '\n' + trimmed
@@ -130,7 +393,8 @@ function parseQuestionsText(raw) {
 
   const seenIds = {};
   questions.forEach((q) => {
-    const seed = `${q.originalNumber}|${q.question.slice(0, 140)}|${q.answer}`;
+    const ansSeed = q.answer || (q.directAnswer ? q.directAnswer.slice(0, 60) : '');
+    const seed = `${q.originalNumber}|${q.question.slice(0, 140)}|${ansSeed}`;
     let h = 2166136261;
     for (let i = 0; i < seed.length; i++) {
       h ^= seed.charCodeAt(i);
@@ -144,10 +408,12 @@ function parseQuestionsText(raw) {
 
   return { title, questions };
 }
+
 function finalizeQuestion(q) {
   return {
     ...q,
     question: q.question.trim(),
+    directAnswer: (q.directAnswer || '').trim(),
     explanation: q.explanation.trim()
   };
 }

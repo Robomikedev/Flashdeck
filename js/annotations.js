@@ -620,6 +620,52 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts) {
       y += boxH + cGap;
     }
 
+    // Direct Answer box (2-column Flashcards World Q&A cards)
+    if (opts.includeAnswers && q.choices.length === 0 && q.directAnswer) {
+      const boxX = padX + cIndent;
+      const boxW = Math.min(960, contentW - cIndent);
+      const padH = Math.round(16 * fitScale);
+      const padV = Math.round(12 * fitScale);
+      const badgeFont = Math.max(10, Math.round(12 * fitScale));
+      const badgeH = Math.round(badgeFont + 10 * fitScale);
+      const ansFont = Math.round(23 * s);
+      const ansLineH = Math.round(ansFont * 1.38);
+
+      ctx.font = `500 ${ansFont}px ${fontSlide}`;
+      const wrapped = wrapCanvasText(ctx, q.directAnswer, boxW - padH * 2);
+      const boxH = padV * 2 + badgeH + Math.round(8 * fitScale) + wrapped.lines.length * ansLineH;
+
+      if (doDraw) {
+        ctx.fillStyle = '#FFFCE6';
+        traceRoundRect(ctx, boxX, y, boxW, boxH, 6, 6, 6, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#B80000';
+        ctx.lineWidth = Math.max(2, 3 * fitScale);
+        ctx.stroke();
+
+        ctx.font = `800 ${badgeFont}px ${fontUi}`;
+        const badgeW = Math.round(ctx.measureText('ANSWER').width + 16 * fitScale);
+        ctx.fillStyle = '#B80000';
+        traceRoundRect(ctx, boxX + padH, y + padV, badgeW, badgeH, 4, 4, 4, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText('ANSWER', boxX + padH + 8 * fitScale, y + padV + badgeH / 2 + 0.5);
+
+        ctx.fillStyle = '#000000';
+        ctx.font = `500 ${ansFont}px ${fontSlide}`;
+        ctx.textBaseline = 'top';
+        const textStartY = y + padV + badgeH + Math.round(8 * fitScale);
+        for (let ln = 0; ln < wrapped.lines.length; ln++) {
+          ctx.fillText(wrapped.lines[ln], boxX + padH, textStartY + ln * ansLineH);
+        }
+      }
+
+      y += boxH + Math.round(8 * fitScale);
+    }
+
     // Helper for Neo-Brutalist Callouts (Explanation & Slide Note)
     function drawCallout(badgeText, badgeFill, boxFill, bodyText, topMargin) {
       if (!bodyText) return;
@@ -957,7 +1003,21 @@ async function exportSlidesToPdf() {
       row.appendChild(tSpan);
       choicesDiv.appendChild(row);
     });
-    contentBox.appendChild(choicesDiv);
+    if (q.choices.length > 0) {
+      contentBox.appendChild(choicesDiv);
+    } else if (includeAnswers && q.directAnswer) {
+      const daBox = document.createElement('div');
+      daBox.className = 'direct-answer-box';
+      const daHead = document.createElement('div');
+      daHead.className = 'direct-answer-header';
+      daHead.textContent = 'ANSWER';
+      const daText = document.createElement('div');
+      daText.className = 'direct-answer-text';
+      daText.textContent = q.directAnswer;
+      daBox.appendChild(daHead);
+      daBox.appendChild(daText);
+      contentBox.appendChild(daBox);
+    }
 
     if (includeExplanations && q.explanation && q.explanation.trim().length > 0) {
       const expBox = document.createElement('div');

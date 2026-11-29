@@ -75,7 +75,7 @@ function renderSetupPreview() {
     return;
   }
 
-  const withAns = state.questions.filter((q) => Boolean(q.answer)).length;
+  const withAns = state.questions.filter((q) => Boolean(q.answer || q.directAnswer)).length;
   el.detectedCountDisplay.textContent = String(count);
   if (el.detectedAnsInfo) {
     el.detectedAnsInfo.textContent = withAns === count
@@ -101,7 +101,7 @@ function renderSetupPreview() {
 
     const ansTag = document.createElement('span');
     ansTag.className = 'preview-ans-tag';
-    ansTag.textContent = q.answer ? `ANS: ${q.answer}` : 'NO ANS';
+    ansTag.textContent = q.answer ? `ANS: ${q.answer}` : (q.directAnswer ? 'FLASHCARD' : 'NO ANS');
 
     item.appendChild(qText);
     item.appendChild(ansTag);
@@ -260,6 +260,18 @@ function renderCurrentSlide() {
 
     el.slideChoices.appendChild(row);
   });
+  el.slideChoices.classList.toggle('hidden', q.choices.length === 0);
+
+  // Direct Answer (for 2-column Flashcards World Q&A cards)
+  if (el.slideDirectAnswerBox && el.slideDirectAnswerText) {
+    const showDirect = state.isRevealed && q.choices.length === 0 && Boolean(q.directAnswer);
+    if (showDirect) {
+      el.slideDirectAnswerText.textContent = q.directAnswer;
+      el.slideDirectAnswerBox.classList.remove('hidden');
+    } else {
+      el.slideDirectAnswerBox.classList.add('hidden');
+    }
+  }
 
   // Explanation
   const hasExp = Boolean(q.explanation && q.explanation.trim().length > 0);
@@ -285,9 +297,15 @@ function renderCurrentSlide() {
   el.btnToggleExp.textContent = (state.showExplanation && state.isRevealed) ? 'HIDE EXPLAIN' : 'EXPLAIN';
   if (el.slideHintBar) {
     const isTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-    el.slideHintBar.textContent = isTouch
-      ? 'Tap a choice or press Reveal Answer below'
-      : 'Click any choice or press Space to reveal the answer';
+    if (q.choices.length === 0) {
+      el.slideHintBar.textContent = isTouch
+        ? 'Tap Reveal Answer below to see the back of the card'
+        : 'Press Space or click Reveal Answer to see the back of the card';
+    } else {
+      el.slideHintBar.textContent = isTouch
+        ? 'Tap a choice or press Reveal Answer below'
+        : 'Click any choice or press Space to reveal the answer';
+    }
     el.slideHintBar.classList.toggle('hidden', state.isRevealed);
   }
   syncSlideNoteUI();
@@ -464,7 +482,12 @@ function closeSettingsModal() {
 function readSingleFileAsText(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = (e) => resolve({ name: file.name, text: (e.target.result || '').trim() });
+    reader.onload = (e) => {
+      const rawText = String(e.target.result || '');
+      const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
+      const converted = isCsv ? convertCsvToFlashdeckText(rawText, file.name) : rawText.trim();
+      resolve({ name: file.name, isCsv, text: converted.trim() });
+    };
     reader.onerror = () => reject(new Error(file.name));
     reader.readAsText(file);
   });
@@ -474,11 +497,17 @@ async function readTxtFiles(fileList) {
   const files = Array.from(fileList || []);
   if (files.length === 0) return;
 
-  const validFiles = files.filter((f) => f.type === 'text/plain' || /\.txt$/i.test(f.name));
+  const validFiles = files.filter(
+    (f) =>
+      f.type === 'text/plain' ||
+      f.type === 'text/csv' ||
+      f.type === 'application/vnd.ms-excel' ||
+      /\.(txt|csv)$/i.test(f.name)
+  );
   const skippedCount = files.length - validFiles.length;
 
   if (validFiles.length === 0) {
-    showToast('Please select valid .txt files.');
+    showToast('Please select valid .txt or .csv files.');
     return;
   }
 
@@ -514,8 +543,14 @@ async function readTxtFiles(fileList) {
   const actionVerb = shouldAppend ? 'Appended' : 'Loaded';
   const label = loaded.length === 1 ? `"${loaded[0].name}"` : `${loaded.length} files`;
   const notes = [];
-  if (skippedCount > 0) notes.push(`skipped ${skippedCount} non-.txt`);
+  if (skippedCount > 0) notes.push(`skipped ${skippedCount} unsupported`);
   if (failedCount > 0) notes.push(`${failedCount} failed`);
   const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
-  showToast(`${actionVerb} ${label} - ${state.questions.length} total questions${suffix}`);
+  const anyCsv = loaded.some((item) => item.isCsv);
+  const ansCount = state.questions.filter((q) => Boolean(q.answer || q.directAnswer)).length;
+  if (anyCsv && state.questions.length > 0 && ansCount === 0) {
+    showToast(`${actionVerb} ${label} (${state.questions.length} cards) - Back/Answer column is empty in this CSV`);
+  } else {
+    showToast(`${actionVerb} ${label} - ${state.questions.length} total questions${suffix}`);
+  }
 }
