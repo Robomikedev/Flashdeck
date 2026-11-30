@@ -713,6 +713,11 @@ async function readTxtFiles(fileList) {
   const loaded = results.filter((r) => r.status === 'fulfilled' && r.value.text).map((r) => r.value);
   const failedReasons = results.filter((r) => r.status === 'rejected').map((r) => r.reason?.message || 'Read error');
   const failedCount = results.length - loaded.length;
+  if (typeof reportError === 'function') {
+    results.forEach((r) => {
+      if (r.status === 'rejected') reportError('file_import', r.reason);
+    });
+  }
 
   if (loaded.length === 0) {
     showToast(failedReasons[0] || 'No readable cards found in selected file(s).');

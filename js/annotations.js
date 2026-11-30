@@ -975,6 +975,7 @@ async function exportSlidesToDirectPdf(items, deckLen, opts) {
     closeExportModal();
     showToast(`Downloaded "${fileName}" (${items.length} slide${items.length === 1 ? '' : 's'})`);
   } catch (err) {
+    if (typeof reportError === 'function') reportError('pdf_export', err);
     isExportingPdf = false;
     el.btnConfirmExportPdf.disabled = false;
     el.btnConfirmExportPdf.textContent = origLabel;
