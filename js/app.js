@@ -527,3 +527,10 @@ if (el.imgLightbox) {
     }
   }, { passive: true });
 })();
+
+/* --- PWA Service Worker Registration --- */
+if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  });
+}
