@@ -109,6 +109,8 @@ const DEFAULT_SETTINGS = {
   darkMode: false,
   uiStyle: 'soft',          // 'soft' | 'classic'
   lineWidth: 1.5,           // 1 - 4 (px)
+  classicShadowSize: 3,     // 0 - 8 (px)
+  classicShadowColor: '#000000',
   customPalette: { light: {}, dark: {} },
   frameStyle: 'clean',      // 'clean' | 'brutalist'
   fontScale: 100,           // 80 - 150
@@ -214,6 +216,15 @@ const el = {
   setLineWidth: document.getElementById('setLineWidth'),
   lineWidthLabel: document.getElementById('lineWidthLabel'),
   paletteModeTag: document.getElementById('paletteModeTag'),
+  tabSettingsGeneral: document.getElementById('tabSettingsGeneral'),
+  tabSettingsCustom: document.getElementById('tabSettingsCustom'),
+  settingsPaneGeneral: document.getElementById('settingsPaneGeneral'),
+  settingsPaneCustom: document.getElementById('settingsPaneCustom'),
+  classicShadowGroup: document.getElementById('classicShadowGroup'),
+  setClassicShadowSize: document.getElementById('setClassicShadowSize'),
+  classicShadowSizeLabel: document.getElementById('classicShadowSizeLabel'),
+  setClassicShadowColor: document.getElementById('setClassicShadowColor'),
+  hexClassicShadowColor: document.getElementById('hexClassicShadowColor'),
   btnResetCustomization: document.getElementById('btnResetCustomization'),
   palBgWorkspace: document.getElementById('palBgWorkspace'),
   palBgSurface: document.getElementById('palBgSurface'),

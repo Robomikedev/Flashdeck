@@ -672,7 +672,8 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgM
           ctx.fillStyle = '#FFFCE6';
           ctx.fillRect(padX + cIndent, y, boxW, boxH);
           ctx.strokeStyle = '#B80000';
-          ctx.lineWidth = Math.max(2, 3 * fitScale);
+          const cLw = Math.min(4, Math.max(1, Number(state.settings.lineWidth) || (state.settings.uiStyle === 'classic' ? 3 : 1.5)));
+          ctx.lineWidth = Math.max(1, cLw * fitScale);
           ctx.strokeRect(padX + cIndent, y, boxW, boxH);
         }
 
@@ -728,7 +729,8 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgM
         traceRoundRect(ctx, boxX, y, boxW, boxH, 6, 6, 6, 6);
         ctx.fill();
         ctx.strokeStyle = '#B80000';
-        ctx.lineWidth = Math.max(2, 3 * fitScale);
+        const dLw = Math.min(4, Math.max(1, Number(state.settings.lineWidth) || (state.settings.uiStyle === 'classic' ? 3 : 1.5)));
+        ctx.lineWidth = Math.max(1, dLw * fitScale);
         ctx.stroke();
 
         ctx.font = `800 ${badgeFont}px ${fontUi}`;
@@ -758,7 +760,7 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgM
       y += boxH + Math.round(8 * fitScale);
     }
 
-    // Helper for Neo-Brutalist Callouts (Explanation & Slide Note)
+    // Helper for Callouts (Explanation & Slide Note)
     function drawCallout(badgeText, badgeFill, boxFill, bodyText, topMargin) {
       if (!bodyText) return;
       y += Math.round(topMargin * fitScale);
@@ -786,16 +788,36 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgM
       const boxH = padV * 2 + badgeH + Math.round(8 * fitScale) + bodyMeasure.height;
 
       if (doDraw) {
-        const sh = Math.max(2, Math.round(4 * fitScale));
-        ctx.fillStyle = '#000000';
-        traceRoundRect(ctx, boxX + sh, y + sh, boxW, boxH, 6, 6, 6, 6);
-        ctx.fill();
+        const isClassic = state.settings.uiStyle === 'classic';
+        const baseLw = Math.min(4, Math.max(1, Number(state.settings.lineWidth) || (isClassic ? 3 : 1.5)));
+        const strokeCol = isClassic ? '#000000' : '#C4C4BE';
 
+        if (isClassic) {
+          const shRaw = (state.settings.classicShadowSize !== undefined) ? Number(state.settings.classicShadowSize) : 3;
+          const shBase = Number.isFinite(shRaw) ? Math.min(8, Math.max(0, shRaw)) : 3;
+          if (shBase > 0) {
+            const sh = Math.max(1, Math.round(shBase * 1.35 * fitScale));
+            ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(state.settings.classicShadowColor || '') ? state.settings.classicShadowColor : '#000000';
+            traceRoundRect(ctx, boxX + sh, y + sh, boxW, boxH, 6, 6, 6, 6);
+            ctx.fill();
+          }
+        }
+
+        ctx.save();
+        if (!isClassic) {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.08)';
+          ctx.shadowBlur = 8 * fitScale;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 2 * fitScale;
+        }
         ctx.fillStyle = boxFill;
         traceRoundRect(ctx, boxX, y, boxW, boxH, 6, 6, 6, 6);
         ctx.fill();
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = Math.max(2, 3 * fitScale);
+        ctx.restore();
+
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = Math.max(1, baseLw * fitScale);
+        traceRoundRect(ctx, boxX, y, boxW, boxH, 6, 6, 6, 6);
         ctx.stroke();
 
         ctx.font = `800 ${badgeFont}px ${fontUi}`;
@@ -803,10 +825,11 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgM
         ctx.fillStyle = badgeFill;
         traceRoundRect(ctx, boxX + padH, y + padV, badgeW, badgeH, 4, 4, 4, 4);
         ctx.fill();
-        ctx.lineWidth = Math.max(1.5, 2 * fitScale);
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = Math.max(1, Math.max(1, baseLw - 0.5) * fitScale);
         ctx.stroke();
 
-        ctx.fillStyle = '#000000';
+        ctx.fillStyle = '#111111';
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'left';
         ctx.fillText(badgeText, boxX + padH + 8 * fitScale, y + padV + badgeH / 2 + 0.5);
@@ -827,8 +850,9 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgM
       y += boxH;
     }
 
-    drawCallout('EXPLANATION', '#FFD600', '#FFFFFF', expText, 14);
-    drawCallout('SLIDE NOTE', '#B8F2E6', '#FFFDF0', noteText, 12);
+    const isClassicPdf = state.settings.uiStyle === 'classic';
+    drawCallout('EXPLANATION', isClassicPdf ? '#FFD600' : '#EED26B', '#FFFFFF', expText, 14);
+    drawCallout('SLIDE NOTE', isClassicPdf ? '#B8F2E6' : '#A6DDD0', isClassicPdf ? '#FFFDF0' : '#FAF9F6', noteText, 12);
 
     return y;
   }

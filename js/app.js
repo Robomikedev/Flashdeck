@@ -195,10 +195,36 @@ document.querySelectorAll('.palette-picker').forEach((picker) => {
   });
 });
 
+if (el.tabSettingsGeneral) {
+  el.tabSettingsGeneral.addEventListener('click', () => switchSettingsTab('general'));
+}
+
+if (el.tabSettingsCustom) {
+  el.tabSettingsCustom.addEventListener('click', () => switchSettingsTab('custom'));
+}
+
+if (el.setClassicShadowSize) {
+  el.setClassicShadowSize.addEventListener('input', (e) => {
+    state.settings.classicShadowSize = Number(e.target.value);
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+if (el.setClassicShadowColor) {
+  el.setClassicShadowColor.addEventListener('input', (e) => {
+    state.settings.classicShadowColor = e.target.value;
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
 if (el.btnResetCustomization) {
   el.btnResetCustomization.addEventListener('click', () => {
     state.settings.uiStyle = 'soft';
     state.settings.lineWidth = 1.5;
+    state.settings.classicShadowSize = 3;
+    state.settings.classicShadowColor = '#000000';
     state.settings.customPalette = { light: {}, dark: {} };
     state.settings.bannerColor = DEFAULT_SETTINGS.bannerColor;
     saveSettings();

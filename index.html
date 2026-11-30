@@ -24,6 +24,15 @@
         root.style.setProperty('--line-width-sm', Math.max(1, lw - 0.5) + 'px');
         root.style.setProperty('--line-width-lg', Math.min(4.5, lw + 0.5) + 'px');
       }
+      var shRaw = (s && s.classicShadowSize !== undefined) ? Number(s.classicShadowSize) : 3;
+      var shSize = (shRaw >= 0 && shRaw <= 8) ? shRaw : 3;
+      var shColor = (s && /^#[0-9a-f]{6}$/i.test(s.classicShadowColor || '')) ? s.classicShadowColor : '#000000';
+      var shMd = shSize === 0 ? 0 : Math.min(12, Math.round(shSize * 1.65));
+      var shLg = shSize === 0 ? 0 : Math.min(16, Math.round(shSize * 2.65));
+      root.style.setProperty('--classic-shadow-color', shColor);
+      root.style.setProperty('--classic-shadow-sm', shSize + 'px ' + shSize + 'px 0 ' + shColor);
+      root.style.setProperty('--classic-shadow-md', shMd + 'px ' + shMd + 'px 0 ' + shColor);
+      root.style.setProperty('--classic-shadow-lg', shLg + 'px ' + shLg + 'px 0 ' + shColor);
       var pal = s && s.customPalette && s.customPalette[isDark ? 'dark' : 'light'];
       if (pal && typeof pal === 'object') {
         if (pal.bgWorkspace) root.style.setProperty('--bg-workspace', pal.bgWorkspace);
@@ -45,11 +54,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=26.11.30.10" />
-  <link rel="stylesheet" href="css/presentation.css?v=26.11.30.10" />
-  <link rel="stylesheet" href="css/annotations.css?v=26.11.30.10" />
-  <link rel="stylesheet" href="css/dark.css?v=26.11.30.10" />
-  <link rel="stylesheet" href="css/theme.css?v=26.11.30.10" />
+  <link rel="stylesheet" href="css/base.css?v=26.11.30.11" />
+  <link rel="stylesheet" href="css/presentation.css?v=26.11.30.11" />
+  <link rel="stylesheet" href="css/annotations.css?v=26.11.30.11" />
+  <link rel="stylesheet" href="css/dark.css?v=26.11.30.11" />
+  <link rel="stylesheet" href="css/theme.css?v=26.11.30.11" />
 </head>
 <body>
 
@@ -70,7 +79,7 @@
         </div>
       </div>
       <div class="header-actions">
-        <span id="appVersion" class="version-tag" title="Build version">v26.11.30.10</span>
+        <span id="appVersion" class="version-tag" title="Build version">v26.11.30.11</span>
         <button id="btnOpenGuide" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">? How to Use</button>
         <button id="btnExportPdfSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button" disabled>Export PDF</button>
         <button id="btnOpenSettingsSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">&#9881; Settings</button>
@@ -351,18 +360,90 @@ Tokyo has been Japan's capital since 1868.</pre>
   <!-- =====================================================================
        3. SETTINGS MODAL (ACCESSIBLE IN SETUP & PRESENTATION)
        ===================================================================== -->
-  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-    <div class="modal-card">
+  <div id="settingsModal" class="modal-backdrop hidden" data-active-tab="general" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card settings-modal-card">
       <div class="modal-header">
         <h3 id="settingsModalTitle" class="modal-title">&#9881; Flashdeck Settings</h3>
         <button id="btnCloseSettings" class="nb-btn nb-btn-sm" type="button">&times; CLOSE</button>
       </div>
 
-      <div class="modal-body">
-        <!-- Customization -->
-        <div class="custom-panel" id="customizationPanel">
+      <div class="settings-tabbar" role="tablist" aria-label="Settings sections">
+        <button type="button" id="tabSettingsGeneral" class="settings-tab-btn active" role="tab" aria-selected="true" aria-controls="settingsPaneGeneral">General</button>
+        <button type="button" id="tabSettingsCustom" class="settings-tab-btn" role="tab" aria-selected="false" aria-controls="settingsPaneCustom">Customization</button>
+      </div>
+
+      <div class="modal-body settings-modal-body">
+        <!-- TAB 1: GENERAL SETTINGS -->
+        <div id="settingsPaneGeneral" class="settings-tab-pane" role="tabpanel" aria-labelledby="tabSettingsGeneral">
+          <!-- Title Override -->
+          <div class="setting-group">
+            <label for="setTitleOverride" class="field-label">Banner Title Override</label>
+            <input id="setTitleOverride" type="text" class="nb-input" placeholder="Falls back to parsed title or REFRESHER PROBLEM" />
+          </div>
+
+          <!-- Slide Frame Style -->
+          <div class="setting-group">
+            <span class="field-label">Slide Frame Style</span>
+            <div class="segmented-group">
+              <button type="button" id="btnStyleClean" class="seg-btn active">Clean Slide</button>
+              <button type="button" id="btnStyleBrutalist" class="seg-btn">BORDERED CARD</button>
+            </div>
+          </div>
+
+          <!-- Font Scale -->
+          <div class="setting-group">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label for="setFontScale" class="field-label" style="margin:0;">Slide Font Scale</label>
+              <span id="fontScaleLabel" class="nb-badge">100%</span>
+            </div>
+            <input id="setFontScale" type="range" min="80" max="150" step="5" value="100" style="width:100%; accent-color:var(--accent-orange); cursor:pointer;" />
+          </div>
+
+          <!-- Numbering Mode -->
+          <div class="setting-group">
+            <span class="field-label">Question Numbering</span>
+            <div class="segmented-group">
+              <button type="button" id="btnNumOriginal" class="seg-btn active">Original Numbers</button>
+              <button type="button" id="btnNumSequential" class="seg-btn">Sequential (1, 2, 3...)</button>
+            </div>
+          </div>
+
+          <!-- Toggles -->
+          <div class="toggle-row">
+            <label for="setShuffle">Shuffle Questions</label>
+            <input id="setShuffle" type="checkbox" class="nb-checkbox" />
+          </div>
+
+          <div class="toggle-row">
+            <label for="setAutoExp">Auto-Show Explanation on Reveal</label>
+            <input id="setAutoExp" type="checkbox" class="nb-checkbox" checked />
+          </div>
+
+          <!-- Flash Timer -->
+          <div class="setting-group">
+            <span class="field-label">Flash Countdown Timer</span>
+            <div class="timer-presets" id="timerPresets">
+              <button type="button" class="timer-chip active" data-sec="0">Off</button>
+              <button type="button" class="timer-chip" data-sec="10">10s</button>
+              <button type="button" class="timer-chip" data-sec="15">15s</button>
+              <button type="button" class="timer-chip" data-sec="30">30s</button>
+              <button type="button" class="timer-chip" data-sec="60">60s</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.6rem; margin-top:0.35rem;">
+              <label for="setCustomTimer" style="font-family:var(--font-mono); font-size:0.78rem; font-weight:700;">Custom (sec):</label>
+              <input id="setCustomTimer" type="number" min="0" max="3600" placeholder="0" class="nb-input" style="width:100px; padding:0.35rem 0.5rem;" />
+            </div>
+            <div class="toggle-row" style="margin-top:0.35rem;">
+              <label for="setAutoRevealTimer">Auto-reveal answer when timer ends</label>
+              <input id="setAutoRevealTimer" type="checkbox" class="nb-checkbox" checked />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CUSTOMIZATION -->
+        <div id="settingsPaneCustom" class="settings-tab-pane hidden" role="tabpanel" aria-labelledby="tabSettingsCustom">
           <div class="custom-panel-head">
-            <span class="custom-panel-title">Customization</span>
+            <span class="custom-panel-title">Appearance &amp; Colors</span>
             <button id="btnResetCustomization" type="button" class="nb-btn nb-btn-sm">Reset to Default</button>
           </div>
 
@@ -377,8 +458,30 @@ Tokyo has been Japan's capital since 1868.</pre>
           <div class="setting-group">
             <span class="field-label">Visual Style</span>
             <div class="segmented-group">
-              <button type="button" id="btnUiSoft" class="seg-btn active">Soft (Default)</button>
+              <button type="button" id="btnUiSoft" class="seg-btn active">Soft</button>
               <button type="button" id="btnUiClassic" class="seg-btn">Classic Bold</button>
+            </div>
+          </div>
+
+          <!-- Classic Shadow Editor (Visible in Classic Bold Style) -->
+          <div id="classicShadowGroup" class="classic-shadow-box hidden">
+            <div class="setting-group">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label for="setClassicShadowSize" class="field-label" style="margin:0;">Classic Shadow Offset</label>
+                <span id="classicShadowSizeLabel" class="nb-badge">3px</span>
+              </div>
+              <input id="setClassicShadowSize" type="range" min="0" max="8" step="1" value="3" style="width:100%; accent-color:var(--accent-orange); cursor:pointer;" />
+            </div>
+
+            <div class="classic-shadow-color-row">
+              <div class="palette-info">
+                <label class="palette-name" for="setClassicShadowColor">Classic Shadow Color</label>
+                <span class="palette-desc">Hard drop-shadow color for cards &amp; buttons</span>
+              </div>
+              <div class="palette-ctrl">
+                <span id="hexClassicShadowColor" class="palette-hex">#000000</span>
+                <input id="setClassicShadowColor" type="color" class="palette-picker" value="#000000" />
+              </div>
             </div>
           </div>
 
@@ -388,6 +491,20 @@ Tokyo has been Japan's capital since 1868.</pre>
               <span id="lineWidthLabel" class="nb-badge">1.5px</span>
             </div>
             <input id="setLineWidth" type="range" min="1" max="4" step="0.5" value="1.5" style="width:100%; accent-color:var(--accent-orange); cursor:pointer;" />
+          </div>
+
+          <!-- Banner Accent Color -->
+          <div class="setting-group">
+            <span class="field-label">Banner Accent Color</span>
+            <div class="swatch-row">
+              <button type="button" class="swatch-btn" data-color="#D9602B" style="background:#D9602B;" title="Soft Terracotta"></button>
+              <button type="button" class="swatch-btn" data-color="#FF5200" style="background:#FF5200;" title="Bright Orange"></button>
+              <button type="button" class="swatch-btn" data-color="#EED26B" style="background:#EED26B;" title="Soft Gold"></button>
+              <button type="button" class="swatch-btn" data-color="#E05A4F" style="background:#E05A4F;" title="Coral Red"></button>
+              <button type="button" class="swatch-btn" data-color="#2B6CB0" style="background:#2B6CB0;" title="Slate Blue"></button>
+              <button type="button" class="swatch-btn" data-color="#1F1F1E" style="background:#1F1F1E;" title="Charcoal"></button>
+              <input id="setCustomColor" type="color" class="color-picker-input" value="#D9602B" title="Custom Banner Color" />
+            </div>
           </div>
 
           <details class="custom-palette-details" open>
@@ -474,83 +591,6 @@ Tokyo has been Japan's capital since 1868.</pre>
               </label>
             </div>
           </details>
-        </div>
-
-        <!-- Title Override -->
-        <div class="setting-group">
-          <label for="setTitleOverride" class="field-label">Banner Title Override</label>
-          <input id="setTitleOverride" type="text" class="nb-input" placeholder="Falls back to parsed title or REFRESHER PROBLEM" />
-        </div>
-
-        <!-- Banner Accent Color -->
-        <div class="setting-group">
-          <span class="field-label">Banner Accent Color</span>
-          <div class="swatch-row">
-            <button type="button" class="swatch-btn" data-color="#FF5200" style="background:#FF5200;" title="Bright Orange"></button>
-            <button type="button" class="swatch-btn" data-color="#FFD600" style="background:#FFD600;" title="Electric Yellow"></button>
-            <button type="button" class="swatch-btn" data-color="#E60023" style="background:#E60023;" title="Hot Red"></button>
-            <button type="button" class="swatch-btn" data-color="#0055FF" style="background:#0055FF;" title="Cobalt Blue"></button>
-            <button type="button" class="swatch-btn" data-color="#000000" style="background:#000000;" title="Pure Black"></button>
-            <input id="setCustomColor" type="color" class="color-picker-input" value="#FF5200" title="Custom Banner Color" />
-          </div>
-        </div>
-
-        <!-- Slide Frame Style -->
-        <div class="setting-group">
-          <span class="field-label">Slide Frame Style</span>
-          <div class="segmented-group">
-            <button type="button" id="btnStyleClean" class="seg-btn active">Clean Slide</button>
-            <button type="button" id="btnStyleBrutalist" class="seg-btn">BORDERED CARD</button>
-          </div>
-        </div>
-
-        <!-- Font Scale -->
-        <div class="setting-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label for="setFontScale" class="field-label" style="margin:0;">Slide Font Scale</label>
-            <span id="fontScaleLabel" class="nb-badge">100%</span>
-          </div>
-          <input id="setFontScale" type="range" min="80" max="150" step="5" value="100" style="width:100%; accent-color:#FF5200; cursor:pointer;" />
-        </div>
-
-        <!-- Numbering Mode -->
-        <div class="setting-group">
-          <span class="field-label">Question Numbering</span>
-          <div class="segmented-group">
-            <button type="button" id="btnNumOriginal" class="seg-btn active">Original Numbers</button>
-            <button type="button" id="btnNumSequential" class="seg-btn">Sequential (1, 2, 3...)</button>
-          </div>
-        </div>
-
-        <!-- Toggles -->
-        <div class="toggle-row">
-          <label for="setShuffle">Shuffle Questions</label>
-          <input id="setShuffle" type="checkbox" class="nb-checkbox" />
-        </div>
-
-        <div class="toggle-row">
-          <label for="setAutoExp">Auto-Show Explanation on Reveal</label>
-          <input id="setAutoExp" type="checkbox" class="nb-checkbox" checked />
-        </div>
-
-        <!-- Flash Timer -->
-        <div class="setting-group">
-          <span class="field-label">Flash Countdown Timer</span>
-          <div class="timer-presets" id="timerPresets">
-            <button type="button" class="timer-chip active" data-sec="0">Off</button>
-            <button type="button" class="timer-chip" data-sec="10">10s</button>
-            <button type="button" class="timer-chip" data-sec="15">15s</button>
-            <button type="button" class="timer-chip" data-sec="30">30s</button>
-            <button type="button" class="timer-chip" data-sec="60">60s</button>
-          </div>
-          <div style="display:flex; align-items:center; gap:0.6rem; margin-top:0.35rem;">
-            <label for="setCustomTimer" style="font-family:var(--font-mono); font-size:0.78rem; font-weight:700;">Custom (sec):</label>
-            <input id="setCustomTimer" type="number" min="0" max="3600" placeholder="0" class="nb-input" style="width:100px; padding:0.35rem 0.5rem;" />
-          </div>
-          <div class="toggle-row" style="margin-top:0.35rem;">
-            <label for="setAutoRevealTimer">Auto-reveal answer when timer ends</label>
-            <input id="setAutoRevealTimer" type="checkbox" class="nb-checkbox" checked />
-          </div>
         </div>
       </div>
     </div>
@@ -697,14 +737,14 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/telemetry.js?v=26.11.30.10"></script>
-  <script defer src="js/state.js?v=26.11.30.10"></script>
-  <script defer src="js/media.js?v=26.11.30.10"></script>
-  <script defer src="js/anki.js?v=26.11.30.10"></script>
-  <script defer src="js/parser.js?v=26.11.30.10"></script>
-  <script defer src="js/player.js?v=26.11.30.10"></script>
-  <script defer src="js/annotations.js?v=26.11.30.10"></script>
-  <script defer src="js/app.js?v=26.11.30.10"></script>
+  <script defer src="js/telemetry.js?v=26.11.30.11"></script>
+  <script defer src="js/state.js?v=26.11.30.11"></script>
+  <script defer src="js/media.js?v=26.11.30.11"></script>
+  <script defer src="js/anki.js?v=26.11.30.11"></script>
+  <script defer src="js/parser.js?v=26.11.30.11"></script>
+  <script defer src="js/player.js?v=26.11.30.11"></script>
+  <script defer src="js/annotations.js?v=26.11.30.11"></script>
+  <script defer src="js/app.js?v=26.11.30.11"></script>
   <!-- Optional Voice Plugin: set false to disable without deleting, or delete plugins/voice/ -->
   <script>
     window.FLASHDECK_VOICE_ENABLED = true;

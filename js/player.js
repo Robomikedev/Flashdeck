@@ -154,6 +154,17 @@ function applyThemeCustomization(s) {
   root.style.setProperty('--line-width-sm', `${Math.max(1, lw - 0.5)}px`);
   root.style.setProperty('--line-width-lg', `${Math.min(4.5, lw + 0.5)}px`);
 
+  // Classic style shadow customization
+  const shRaw = (s.classicShadowSize !== undefined) ? Number(s.classicShadowSize) : 3;
+  const shSize = Number.isFinite(shRaw) ? Math.min(8, Math.max(0, shRaw)) : 3;
+  const shColor = /^#[0-9a-f]{6}$/i.test(s.classicShadowColor || '') ? s.classicShadowColor : '#000000';
+  const shMd = shSize === 0 ? 0 : Math.min(12, Math.round(shSize * 1.65));
+  const shLg = shSize === 0 ? 0 : Math.min(16, Math.round(shSize * 2.65));
+  root.style.setProperty('--classic-shadow-color', shColor);
+  root.style.setProperty('--classic-shadow-sm', `${shSize}px ${shSize}px 0 ${shColor}`);
+  root.style.setProperty('--classic-shadow-md', `${shMd}px ${shMd}px 0 ${shColor}`);
+  root.style.setProperty('--classic-shadow-lg', `${shLg}px ${shLg}px 0 ${shColor}`);
+
   const setOrClear = (cssVar, val) => {
     if (val) root.style.setProperty(cssVar, val);
     else root.style.removeProperty(cssVar);
@@ -227,6 +238,11 @@ function applyThemeCustomization(s) {
   if (el.btnModeDark) el.btnModeDark.classList.toggle('active', Boolean(s.darkMode));
   if (el.btnUiSoft) el.btnUiSoft.classList.toggle('active', styleKey === 'soft');
   if (el.btnUiClassic) el.btnUiClassic.classList.toggle('active', styleKey === 'classic');
+  if (el.classicShadowGroup) el.classicShadowGroup.classList.toggle('hidden', styleKey !== 'classic');
+  if (el.setClassicShadowSize) el.setClassicShadowSize.value = String(shSize);
+  if (el.classicShadowSizeLabel) el.classicShadowSizeLabel.textContent = `${shSize}px`;
+  if (el.setClassicShadowColor) el.setClassicShadowColor.value = shColor.toUpperCase();
+  if (el.hexClassicShadowColor) el.hexClassicShadowColor.textContent = shColor.toUpperCase();
   if (el.setLineWidth) el.setLineWidth.value = String(lw);
   if (el.lineWidthLabel) el.lineWidthLabel.textContent = `${lw}px`;
   if (el.paletteModeTag) el.paletteModeTag.textContent = s.darkMode ? 'Dark Palette' : 'Light Palette';
@@ -610,7 +626,25 @@ function toggleFullscreen() {
   }
 }
 
+function switchSettingsTab(tab) {
+  const active = tab === 'custom' ? 'custom' : 'general';
+  if (el.settingsModal) el.settingsModal.setAttribute('data-active-tab', active);
+  if (el.tabSettingsGeneral) {
+    el.tabSettingsGeneral.classList.toggle('active', active === 'general');
+    el.tabSettingsGeneral.setAttribute('aria-selected', String(active === 'general'));
+  }
+  if (el.tabSettingsCustom) {
+    el.tabSettingsCustom.classList.toggle('active', active === 'custom');
+    el.tabSettingsCustom.setAttribute('aria-selected', String(active === 'custom'));
+  }
+  if (el.settingsPaneGeneral) el.settingsPaneGeneral.classList.toggle('hidden', active !== 'general');
+  if (el.settingsPaneCustom) el.settingsPaneCustom.classList.toggle('hidden', active !== 'custom');
+  const body = el.settingsModal ? el.settingsModal.querySelector('.settings-modal-body') : null;
+  if (body) body.scrollTop = 0;
+}
+
 function openSettingsModal() {
+  switchSettingsTab('general');
   el.settingsModal.classList.remove('hidden');
 }
 

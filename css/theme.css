@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FLASHDECK SOFT DEFAULT THEME, CLASSIC BOLD TOGGLE & CUSTOMIZATION ENGINE
+   FLASHDECK SOFT THEME, CLASSIC BOLD TOGGLE & CUSTOMIZATION ENGINE
    ========================================================================== */
 :root {
   --bg-workspace: #F3F3F0;
@@ -20,6 +20,10 @@
   --line-width-sm: 1px;
   --line-width-lg: 2px;
   --border-thick: var(--line-width) solid var(--border-color);
+  --classic-shadow-color: #000000;
+  --classic-shadow-sm: 3px 3px 0 var(--classic-shadow-color);
+  --classic-shadow-md: 5px 5px 0 var(--classic-shadow-color);
+  --classic-shadow-lg: 8px 8px 0 var(--classic-shadow-color);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.07);
   --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.14);
@@ -29,7 +33,7 @@
   --banner-bg: #D9602B;
 }
 
-/* Classic Bold Style (Restores Original High-Contrast Thick Outlines & Hard Shadows) */
+/* Classic Bold Style (High-Contrast Outlines & Customizable Hard Shadows) */
 html[data-ui-style="classic"] {
   --bg-workspace: #F4F4EE;
   --bg-surface: #FFFFFF;
@@ -45,9 +49,9 @@ html[data-ui-style="classic"] {
   --border-color: #000000;
   --border-soft: #CFCFC4;
   --border-mid: #222222;
-  --shadow-sm: 3px 3px 0 #000000;
-  --shadow-md: 5px 5px 0 #000000;
-  --shadow-lg: 8px 8px 0 #000000;
+  --shadow-sm: var(--classic-shadow-sm);
+  --shadow-md: var(--classic-shadow-md);
+  --shadow-lg: var(--classic-shadow-lg);
   --btn-orange-text: #FFFFFF;
   --btn-yellow-text: #000000;
   --btn-mint-text: #000000;
@@ -68,12 +72,12 @@ html[data-theme="dark"][data-ui-style="classic"] {
   --border-color: #484848;
   --border-soft: #303030;
   --border-mid: #5A5A5A;
-  --shadow-sm: 3px 3px 0 #000000;
-  --shadow-md: 5px 5px 0 #000000;
-  --shadow-lg: 8px 8px 0 #000000;
+  --shadow-sm: var(--classic-shadow-sm);
+  --shadow-md: var(--classic-shadow-md);
+  --shadow-lg: var(--classic-shadow-lg);
 }
 
-/* Unified Surfaces, Thin/Dynamic Outlines & Soft Shadows */
+/* Unified Surfaces, Thin/Dynamic Outlines & Shadows */
 .setup-header,
 .nb-card,
 .modal-card,
@@ -93,7 +97,8 @@ html[data-theme="dark"][data-ui-style="classic"] {
   box-shadow: var(--shadow-md);
 }
 
-.modal-card {
+.modal-card,
+.jumper-popover {
   box-shadow: var(--shadow-lg);
 }
 
@@ -105,11 +110,12 @@ html[data-theme="dark"][data-ui-style="classic"] {
 }
 
 html[data-theme="dark"] .modal-header {
-  background: #1B1B1B;
+  background: var(--bg-subtle);
   color: var(--accent-yellow);
   border-bottom-color: var(--border-color);
 }
 
+/* Buttons */
 .nb-btn {
   background: var(--bg-surface);
   color: var(--ink-black);
@@ -128,11 +134,16 @@ html[data-theme="dark"] .modal-header {
 }
 
 html[data-ui-style="classic"] .nb-btn:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--border-color);
+  transform: translate(1px, 1px);
+  box-shadow: none;
 }
 
-.nb-btn-sm {
+.nb-btn:disabled {
+  box-shadow: none;
+}
+
+.nb-btn-sm,
+.nb-btn-xs {
   box-shadow: var(--shadow-sm);
 }
 
@@ -144,7 +155,7 @@ html[data-ui-style="classic"] .nb-btn:active:not(:disabled) {
 }
 
 html[data-ui-style="classic"] .nb-btn-subtle {
-  box-shadow: 2px 2px 0 var(--border-color);
+  box-shadow: var(--shadow-sm);
 }
 
 .nb-btn-orange {
@@ -177,12 +188,53 @@ html[data-ui-style="classic"] .nb-btn-subtle {
   filter: brightness(0.95);
 }
 
+.nb-btn-black {
+  background: var(--ink-black);
+  color: var(--bg-surface);
+  border-color: var(--border-color);
+}
+.nb-btn-black:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+html[data-theme="dark"] .nb-btn-black {
+  background: #2C2C2C;
+  color: #F4F4F4;
+  border-color: var(--border-color);
+}
+
 .brand-logo {
   background: var(--accent-orange);
   color: var(--btn-orange-text);
   border-width: var(--line-width);
   border-color: var(--border-color);
   box-shadow: var(--shadow-sm);
+}
+
+/* Setup Workspace Panels, Inputs & Lists */
+.panel-header {
+  border-bottom-width: var(--line-width-sm);
+  border-bottom-color: var(--border-soft);
+}
+
+.step-num {
+  background: var(--accent-orange);
+  color: var(--btn-orange-text);
+}
+
+.dropzone {
+  background: var(--bg-subtle);
+  border-width: var(--line-width);
+  border-color: var(--border-color);
+}
+
+.dropzone:hover {
+  border-color: var(--accent-orange);
+}
+
+.dropzone.drag-over {
+  background: var(--accent-mint);
+  border-color: var(--border-color);
 }
 
 .nb-input,
@@ -195,14 +247,52 @@ html[data-ui-style="classic"] .nb-btn-subtle {
 }
 
 .nb-input:focus,
-.raw-textarea:focus {
+.raw-textarea:focus,
+.slide-note-input:focus {
   border-color: var(--accent-orange);
   box-shadow: 0 0 0 2px rgba(217, 96, 43, 0.18);
 }
 
 html[data-ui-style="classic"] .nb-input:focus,
-html[data-ui-style="classic"] .raw-textarea:focus {
-  box-shadow: 3px 3px 0 var(--accent-orange);
+html[data-ui-style="classic"] .raw-textarea:focus,
+html[data-ui-style="classic"] .slide-note-input:focus {
+  box-shadow: var(--shadow-sm);
+}
+
+.nb-checkbox {
+  accent-color: var(--accent-orange);
+}
+
+.onboarding-card,
+.deck-summary-bar,
+.quick-options-body,
+.preview-list,
+.version-tag {
+  background: var(--bg-subtle);
+  border-width: var(--line-width-sm);
+  border-color: var(--border-soft);
+}
+
+.summary-meta,
+.quick-options-details,
+.mini-format-example,
+.guide-code {
+  background: var(--bg-surface);
+  color: var(--ink-black);
+  border-width: var(--line-width-sm);
+  border-color: var(--border-soft);
+}
+
+.onboarding-warn {
+  border-width: var(--line-width-sm);
+  border-color: var(--accent-yellow);
+}
+
+.mini-step {
+  background: var(--accent-yellow);
+  color: var(--btn-yellow-text);
+  border-width: var(--line-width-sm);
+  border-color: var(--border-color);
 }
 
 .toggle-row {
@@ -279,25 +369,24 @@ html[data-ui-style="classic"] .toggle-row {
   border-color: var(--border-color);
 }
 
-.control-dock,
-.annotate-bar {
-  border-width: var(--line-width);
-  border-color: var(--border-color);
-  box-shadow: var(--shadow-lg);
+/* Slide Canvas, Choices, Explanation & Notes */
+.slide-canvas {
+  background-color: var(--bg-slide);
 }
 
-.tool-btn,
-.size-btn,
-.jumper-btn,
-.timer-mini-btn,
-.swatch-btn,
-.color-picker-input {
+.choice-row {
   border-width: var(--line-width);
-  border-color: var(--border-color);
 }
 
-.swatch-btn,
-.color-picker-input {
+.choice-row.is-correct,
+.choice-row.is-wrong-picked,
+.direct-answer-box {
+  border-width: var(--line-width);
+}
+
+.slide-timer-pill {
+  border-width: var(--line-width);
+  border-color: var(--border-color);
   box-shadow: var(--shadow-sm);
 }
 
@@ -307,6 +396,10 @@ html[data-ui-style="classic"] .toggle-row {
   border-width: var(--line-width);
   border-color: var(--border-color);
   box-shadow: var(--shadow-md);
+}
+
+.explanation-text {
+  color: var(--ink-black);
 }
 
 .explanation-header {
@@ -327,6 +420,75 @@ html[data-ui-style="classic"] .toggle-row {
   border-width: var(--line-width-lg);
   border-color: var(--border-color);
   box-shadow: var(--shadow-lg);
+}
+
+#flashView.mode-brutalist .slide-banner {
+  border-top-width: var(--line-width);
+  border-right-width: var(--line-width);
+  border-bottom-width: var(--line-width);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+/* Control Dock, Dividers, Annotate Bar & Popovers */
+.control-dock,
+.annotate-bar {
+  background: var(--bg-subtle);
+  border-width: var(--line-width);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-lg);
+}
+
+.dock-divider,
+.annotate-sep {
+  width: var(--line-width);
+  background: var(--border-color);
+}
+
+.control-dock .dock-util-btn,
+.control-dock .nb-btn-sm {
+  border-width: var(--line-width);
+  box-shadow: var(--shadow-sm);
+}
+
+.control-dock .dock-util-btn:active:not(:disabled),
+.control-dock .nb-btn-sm:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.control-dock .nb-btn[data-kbd]::after,
+#showUiTrigger[data-kbd]::after {
+  border-width: 1px;
+  box-shadow: none;
+}
+
+html[data-ui-style="classic"] .control-dock .nb-btn[data-kbd]::after,
+html[data-ui-style="classic"] #showUiTrigger[data-kbd]::after {
+  box-shadow: 1px 1px 0 var(--classic-shadow-color);
+}
+
+.tool-btn,
+.size-btn,
+.jumper-btn,
+.timer-mini-btn,
+.swatch-btn,
+.color-picker-input {
+  border-width: var(--line-width);
+  border-color: var(--border-color);
+}
+
+.swatch-btn,
+.color-picker-input,
+.jumper-btn.active,
+.tool-btn.active,
+html .fb-star-btn {
+  border-width: var(--line-width);
+  box-shadow: var(--shadow-sm);
+}
+
+#toast {
+  border-width: var(--line-width);
+  box-shadow: var(--shadow-md);
 }
 
 .export-modal-footer {
@@ -351,25 +513,120 @@ html[data-ui-style="classic"] .toggle-row {
   border-color: var(--border-color) !important;
 }
 
-/* ==========================================================================
-   SETTINGS -> CUSTOMIZATION PANEL
-   ========================================================================== */
-.custom-panel {
-  border: var(--line-width) solid var(--border-color);
-  border-radius: 8px;
-  padding: 0.9rem;
-  background: var(--bg-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
+/* Mobile Breakpoint Overrides (Keep Customization Active Below 768px) */
+@media screen and (max-width: 768px) {
+  .nb-card {
+    box-shadow: var(--shadow-md);
+  }
+
+  .modal-card {
+    box-shadow: var(--shadow-lg);
+  }
+
+  #flashView.mode-brutalist .slide-canvas {
+    border-width: var(--line-width-lg);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .choice-row,
+  .choice-row.is-correct {
+    border-width: var(--line-width);
+  }
+
+  .control-dock {
+    background: var(--bg-subtle);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .control-dock .nb-btn-sm {
+    box-shadow: var(--shadow-sm);
+  }
 }
 
+/* ==========================================================================
+   SETTINGS MODAL TABS (GENERAL vs CUSTOMIZATION)
+   ========================================================================== */
+.settings-modal-card {
+  overflow: hidden;
+}
+
+.settings-modal-card .modal-header {
+  flex-shrink: 0;
+}
+
+.settings-tabbar {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  padding: 0.6rem 1.25rem;
+  background: var(--bg-subtle);
+  border-bottom: var(--line-width) solid var(--border-color);
+}
+
+.settings-tab-btn {
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--bg-surface);
+  color: var(--ink-muted);
+  border: var(--line-width) solid var(--border-soft);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.settings-tab-btn:hover {
+  color: var(--ink-black);
+  border-color: var(--border-color);
+}
+
+.settings-tab-btn.active {
+  background: var(--accent-mint);
+  color: var(--btn-mint-text);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.settings-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+#settingsModal[data-active-tab="general"] #settingsPaneCustom {
+  display: none !important;
+}
+
+#settingsModal[data-active-tab="custom"] .settings-modal-body > :not(#settingsPaneCustom) {
+  display: none !important;
+}
+
+@media screen and (max-width: 768px) {
+  .settings-tabbar {
+    padding: 0.55rem 0.9rem;
+  }
+}
+
+/* ==========================================================================
+   CUSTOMIZATION TAB CONTROLS & CLASSIC SHADOW EDITOR
+   ========================================================================== */
 .custom-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--border-soft);
 }
 
@@ -379,6 +636,23 @@ html[data-ui-style="classic"] .toggle-row {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--ink-black);
+}
+
+.classic-shadow-box {
+  border: var(--line-width-sm) solid var(--border-color);
+  border-radius: 6px;
+  padding: 0.7rem 0.8rem;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.classic-shadow-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .custom-palette-details {
@@ -481,36 +755,68 @@ html[data-ui-style="classic"] .toggle-row {
   cursor: pointer;
 }
 
-.custom-reset-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding-top: 0.35rem;
-  border-top: 1px solid var(--border-soft);
-  flex-wrap: wrap;
+html[data-theme="dark"] .settings-tabbar {
+  background: var(--bg-surface);
+  border-bottom-color: var(--border-color);
 }
 
-.custom-reset-note {
-  font-size: 0.73rem;
-  color: var(--ink-muted);
+html[data-theme="dark"] .settings-tab-btn {
+  background: var(--bg-subtle);
+  border-color: var(--border-soft);
 }
 
-html[data-theme="dark"] .custom-panel {
-  background: #191919;
+html[data-theme="dark"] .settings-tab-btn.active {
+  background: var(--accent-mint);
+  color: var(--btn-mint-text);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .classic-shadow-box {
+  background: var(--bg-subtle);
   border-color: var(--border-color);
 }
 
 html[data-theme="dark"] .custom-palette-details {
-  background: #121212;
+  background: var(--bg-surface);
   border-color: var(--border-soft);
 }
 
 html[data-theme="dark"] .palette-row {
-  background: #1A1A1A;
+  background: var(--bg-subtle);
 }
 
-/* Preserve Crisp White PDF Print Exports */
+/* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */
+.print-stage .explanation-box {
+  background: #FFFFFF;
+  border-width: var(--line-width);
+  border-color: #C4C4BE;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+}
+
+.print-stage .slide-note-box {
+  background: #FAF9F6;
+  border-width: var(--line-width);
+  border-color: #C4C4BE;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+}
+
+.print-stage .explanation-header,
+.print-stage .slide-note-badge {
+  border-width: var(--line-width-sm);
+  border-color: #C4C4BE;
+}
+
+html[data-ui-style="classic"] .print-stage .explanation-box,
+html[data-ui-style="classic"] .print-stage .slide-note-box {
+  border-color: #000000;
+  box-shadow: var(--classic-shadow-md);
+}
+
+html[data-ui-style="classic"] .print-stage .explanation-header,
+html[data-ui-style="classic"] .print-stage .slide-note-badge {
+  border-color: #000000;
+}
+
 @media print {
   html, body, #printExportRoot, .print-page, .print-stage {
     background: #FFFFFF !important;
