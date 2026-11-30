@@ -493,3 +493,56 @@ html[data-theme="dark"] .print-stage .slide-note-box {
   border-color: #000000 !important;
   box-shadow: 4px 4px 0 #000000 !important;
 }
+
+/* Export Modal Sticky Footer & Mobile/PC Radio Cards */
+html[data-theme="dark"] .export-modal-footer {
+  background: #272019;
+  border-top-color: #6E5B47;
+}
+
+html[data-theme="dark"] .export-method-card {
+  background: #2A221A;
+  color: var(--ink-black);
+  border-color: #6B5846;
+}
+
+html[data-theme="dark"] .export-method-card:hover {
+  border-color: #A88E72;
+}
+
+html[data-theme="dark"] .export-method-card.active {
+  background: var(--accent-mint);
+  color: #18130F;
+  border-color: #0A0705;
+  box-shadow: 3px 3px 0 #0A0705;
+}
+
+html[data-theme="dark"] .export-radio-dot {
+  border-color: #A88E72;
+  background: #1C1611;
+}
+
+html[data-theme="dark"] .export-method-card.active .export-radio-dot {
+  border-color: #18130F;
+  background: #FFFFFF;
+}
+
+html[data-theme="dark"] .export-method-card.active .export-radio-dot::after {
+  background: #18130F;
+}
+
+html[data-theme="dark"] .export-tag-mobile {
+  background: var(--accent-yellow);
+  color: #18130F;
+  border-color: #0A0705;
+}
+
+html[data-theme="dark"] .export-tag-pc {
+  background: #18130F;
+  color: #FFF4E4;
+  border-color: #6E5B47;
+}
+
+html[data-theme="dark"] .export-method-card.active .export-tag-pc {
+  border-color: #0A0705;
+}

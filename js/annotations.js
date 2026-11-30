@@ -354,12 +354,23 @@ function isMobileExportDevice() {
 function setExportMode(mode, manual = false) {
   exportMode = mode === 'direct' ? 'direct' : 'print';
   if (manual) exportModeManual = true;
-  if (el.btnExportModeDirect) el.btnExportModeDirect.classList.toggle('active', exportMode === 'direct');
-  if (el.btnExportModePrint) el.btnExportModePrint.classList.toggle('active', exportMode === 'print');
+  if (el.btnExportModeDirect) {
+    el.btnExportModeDirect.classList.toggle('active', exportMode === 'direct');
+    el.btnExportModeDirect.setAttribute('aria-checked', String(exportMode === 'direct'));
+  }
+  if (el.btnExportModePrint) {
+    el.btnExportModePrint.classList.toggle('active', exportMode === 'print');
+    el.btnExportModePrint.setAttribute('aria-checked', String(exportMode === 'print'));
+  }
   if (el.exportModeHint) {
     el.exportModeHint.innerHTML = exportMode === 'direct'
-      ? 'Downloads an exact <strong>16:9 widescreen .pdf</strong> directly (recommended for mobile &amp; tablets).'
-      : 'Exports as exact <strong>16:9 widescreen</strong>. Choose <strong>Save as PDF</strong> with <strong>Background graphics</strong> enabled.';
+      ? 'Best for <strong>Mobile</strong> (also works on PC): downloads an exact <strong>16:9 widescreen .pdf</strong> directly.'
+      : 'Best for <strong>PC</strong>: exports crisp <strong>16:9 widescreen</strong> slides. Pick <strong>Save as PDF</strong> with <strong>Background graphics</strong> on.';
+  }
+  if (el.btnConfirmExportPdf && !isExportingPdf) {
+    el.btnConfirmExportPdf.textContent = exportMode === 'direct'
+      ? 'EXPORT DIRECT PDF'
+      : 'EXPORT PDF (PRINT)';
   }
 }
 

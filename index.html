@@ -22,10 +22,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=26.11.30.8" />
-  <link rel="stylesheet" href="css/presentation.css?v=26.11.30.8" />
-  <link rel="stylesheet" href="css/annotations.css?v=26.11.30.8" />
-  <link rel="stylesheet" href="css/dark.css?v=26.11.30.8" />
+  <link rel="stylesheet" href="css/base.css?v=26.11.30.9" />
+  <link rel="stylesheet" href="css/presentation.css?v=26.11.30.9" />
+  <link rel="stylesheet" href="css/annotations.css?v=26.11.30.9" />
+  <link rel="stylesheet" href="css/dark.css?v=26.11.30.9" />
 </head>
 <body>
 
@@ -46,7 +46,7 @@
         </div>
       </div>
       <div class="header-actions">
-        <span id="appVersion" class="version-tag" title="Build version">v26.11.30.8</span>
+        <span id="appVersion" class="version-tag" title="Build version">v26.11.30.9</span>
         <button id="btnOpenGuide" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">? How to Use</button>
         <button id="btnExportPdfSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button" disabled>Export PDF</button>
         <button id="btnOpenSettingsSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">&#9881; Settings</button>
@@ -425,15 +425,41 @@ Tokyo has been Japan's capital since 1868.</pre>
        4. EXPORT PDF MODAL & PRINT STAGE
        ===================================================================== -->
   <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
-    <div class="modal-card">
+    <div class="modal-card export-modal-card">
       <div class="modal-header">
         <h3 id="exportModalTitle" class="modal-title">Export Slides &amp; Notes to PDF</h3>
         <button id="btnCloseExport" class="nb-btn nb-btn-sm" type="button">&times; CLOSE</button>
       </div>
 
-      <div class="modal-body">
+      <div class="modal-body export-modal-body">
         <div class="setting-group">
-          <span class="field-label">Slides to Export</span>
+          <span class="field-label">1. Choose Export Method (Select One)</span>
+          <div class="export-method-grid" role="radiogroup" aria-label="PDF export method">
+            <button type="button" id="btnExportModeDirect" class="export-method-card" role="radio" aria-checked="false">
+              <span class="export-method-top">
+                <span class="export-radio-dot" aria-hidden="true"></span>
+                <span class="export-device-tag export-tag-mobile">MOBILE</span>
+              </span>
+              <span class="export-method-title">Direct PDF File</span>
+              <span class="export-method-desc">Saves .pdf directly (works on PC too)</span>
+            </button>
+
+            <button type="button" id="btnExportModePrint" class="export-method-card active" role="radio" aria-checked="true">
+              <span class="export-method-top">
+                <span class="export-radio-dot" aria-hidden="true"></span>
+                <span class="export-device-tag export-tag-pc">PC</span>
+              </span>
+              <span class="export-method-title">Print Dialog (Vector)</span>
+              <span class="export-method-desc">Sharp text via Save as PDF</span>
+            </button>
+          </div>
+          <div id="exportModeHint" class="export-mode-hint">
+            Best for <strong>PC</strong>: exports crisp <strong>16:9 widescreen</strong> slides. Pick <strong>Save as PDF</strong> with <strong>Background graphics</strong> on.
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="field-label">2. Slides to Export</span>
           <div style="display:flex; flex-direction:column; gap:0.45rem;">
             <label class="toggle-row" style="justify-content:flex-start; gap:0.6rem; cursor:pointer;">
               <input type="radio" name="exportScope" value="all" checked class="nb-checkbox" />
@@ -450,42 +476,35 @@ Tokyo has been Japan's capital since 1868.</pre>
           </div>
         </div>
 
-        <div class="toggle-row">
-          <label for="chkExportAnswers">Include revealed answers</label>
-          <input id="chkExportAnswers" type="checkbox" class="nb-checkbox" checked />
-        </div>
-
-        <div class="toggle-row">
-          <label for="chkExportExplanations">Include explanations</label>
-          <input id="chkExportExplanations" type="checkbox" class="nb-checkbox" checked />
-        </div>
-
-        <div class="toggle-row">
-          <label for="chkExportNotes">Include drawings &amp; typed slide notes</label>
-          <input id="chkExportNotes" type="checkbox" class="nb-checkbox" checked />
-        </div>
-
-        <div class="toggle-row">
-          <label for="chkExportPageNumbers">Include page numbers</label>
-          <input id="chkExportPageNumbers" type="checkbox" class="nb-checkbox" checked />
-        </div>
-
         <div class="setting-group">
-          <span class="field-label">Export Method</span>
-          <div class="segmented-group">
-            <button type="button" id="btnExportModeDirect" class="seg-btn">Direct PDF File</button>
-            <button type="button" id="btnExportModePrint" class="seg-btn active">Print Dialog (Vector)</button>
+          <span class="field-label">3. Include in PDF</span>
+          <div style="display:flex; flex-direction:column; gap:0.45rem;">
+            <div class="toggle-row">
+              <label for="chkExportAnswers">Include revealed answers</label>
+              <input id="chkExportAnswers" type="checkbox" class="nb-checkbox" checked />
+            </div>
+
+            <div class="toggle-row">
+              <label for="chkExportExplanations">Include explanations</label>
+              <input id="chkExportExplanations" type="checkbox" class="nb-checkbox" checked />
+            </div>
+
+            <div class="toggle-row">
+              <label for="chkExportNotes">Include drawings &amp; typed slide notes</label>
+              <input id="chkExportNotes" type="checkbox" class="nb-checkbox" checked />
+            </div>
+
+            <div class="toggle-row">
+              <label for="chkExportPageNumbers">Include page numbers</label>
+              <input id="chkExportPageNumbers" type="checkbox" class="nb-checkbox" checked />
+            </div>
           </div>
         </div>
+      </div>
 
-        <div id="exportModeHint" style="font-family:var(--font-mono); font-size:0.75rem; color:var(--ink-muted); line-height:1.45;">
-          Exports as exact <strong>16:9 widescreen</strong>. Choose <strong>Save as PDF</strong> with <strong>Background graphics</strong> enabled.
-        </div>
-
-        <div style="display:flex; gap:0.6rem; justify-content:space-between; flex-wrap:wrap;">
-          <button id="btnClearAllNotes" class="nb-btn nb-btn-sm" type="button">Clear All Saved Notes</button>
-          <button id="btnConfirmExportPdf" class="nb-btn nb-btn-orange" type="button">EXPORT PDF</button>
-        </div>
+      <div class="modal-footer export-modal-footer">
+        <button id="btnClearAllNotes" class="nb-btn nb-btn-sm" type="button">Clear Saved Notes</button>
+        <button id="btnConfirmExportPdf" class="nb-btn nb-btn-orange export-confirm-btn" type="button">EXPORT PDF (PC)</button>
       </div>
     </div>
   </div>
@@ -543,14 +562,14 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/telemetry.js?v=26.11.30.8"></script>
-  <script defer src="js/state.js?v=26.11.30.8"></script>
-  <script defer src="js/media.js?v=26.11.30.8"></script>
-  <script defer src="js/anki.js?v=26.11.30.8"></script>
-  <script defer src="js/parser.js?v=26.11.30.8"></script>
-  <script defer src="js/player.js?v=26.11.30.8"></script>
-  <script defer src="js/annotations.js?v=26.11.30.8"></script>
-  <script defer src="js/app.js?v=26.11.30.8"></script>
+  <script defer src="js/telemetry.js?v=26.11.30.9"></script>
+  <script defer src="js/state.js?v=26.11.30.9"></script>
+  <script defer src="js/media.js?v=26.11.30.9"></script>
+  <script defer src="js/anki.js?v=26.11.30.9"></script>
+  <script defer src="js/parser.js?v=26.11.30.9"></script>
+  <script defer src="js/player.js?v=26.11.30.9"></script>
+  <script defer src="js/annotations.js?v=26.11.30.9"></script>
+  <script defer src="js/app.js?v=26.11.30.9"></script>
   <!-- Optional Voice Plugin: set false to disable without deleting, or delete plugins/voice/ -->
   <script>
     window.FLASHDECK_VOICE_ENABLED = true;
