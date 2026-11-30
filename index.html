@@ -13,7 +13,30 @@
   <script>
     try {
       var s = JSON.parse(localStorage.getItem('flashdeck_settings_v1') || '{}');
-      if (s && s.darkMode) document.documentElement.setAttribute('data-theme', 'dark');
+      var root = document.documentElement;
+      var isDark = Boolean(s && s.darkMode);
+      var style = (s && s.uiStyle === 'classic') ? 'classic' : 'soft';
+      root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      root.setAttribute('data-ui-style', style);
+      var lw = Number(s && s.lineWidth);
+      if (lw >= 1 && lw <= 4) {
+        root.style.setProperty('--line-width', lw + 'px');
+        root.style.setProperty('--line-width-sm', Math.max(1, lw - 0.5) + 'px');
+        root.style.setProperty('--line-width-lg', Math.min(4.5, lw + 0.5) + 'px');
+      }
+      var pal = s && s.customPalette && s.customPalette[isDark ? 'dark' : 'light'];
+      if (pal && typeof pal === 'object') {
+        if (pal.bgWorkspace) root.style.setProperty('--bg-workspace', pal.bgWorkspace);
+        if (pal.bgSurface) {
+          root.style.setProperty('--bg-surface', pal.bgSurface);
+          root.style.setProperty('--bg-slide', pal.bgSurface);
+        }
+        if (pal.inkPrimary) root.style.setProperty('--ink-black', pal.inkPrimary);
+        if (pal.borderColor) root.style.setProperty('--border-color', pal.borderColor);
+        if (pal.accentPrimary) root.style.setProperty('--accent-orange', pal.accentPrimary);
+        if (pal.accentHighlight) root.style.setProperty('--accent-yellow', pal.accentHighlight);
+        if (pal.accentActive) root.style.setProperty('--accent-mint', pal.accentActive);
+      }
     } catch (e) {}
   </script>
 
@@ -22,10 +45,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=26.11.30.9" />
-  <link rel="stylesheet" href="css/presentation.css?v=26.11.30.9" />
-  <link rel="stylesheet" href="css/annotations.css?v=26.11.30.9" />
-  <link rel="stylesheet" href="css/dark.css?v=26.11.30.9" />
+  <link rel="stylesheet" href="css/base.css?v=26.11.30.10" />
+  <link rel="stylesheet" href="css/presentation.css?v=26.11.30.10" />
+  <link rel="stylesheet" href="css/annotations.css?v=26.11.30.10" />
+  <link rel="stylesheet" href="css/dark.css?v=26.11.30.10" />
+  <link rel="stylesheet" href="css/theme.css?v=26.11.30.10" />
 </head>
 <body>
 
@@ -46,7 +70,7 @@
         </div>
       </div>
       <div class="header-actions">
-        <span id="appVersion" class="version-tag" title="Build version">v26.11.30.9</span>
+        <span id="appVersion" class="version-tag" title="Build version">v26.11.30.10</span>
         <button id="btnOpenGuide" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">? How to Use</button>
         <button id="btnExportPdfSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button" disabled>Export PDF</button>
         <button id="btnOpenSettingsSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">&#9881; Settings</button>
@@ -335,10 +359,121 @@ Tokyo has been Japan's capital since 1868.</pre>
       </div>
 
       <div class="modal-body">
-        <!-- Dark Mode -->
-        <div class="toggle-row">
-          <label for="btnToggleDarkMode">Dark Mode</label>
-          <button id="btnToggleDarkMode" type="button" class="nb-btn nb-btn-sm" aria-pressed="false">OFF</button>
+        <!-- Customization -->
+        <div class="custom-panel" id="customizationPanel">
+          <div class="custom-panel-head">
+            <span class="custom-panel-title">Customization</span>
+            <button id="btnResetCustomization" type="button" class="nb-btn nb-btn-sm">Reset to Default</button>
+          </div>
+
+          <div class="setting-group">
+            <span class="field-label">Color Mode</span>
+            <div class="segmented-group">
+              <button type="button" id="btnModeLight" class="seg-btn active">Light Mode</button>
+              <button type="button" id="btnModeDark" class="seg-btn">Dark Mode</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="field-label">Visual Style</span>
+            <div class="segmented-group">
+              <button type="button" id="btnUiSoft" class="seg-btn active">Soft (Default)</button>
+              <button type="button" id="btnUiClassic" class="seg-btn">Classic Bold</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label for="setLineWidth" class="field-label" style="margin:0;">Outline &amp; Line Thickness</label>
+              <span id="lineWidthLabel" class="nb-badge">1.5px</span>
+            </div>
+            <input id="setLineWidth" type="range" min="1" max="4" step="0.5" value="1.5" style="width:100%; accent-color:var(--accent-orange); cursor:pointer;" />
+          </div>
+
+          <details class="custom-palette-details" open>
+            <summary class="custom-palette-summary">
+              <span>Custom Color Palette</span>
+              <span id="paletteModeTag" class="custom-palette-mode-tag">Light Palette</span>
+            </summary>
+            <div class="custom-palette-list">
+              <label class="palette-row" for="palBgWorkspace">
+                <span class="palette-info">
+                  <span class="palette-name">Workspace Background</span>
+                  <span class="palette-desc">Outer page &amp; app backdrop</span>
+                </span>
+                <span class="palette-ctrl">
+                  <span id="hexBgWorkspace" class="palette-hex">#F3F3F0</span>
+                  <input id="palBgWorkspace" type="color" class="palette-picker" data-pal-key="bgWorkspace" />
+                </span>
+              </label>
+
+              <label class="palette-row" for="palBgSurface">
+                <span class="palette-info">
+                  <span class="palette-name">Cards &amp; Slide Surface</span>
+                  <span class="palette-desc">Setup panels, modals &amp; slide background</span>
+                </span>
+                <span class="palette-ctrl">
+                  <span id="hexBgSurface" class="palette-hex">#FAF9F6</span>
+                  <input id="palBgSurface" type="color" class="palette-picker" data-pal-key="bgSurface" />
+                </span>
+              </label>
+
+              <label class="palette-row" for="palInkPrimary">
+                <span class="palette-info">
+                  <span class="palette-name">Primary Text</span>
+                  <span class="palette-desc">Headings, questions &amp; button text</span>
+                </span>
+                <span class="palette-ctrl">
+                  <span id="hexInkPrimary" class="palette-hex">#1F1F1E</span>
+                  <input id="palInkPrimary" type="color" class="palette-picker" data-pal-key="inkPrimary" />
+                </span>
+              </label>
+
+              <label class="palette-row" for="palBorderColor">
+                <span class="palette-info">
+                  <span class="palette-name">Outlines &amp; Lines</span>
+                  <span class="palette-desc">Card borders, inputs &amp; button outlines</span>
+                </span>
+                <span class="palette-ctrl">
+                  <span id="hexBorderColor" class="palette-hex">#C4C4BE</span>
+                  <input id="palBorderColor" type="color" class="palette-picker" data-pal-key="borderColor" />
+                </span>
+              </label>
+
+              <label class="palette-row" for="palAccentPrimary">
+                <span class="palette-info">
+                  <span class="palette-name">Primary Action Color</span>
+                  <span class="palette-desc">Start, Reveal, Export buttons &amp; logo</span>
+                </span>
+                <span class="palette-ctrl">
+                  <span id="hexAccentPrimary" class="palette-hex">#D9602B</span>
+                  <input id="palAccentPrimary" type="color" class="palette-picker" data-pal-key="accentPrimary" />
+                </span>
+              </label>
+
+              <label class="palette-row" for="palAccentHighlight">
+                <span class="palette-info">
+                  <span class="palette-name">Header &amp; Badge Color</span>
+                  <span class="palette-desc">Modal headers, badges &amp; highlight buttons</span>
+                </span>
+                <span class="palette-ctrl">
+                  <span id="hexAccentHighlight" class="palette-hex">#EED26B</span>
+                  <input id="palAccentHighlight" type="color" class="palette-picker" data-pal-key="accentHighlight" />
+                </span>
+              </label>
+
+              <label class="palette-row" for="palAccentActive">
+                <span class="palette-info">
+                  <span class="palette-name">Active &amp; Ready Color</span>
+                  <span class="palette-desc">Selected tabs, ready status &amp; answer tags</span>
+                </span>
+                <span class="palette-ctrl">
+                  <span id="hexAccentActive" class="palette-hex">#A6DDD0</span>
+                  <input id="palAccentActive" type="color" class="palette-picker" data-pal-key="accentActive" />
+                </span>
+              </label>
+            </div>
+          </details>
         </div>
 
         <!-- Title Override -->
@@ -562,14 +697,14 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/telemetry.js?v=26.11.30.9"></script>
-  <script defer src="js/state.js?v=26.11.30.9"></script>
-  <script defer src="js/media.js?v=26.11.30.9"></script>
-  <script defer src="js/anki.js?v=26.11.30.9"></script>
-  <script defer src="js/parser.js?v=26.11.30.9"></script>
-  <script defer src="js/player.js?v=26.11.30.9"></script>
-  <script defer src="js/annotations.js?v=26.11.30.9"></script>
-  <script defer src="js/app.js?v=26.11.30.9"></script>
+  <script defer src="js/telemetry.js?v=26.11.30.10"></script>
+  <script defer src="js/state.js?v=26.11.30.10"></script>
+  <script defer src="js/media.js?v=26.11.30.10"></script>
+  <script defer src="js/anki.js?v=26.11.30.10"></script>
+  <script defer src="js/parser.js?v=26.11.30.10"></script>
+  <script defer src="js/player.js?v=26.11.30.10"></script>
+  <script defer src="js/annotations.js?v=26.11.30.10"></script>
+  <script defer src="js/app.js?v=26.11.30.10"></script>
   <!-- Optional Voice Plugin: set false to disable without deleting, or delete plugins/voice/ -->
   <script>
     window.FLASHDECK_VOICE_ENABLED = true;

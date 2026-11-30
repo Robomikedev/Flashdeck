@@ -693,8 +693,8 @@
         color: var(--ink-muted, #555);
       }
       html[data-theme="dark"] .voice-settings-panel {
-        background: #272019;
-        border-color: #6E5B47;
+        background: var(--bg-subtle, #1A1A1A);
+        border-color: var(--border-color, #303030);
       }
     `;
     document.head.appendChild(style);

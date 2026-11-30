@@ -222,32 +222,32 @@
         font-size: 0.9rem;
       }
       html[data-theme="dark"] .fb-backdrop {
-        background: rgba(12, 8, 5, 0.74);
+        background: rgba(0, 0, 0, 0.76);
       }
       html[data-theme="dark"] .fb-star-btn {
-        background: #2C231B;
-        color: #6E5B47;
-        border-color: #7A6652;
-        box-shadow: 2.5px 2.5px 0 #0A0705;
+        background: #1B1B1B;
+        color: #5C5C5C;
+        border-color: var(--border-color, #303030);
+        box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.45));
       }
       html[data-theme="dark"] .fb-star-btn.filled {
-        background: var(--accent-yellow, #F5C832);
-        color: #18130F;
-        border-color: #0A0705;
+        background: var(--accent-yellow, #E0BE4A);
+        color: #111111;
+        border-color: #050505;
       }
       html[data-theme="dark"] .fb-star-btn.preview {
-        background: #4A3819;
-        color: #F5C832;
-        border-color: #F5C832;
+        background: #2C2514;
+        color: var(--accent-yellow, #E0BE4A);
+        border-color: var(--accent-yellow, #E0BE4A);
       }
       html[data-theme="dark"] .fb-status.error {
-        background: #3D1D1A;
+        background: #2B1515;
         color: #FFC4BD;
-        border-color: #FF6B5A;
+        border-color: #E05A4F;
       }
       html[data-theme="dark"] .fb-settings-row {
-        background: #29211A;
-        border-color: #5E4E3E;
+        background: var(--bg-subtle, #1A1A1A);
+        border-color: var(--border-color, #303030);
       }
     `;
     document.head.appendChild(style);

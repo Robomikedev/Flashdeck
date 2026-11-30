@@ -117,14 +117,145 @@ function renderSetupPreview() {
 /* -------------------------------------------------------------------
    7. SETTINGS SYNC & APPLICATION
    ------------------------------------------------------------------- */
+function blendHexColors(hexA, hexB, weightB) {
+  const parse = (h) => {
+    const c = String(h || '').replace('#', '');
+    if (c.length !== 6) return null;
+    return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+  };
+  const a = parse(hexA);
+  const b = parse(hexB);
+  if (!a || !b) return hexA;
+  const r = Math.round(a[0] * (1 - weightB) + b[0] * weightB);
+  const g = Math.round(a[1] * (1 - weightB) + b[1] * weightB);
+  const bl = Math.round(a[2] * (1 - weightB) + b[2] * weightB);
+  return '#' + [r, g, bl].map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
+function getActiveThemeDefaults(s) {
+  const styleKey = s.uiStyle === 'classic' ? 'classic' : 'soft';
+  const modeKey = s.darkMode ? 'dark' : 'light';
+  return THEME_PRESETS[styleKey][modeKey];
+}
+
+function applyThemeCustomization(s) {
+  const root = document.documentElement;
+  const modeKey = s.darkMode ? 'dark' : 'light';
+  const styleKey = s.uiStyle === 'classic' ? 'classic' : 'soft';
+  const defaults = getActiveThemeDefaults(s);
+  const overrides = (s.customPalette && s.customPalette[modeKey]) ? s.customPalette[modeKey] : {};
+
+  root.setAttribute('data-theme', modeKey);
+  root.setAttribute('data-ui-style', styleKey);
+
+  // Dynamic line thickness
+  const lw = Math.min(4, Math.max(1, Number(s.lineWidth) || (styleKey === 'classic' ? 3 : 1.5)));
+  root.style.setProperty('--line-width', `${lw}px`);
+  root.style.setProperty('--line-width-sm', `${Math.max(1, lw - 0.5)}px`);
+  root.style.setProperty('--line-width-lg', `${Math.min(4.5, lw + 0.5)}px`);
+
+  const setOrClear = (cssVar, val) => {
+    if (val) root.style.setProperty(cssVar, val);
+    else root.style.removeProperty(cssVar);
+  };
+
+  // Apply custom palette overrides (or fall back cleanly to preset CSS tokens)
+  setOrClear('--bg-workspace', overrides.bgWorkspace || '');
+
+  if (overrides.bgSurface) {
+    root.style.setProperty('--bg-surface', overrides.bgSurface);
+    root.style.setProperty('--bg-slide', overrides.bgSurface);
+    root.style.setProperty('--bg-subtle', blendHexColors(overrides.bgSurface, s.darkMode ? '#FFFFFF' : '#000000', s.darkMode ? 0.06 : 0.05));
+  } else {
+    root.style.removeProperty('--bg-surface');
+    root.style.removeProperty('--bg-slide');
+    root.style.removeProperty('--bg-subtle');
+  }
+
+  if (overrides.inkPrimary) {
+    const surfaceRef = overrides.bgSurface || defaults.bgSurface;
+    root.style.setProperty('--ink-black', overrides.inkPrimary);
+    root.style.setProperty('--ink-muted', blendHexColors(overrides.inkPrimary, surfaceRef, 0.38));
+  } else {
+    root.style.removeProperty('--ink-black');
+    root.style.removeProperty('--ink-muted');
+  }
+
+  if (overrides.borderColor) {
+    const surfaceRef = overrides.bgSurface || defaults.bgSurface;
+    root.style.setProperty('--border-color', overrides.borderColor);
+    root.style.setProperty('--border-mid', overrides.borderColor);
+    root.style.setProperty('--border-soft', blendHexColors(overrides.borderColor, surfaceRef, 0.35));
+  } else {
+    root.style.removeProperty('--border-color');
+    root.style.removeProperty('--border-mid');
+    root.style.removeProperty('--border-soft');
+  }
+
+  if (overrides.accentPrimary) {
+    root.style.setProperty('--accent-orange', overrides.accentPrimary);
+    root.style.setProperty('--btn-orange-text', getContrastTextColor(overrides.accentPrimary));
+  } else {
+    root.style.removeProperty('--accent-orange');
+    root.style.removeProperty('--btn-orange-text');
+  }
+
+  if (overrides.accentHighlight) {
+    root.style.setProperty('--accent-yellow', overrides.accentHighlight);
+    root.style.setProperty('--btn-yellow-text', getContrastTextColor(overrides.accentHighlight));
+  } else {
+    root.style.removeProperty('--accent-yellow');
+    root.style.removeProperty('--btn-yellow-text');
+  }
+
+  if (overrides.accentActive) {
+    root.style.setProperty('--accent-mint', overrides.accentActive);
+    root.style.setProperty('--btn-mint-text', getContrastTextColor(overrides.accentActive));
+  } else {
+    root.style.removeProperty('--accent-mint');
+    root.style.removeProperty('--btn-mint-text');
+  }
+
+  // Update browser theme-color meta tag
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', s.darkMode ? (overrides.bgWorkspace || defaults.bgWorkspace) : (overrides.accentPrimary || defaults.accentPrimary));
+  }
+
+  // Sync Customization UI controls
+  if (el.btnModeLight) el.btnModeLight.classList.toggle('active', !s.darkMode);
+  if (el.btnModeDark) el.btnModeDark.classList.toggle('active', Boolean(s.darkMode));
+  if (el.btnUiSoft) el.btnUiSoft.classList.toggle('active', styleKey === 'soft');
+  if (el.btnUiClassic) el.btnUiClassic.classList.toggle('active', styleKey === 'classic');
+  if (el.setLineWidth) el.setLineWidth.value = String(lw);
+  if (el.lineWidthLabel) el.lineWidthLabel.textContent = `${lw}px`;
+  if (el.paletteModeTag) el.paletteModeTag.textContent = s.darkMode ? 'Dark Palette' : 'Light Palette';
+
+  const paletteBindings = [
+    ['bgWorkspace', el.palBgWorkspace, 'hexBgWorkspace'],
+    ['bgSurface', el.palBgSurface, 'hexBgSurface'],
+    ['inkPrimary', el.palInkPrimary, 'hexInkPrimary'],
+    ['borderColor', el.palBorderColor, 'hexBorderColor'],
+    ['accentPrimary', el.palAccentPrimary, 'hexAccentPrimary'],
+    ['accentHighlight', el.palAccentHighlight, 'hexAccentHighlight'],
+    ['accentActive', el.palAccentActive, 'hexAccentActive']
+  ];
+  paletteBindings.forEach(([key, inputEl, hexId]) => {
+    const val = (overrides[key] || defaults[key]).toUpperCase();
+    if (inputEl) inputEl.value = val;
+    const hexEl = document.getElementById(hexId);
+    if (hexEl) hexEl.textContent = val;
+  });
+}
+
 function applySettingsToUI() {
   const s = state.settings;
 
-  // CSS variables
+  // CSS variables & theme customization
+  applyThemeCustomization(s);
   document.documentElement.style.setProperty('--banner-bg', s.bannerColor);
   document.documentElement.style.setProperty('--banner-text', getContrastTextColor(s.bannerColor));
   document.documentElement.style.setProperty('--slide-scale', String(s.fontScale / 100));
-  document.documentElement.setAttribute('data-theme', s.darkMode ? 'dark' : 'light');
 
   if (el.btnToggleDarkMode) {
     el.btnToggleDarkMode.textContent = s.darkMode ? 'ON' : 'OFF';

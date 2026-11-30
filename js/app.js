@@ -134,6 +134,79 @@ if (el.btnToggleDarkMode) {
   });
 }
 
+if (el.btnModeLight) {
+  el.btnModeLight.addEventListener('click', () => {
+    state.settings.darkMode = false;
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+if (el.btnModeDark) {
+  el.btnModeDark.addEventListener('click', () => {
+    state.settings.darkMode = true;
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+if (el.btnUiSoft) {
+  el.btnUiSoft.addEventListener('click', () => {
+    state.settings.uiStyle = 'soft';
+    if (Number(state.settings.lineWidth) === 3) state.settings.lineWidth = 1.5;
+    if ((state.settings.bannerColor || '').toUpperCase() === '#FF5200') {
+      state.settings.bannerColor = '#D9602B';
+    }
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+if (el.btnUiClassic) {
+  el.btnUiClassic.addEventListener('click', () => {
+    state.settings.uiStyle = 'classic';
+    if (Number(state.settings.lineWidth) === 1.5) state.settings.lineWidth = 3;
+    if ((state.settings.bannerColor || '').toUpperCase() === '#D9602B') {
+      state.settings.bannerColor = '#FF5200';
+    }
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+if (el.setLineWidth) {
+  el.setLineWidth.addEventListener('input', (e) => {
+    state.settings.lineWidth = Number(e.target.value);
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+document.querySelectorAll('.palette-picker').forEach((picker) => {
+  picker.addEventListener('input', (e) => {
+    const key = e.target.dataset.palKey;
+    if (!key) return;
+    const modeKey = state.settings.darkMode ? 'dark' : 'light';
+    if (!state.settings.customPalette) state.settings.customPalette = { light: {}, dark: {} };
+    if (!state.settings.customPalette[modeKey]) state.settings.customPalette[modeKey] = {};
+    state.settings.customPalette[modeKey][key] = e.target.value;
+    saveSettings();
+    applySettingsToUI();
+  });
+});
+
+if (el.btnResetCustomization) {
+  el.btnResetCustomization.addEventListener('click', () => {
+    state.settings.uiStyle = 'soft';
+    state.settings.lineWidth = 1.5;
+    state.settings.customPalette = { light: {}, dark: {} };
+    state.settings.bannerColor = DEFAULT_SETTINGS.bannerColor;
+    saveSettings();
+    applySettingsToUI();
+    showToast('Customization reset to default.');
+  });
+}
+
 el.btnStyleClean.addEventListener('click', () => {
   state.settings.frameStyle = 'clean';
   saveSettings();

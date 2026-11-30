@@ -60,10 +60,56 @@ const STORAGE_KEYS = {
   NOTES: 'flashdeck_notes_v1'
 };
 
+const THEME_PRESETS = {
+  soft: {
+    light: {
+      bgWorkspace: '#F3F3F0',
+      bgSurface: '#FAF9F6',
+      inkPrimary: '#1F1F1E',
+      borderColor: '#C4C4BE',
+      accentPrimary: '#D9602B',
+      accentHighlight: '#EED26B',
+      accentActive: '#A6DDD0'
+    },
+    dark: {
+      bgWorkspace: '#0B0B0B',
+      bgSurface: '#141414',
+      inkPrimary: '#ECECEC',
+      borderColor: '#303030',
+      accentPrimary: '#E06834',
+      accentHighlight: '#E0BE4A',
+      accentActive: '#5DBBA6'
+    }
+  },
+  classic: {
+    light: {
+      bgWorkspace: '#F4F4EE',
+      bgSurface: '#FFFFFF',
+      inkPrimary: '#000000',
+      borderColor: '#000000',
+      accentPrimary: '#FF5200',
+      accentHighlight: '#FFD600',
+      accentActive: '#B8F2E6'
+    },
+    dark: {
+      bgWorkspace: '#080808',
+      bgSurface: '#141414',
+      inkPrimary: '#F2F2F2',
+      borderColor: '#484848',
+      accentPrimary: '#FF5200',
+      accentHighlight: '#FFD600',
+      accentActive: '#7FDCC8'
+    }
+  }
+};
+
 const DEFAULT_SETTINGS = {
   titleOverride: '',
-  bannerColor: '#FF5200',
+  bannerColor: '#D9602B',
   darkMode: false,
+  uiStyle: 'soft',          // 'soft' | 'classic'
+  lineWidth: 1.5,           // 1 - 4 (px)
+  customPalette: { light: {}, dark: {} },
   frameStyle: 'clean',      // 'clean' | 'brutalist'
   fontScale: 100,           // 80 - 150
   numberingMode: 'original',// 'original' | 'sequential'
@@ -161,6 +207,21 @@ const el = {
   setTitleOverride: document.getElementById('setTitleOverride'),
   setCustomColor: document.getElementById('setCustomColor'),
   btnToggleDarkMode: document.getElementById('btnToggleDarkMode'),
+  btnModeLight: document.getElementById('btnModeLight'),
+  btnModeDark: document.getElementById('btnModeDark'),
+  btnUiSoft: document.getElementById('btnUiSoft'),
+  btnUiClassic: document.getElementById('btnUiClassic'),
+  setLineWidth: document.getElementById('setLineWidth'),
+  lineWidthLabel: document.getElementById('lineWidthLabel'),
+  paletteModeTag: document.getElementById('paletteModeTag'),
+  btnResetCustomization: document.getElementById('btnResetCustomization'),
+  palBgWorkspace: document.getElementById('palBgWorkspace'),
+  palBgSurface: document.getElementById('palBgSurface'),
+  palInkPrimary: document.getElementById('palInkPrimary'),
+  palBorderColor: document.getElementById('palBorderColor'),
+  palAccentPrimary: document.getElementById('palAccentPrimary'),
+  palAccentHighlight: document.getElementById('palAccentHighlight'),
+  palAccentActive: document.getElementById('palAccentActive'),
   btnStyleClean: document.getElementById('btnStyleClean'),
   btnStyleBrutalist: document.getElementById('btnStyleBrutalist'),
   setFontScale: document.getElementById('setFontScale'),
@@ -263,7 +324,15 @@ function loadSavedState() {
   try {
     const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
     if (savedSettings) {
-      state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) };
+      const parsed = JSON.parse(savedSettings);
+      state.settings = {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        customPalette: {
+          light: { ...(parsed?.customPalette?.light || {}) },
+          dark: { ...(parsed?.customPalette?.dark || {}) }
+        }
+      };
     }
     const savedNotes = localStorage.getItem(STORAGE_KEYS.NOTES);
     if (savedNotes) {
