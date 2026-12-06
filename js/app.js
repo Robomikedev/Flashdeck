@@ -126,14 +126,6 @@ el.setCustomColor.addEventListener('input', (e) => {
   applySettingsToUI();
 });
 
-if (el.btnToggleDarkMode) {
-  el.btnToggleDarkMode.addEventListener('click', () => {
-    state.settings.darkMode = !state.settings.darkMode;
-    saveSettings();
-    applySettingsToUI();
-  });
-}
-
 if (el.btnModeLight) {
   el.btnModeLight.addEventListener('click', () => {
     state.settings.darkMode = false;
@@ -633,3 +625,24 @@ if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol))
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
   });
 }
+
+/* --- Strip social/ad tracking params (keeps URL & print footers clean) --- */
+(function cleanTrackingParams() {
+  if (!window.location || !window.history || typeof window.history.replaceState !== 'function') return;
+  if (!/^https?:$/i.test(window.location.protocol) || !window.location.search) return;
+  try {
+    const url = new URL(window.location.href);
+    const trackingKeys = ['fbclid', 'gclid', 'igshid', 'mc_cid', 'mc_eid'];
+    let changed = false;
+    Array.from(url.searchParams.keys()).forEach((k) => {
+      if (trackingKeys.includes(k.toLowerCase()) || /^utm_/i.test(k)) {
+        url.searchParams.delete(k);
+        changed = true;
+      }
+    });
+    if (changed) {
+      const clean = url.pathname + (url.searchParams.toString() ? `?${url.searchParams.toString()}` : '') + url.hash;
+      window.history.replaceState(null, '', clean);
+    }
+  } catch (e) { /* ignore URL parse issues */ }
+})();

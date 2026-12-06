@@ -273,12 +273,6 @@ function applySettingsToUI() {
   document.documentElement.style.setProperty('--banner-text', getContrastTextColor(s.bannerColor));
   document.documentElement.style.setProperty('--slide-scale', String(s.fontScale / 100));
 
-  if (el.btnToggleDarkMode) {
-    el.btnToggleDarkMode.textContent = s.darkMode ? 'ON' : 'OFF';
-    el.btnToggleDarkMode.setAttribute('aria-pressed', String(Boolean(s.darkMode)));
-    el.btnToggleDarkMode.classList.toggle('nb-btn-orange', Boolean(s.darkMode));
-  }
-
   // Sync inputs
   el.quickTitleOverride.value = s.titleOverride;
   el.setTitleOverride.value = s.titleOverride;

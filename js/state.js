@@ -208,7 +208,6 @@ const el = {
   btnCloseSettings: document.getElementById('btnCloseSettings'),
   setTitleOverride: document.getElementById('setTitleOverride'),
   setCustomColor: document.getElementById('setCustomColor'),
-  btnToggleDarkMode: document.getElementById('btnToggleDarkMode'),
   btnModeLight: document.getElementById('btnModeLight'),
   btnModeDark: document.getElementById('btnModeDark'),
   btnUiSoft: document.getElementById('btnUiSoft'),

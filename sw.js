@@ -26,7 +26,20 @@ self.addEventListener('fetch', (event) => {
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+          caches.open(CACHE_NAME).then(async (cache) => {
+            if (url.searchParams.has('v')) {
+              const keys = await cache.keys();
+              await Promise.all(
+                keys
+                  .filter((k) => {
+                    const kUrl = new URL(k.url);
+                    return kUrl.pathname === url.pathname && k.url !== req.url;
+                  })
+                  .map((k) => cache.delete(k))
+              );
+            }
+            await cache.put(req, clone);
+          }).catch(() => {});
         }
         return res;
       })
