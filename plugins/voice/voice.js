@@ -1,8 +1,8 @@
 'use strict';
 
 /* ==========================================================================
-   FLASHDECK DROP-IN VOICE PLUGIN (plugins/voice/voice.js)
-   Self-contained: delete plugins/voice/ or set window.FLASHDECK_VOICE_ENABLED = false
+   FLASHDECK ENGLISH VOICE PLUGIN (plugins/voice/voice.js)
+   Self-contained: set window.FLASHDECK_VOICE_ENABLED = false or delete folder
    ========================================================================== */
 (function initFlashdeckVoicePlugin() {
   if (window.FLASHDECK_VOICE_ENABLED === false) return;
@@ -10,15 +10,128 @@
   window.__FLASHDECK_VOICE_LOADED__ = true;
 
   const STORAGE_KEY = 'flashdeck_voice_settings_v1';
+  const DEFAULT_LANG = 'en-US';
   const DEFAULT_SETTINGS = {
-    autoReadMode: 'off',     // 'off' | 'question' | 'qa'
+    autoReadMode: 'off',   // 'off' | 'question' | 'qa'
     readChoices: true,
     readExplanation: true,
-    expressive: true,        // Dynamic prosody (pitch/rate/pauses) vs flat
-    playAnkiAudio: true,     // Play [sound:...] media if available
-    rate: 1.0,               // 0.7 - 1.8
-    voiceURI: ''             // '' = Auto (Best Natural Voice)
+    playAnkiAudio: true,
+    rate: 1.0,             // 0.7 - 1.6
+    voiceURI: ''           // '' = Auto (Best English Voice)
   };
+
+  // Strict English-only filter (strips non-English languages & novelty voices)
+  const RE_EN_LANG = /^en(?:[-_]|$)/i;
+  const RE_NOVELTY = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|espeak|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+  const RE_NEURAL = /natural|neural|online|wavenet|studio|enhanced|premium|siri|google (us|uk) english/i;
+  const RE_TOP_EN = /\b(aria|jenny|andrew|brian|ava|emma|guy|sonia|ryan|libby|steffan|christopher|michelle|eric|ana|zoe|evan|allison|samantha|daniel|serena|karen|moira|tessa|tom|nicky|aaron)\b|google (us|uk) english/i;
+  const RE_LEGACY = /microsoft (david|mark|zira|george|hazel|susan)\b|\bdesktop\b/i;
+
+  // Compact English + STEM speech normalization rules (WebView/Safari safe)
+  const SPEECH_RULES = [
+    [/\[\[IMG(?:_STACK)?:[^\]]*\]\]/gi, ' '],
+    [/!\[[^\]]*\]\([^)\s]+\)/g, ' '],
+    [/\[(?:img|sound):[^\]]*\]/gi, ' '],
+    [/[\u2018\u2019]/g, "'"],
+    [/[\u201C\u201D]/g, '"'],
+    [/\u2026|\.{3}/g, ', '],
+    [/\s*[\u2013\u2014]\s*/g, ', '],
+    [/_{2,}/g, ' blank '],
+    [/\bsqrt\s*\(([^)]+)\)/gi, ' square root of $1 '],
+    [/\bsqrt\b/gi, 'square root'],
+    [/\u221A\s*\(([^)]+)\)/g, ' square root of $1 '],
+    [/\u221A\s*([A-Za-z0-9.]+)/g, ' square root of $1 '],
+    [/\u221A/g, ' square root of '],
+    [/\u03C0/g, ' pi '],
+    [/\b1\/2\b/g, 'one half'],
+    [/\b1\/3\b/g, 'one third'],
+    [/\b2\/3(?:rds?)?\b/gi, 'two thirds'],
+    [/\b1\/4\b/g, 'one quarter'],
+    [/\b3\/4\b/g, 'three quarters'],
+    [/\b1\/8\b/g, 'one eighth'],
+    [/\b3\/8\b/g, 'three eighths'],
+    [/\b5\/8\b/g, 'five eighths'],
+    [/\b7\/8\b/g, 'seven eighths'],
+    [/\u00B0\s*C\b/g, ' degrees Celsius'],
+    [/\u00B0\s*F\b/g, ' degrees Fahrenheit'],
+    [/\u00B0/g, ' degrees'],
+    [/(\d)\s*\u2033/g, '$1 inches'],
+    [/\bfps(?:\u00B2|\^2)\b/gi, 'feet per second squared'],
+    [/\bips(?:\u00B2|\^2)\b/gi, 'inches per second squared'],
+    [/\bm\/s(?:\u00B2|\^2)\b/gi, 'meters per second squared'],
+    [/\bcm\/s(?:\u00B2|\^2)\b/gi, 'centimeters per second squared'],
+    [/\bft\/s(?:\u00B2|\^2)\b/gi, 'feet per second squared'],
+    [/\bm\/s\b/gi, 'meters per second'],
+    [/\bcm\/s\b/gi, 'centimeters per second'],
+    [/\bft\/s\b/gi, 'feet per second'],
+    [/\bfpm\b/gi, 'feet per minute'],
+    [/\brpm\b/gi, 'R P M'],
+    [/\bpsi\b/gi, 'P S I'],
+    [/\bksi\b/gi, 'K S I'],
+    [/\bkPa\b/g, 'kilopascals'],
+    [/\bMPa\b/g, 'megapascals'],
+    [/\bGPa\b/g, 'gigapascals'],
+    [/\bkW\b/g, 'kilowatts'],
+    [/\bMW\b/g, 'megawatts'],
+    [/\bkJ\b/g, 'kilojoules'],
+    [/\bMJ\b/g, 'megajoules'],
+    [/\bkHz\b/g, 'kilohertz'],
+    [/\bMHz\b/g, 'megahertz'],
+    [/\bHz\b/g, 'hertz'],
+    [/\bsq\.\s*in\.?/gi, 'square inches'],
+    [/\bsq\.\s*ft\.?/gi, 'square feet'],
+    [/\bsq\.\s*cm\.?\b/gi, 'square centimeters'],
+    [/\bsq\.\s*m\.?\b/gi, 'square meters'],
+    [/\bsq\./gi, 'square'],
+    [/\bcu\.\s*in\.?/gi, 'cubic inches'],
+    [/\bcu\.\s*ft\.?/gi, 'cubic feet'],
+    [/\bcu\.\s*m\.?\b/gi, 'cubic meters'],
+    [/(\d)\s*mm\b/g, '$1 millimeters'],
+    [/(\d)\s*cm\b/g, '$1 centimeters'],
+    [/(\d)\s*km\b/g, '$1 kilometers'],
+    [/(\d)\s*kg\b/g, '$1 kilograms'],
+    [/(\d)\s*mg\b/g, '$1 milligrams'],
+    [/(\d)\s*in\.(?!\w)/g, '$1 inches'],
+    [/(\d)\s*ft\.(?!\w)/g, '$1 feet'],
+    [/(\d)\s*lbs?\.(?!\w)/gi, '$1 pounds'],
+    [/\u00B2/g, ' squared'],
+    [/\u00B3/g, ' cubed'],
+    [/\^2\b/g, ' squared'],
+    [/\^3\b/g, ' cubed'],
+    [/\^(-?\d+)/g, ' to the power of $1'],
+    [/(\d)([a-z])(?=\s+(?:squared|cubed)\b)/g, '$1 $2'],
+    [/\be\.g\.,?/gi, 'for example,'],
+    [/\bi\.e\.,?/gi, 'that is,'],
+    [/\betc\./gi, 'et cetera'],
+    [/\bvs\./gi, 'versus'],
+    [/\bapprox\./gi, 'approximately'],
+    [/\bFig\.\s*/gi, 'Figure '],
+    [/\bEq\.\s*/gi, 'Equation '],
+    [/\bNo\.\s*(?=\d)/gi, 'Number '],
+    [/->|\u2192/g, ' leads to '],
+    [/<-|\u2190/g, ' from '],
+    [/!=|\u2260/g, ' is not equal to '],
+    [/>=|\u2265/g, ' greater than or equal to '],
+    [/<=|\u2264/g, ' less than or equal to '],
+    [/\u2248/g, ' approximately '],
+    [/\u00B1/g, ' plus or minus '],
+    [/\u00D7/g, ' times '],
+    [/\u00F7/g, ' divided by '],
+    [/\s*=\s*/g, ' equals '],
+    [/\s+\+\s+/g, ' plus '],
+    [/\b(Volt|Ampere|Joule|Coulomb|Newton|Watt|gram|kilogram|meter|foot|inch|pound)s?\/(Ampere|Volt|Coulomb|second|minute|hour|meter|foot|inch|kg|m|s)\b/gi, '$1 per $2'],
+    [/\band\/or\b/gi, 'and or'],
+    [/\b(he|his|him)\/(she|her)\b/gi, '$1 or $2'],
+    [/\b([A-Za-z]{3,})\/([A-Za-z]{3,})\b/g, '$1 or $2'],
+    [/\b([A-Za-z0-9]+)\/([A-Za-z0-9]+)\b/g, '$1 over $2'],
+    [/\s*\(([^()]{2,120})\)/g, ', $1,'],
+    [/[*_`#]/g, ''],
+    [/,\s*,+/g, ', '],
+    [/\s+([,.;:!?])/g, '$1'],
+    [/,\s*([.?!;:])/g, '$1'],
+    [/:\s*$/, '.'],
+    [/\s+/g, ' ']
+  ];
 
   const hasTTS =
     typeof window !== 'undefined' &&
@@ -26,12 +139,14 @@
     typeof window.SpeechSynthesisUtterance !== 'undefined';
 
   let settings = loadSettings();
-  let availableVoices = [];
+  let englishVoices = [];
   let runToken = 0;
   let pauseTimer = null;
   let startTimer = null;
+  let keepAliveTimer = null;
+  let stallWatchTimer = null;
   let domDebounceTimer = null;
-  let currentUtterance = null; // Prevents Chromium GC from dropping onend
+  let currentUtterance = null;
   let activeAudio = null;
   let isSpeaking = false;
   let lastSlideSig = '';
@@ -41,7 +156,6 @@
   const ui = {
     dockBtn: null,
     modeBtns: [],
-    styleBtns: [],
     voiceSelect: null,
     voiceHint: null,
     rateSlider: null,
@@ -58,7 +172,10 @@
   function loadSettings() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      return Object.assign({}, DEFAULT_SETTINGS, raw || {});
+      const merged = Object.assign({}, DEFAULT_SETTINGS, raw || {});
+      merged.rate = Math.min(1.6, Math.max(0.7, Number(merged.rate) || 1.0));
+      if (!['off', 'question', 'qa'].includes(merged.autoReadMode)) merged.autoReadMode = 'off';
+      return merged;
     } catch (_) {
       return Object.assign({}, DEFAULT_SETTINGS);
     }
@@ -66,55 +183,98 @@
 
   function saveSettings() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        autoReadMode: settings.autoReadMode,
+        readChoices: Boolean(settings.readChoices),
+        readExplanation: Boolean(settings.readExplanation),
+        playAnkiAudio: Boolean(settings.playAnkiAudio),
+        rate: settings.rate,
+        voiceURI: settings.voiceURI || ''
+      }));
     } catch (_) { /* ignore storage quota errors */ }
   }
 
   /* ------------------------------------------------------------------------
-     VOICE SELECTION & NATURALNESS RANKING
+     ENGLISH-ONLY VOICE ENGINE & RANKING
      ------------------------------------------------------------------------ */
-  function rankVoice(v) {
+  function isEnglishVoice(v) {
+    return Boolean(
+      v && v.name &&
+      RE_EN_LANG.test(String(v.lang || '').trim()) &&
+      !RE_NOVELTY.test(String(v.name))
+    );
+  }
+
+  function rankEnglishVoice(v) {
     if (!v) return -999;
-    const name = (v.name || '').toLowerCase();
-    const lang = (v.lang || '').toLowerCase();
+    const name = String(v.name || '');
+    const lang = String(v.lang || '').toLowerCase();
     let score = 0;
 
-    if (/natural|neural|online|wavenet|studio|enhanced|premium/.test(name)) score += 100;
-    if (/aria|jenny|guy|ana|sonia|ryan|samantha|karen|daniel|moira|tessa|serena|ava|allison|google us english|google uk english/.test(name)) score += 45;
-    if (/^en\b/.test(lang)) score += 30;
-    if (/^en[-_]us/.test(lang)) score += 8;
-    if (v.default) score += 5;
-    if (/microsoft zira/.test(name)) score -= 12;
-    if (/espeak|microsoft david|microsoft mark|microsoft george|microsoft hazel|desktop/.test(name)) score -= 28;
+    if (RE_NEURAL.test(name)) score += 140;
+    if (RE_TOP_EN.test(name)) score += 55;
+    if (/^en[-_]us\b/.test(lang)) score += 12;
+    else if (/^en[-_]gb\b/.test(lang)) score += 8;
+    else if (/^en[-_](au|ca)\b/.test(lang)) score += 4;
+    if (!v.localService && /google|microsoft/i.test(name)) score += 20;
+    if (v.default) score += 4;
+    if (RE_LEGACY.test(name)) score -= 50;
     return score;
   }
 
-  function getBestVoice() {
-    if (!availableVoices.length) return null;
-    if (settings.voiceURI) {
-      const exact = availableVoices.find((v) => v.voiceURI === settings.voiceURI || v.name === settings.voiceURI);
+  function formatVoiceLabel(v) {
+    const clean = String(v.name || 'English Voice')
+      .replace(/^Microsoft\s+/i, '')
+      .replace(/\s+Online\s*\(Natural\)/i, '')
+      .replace(/\s*-\s*English\s*\([^)]+\)/i, '')
+      .replace(/\s+Desktop$/i, '')
+      .trim();
+    const region = String(v.lang || DEFAULT_LANG).replace('_', '-');
+    return `${clean} (${region})${RE_NEURAL.test(v.name || '') ? ' \u2605' : ''}`;
+  }
+
+  function getActiveEnglishVoice(preferLocalOnly) {
+    if (!englishVoices.length) return null;
+    if (!preferLocalOnly && settings.voiceURI) {
+      const exact = englishVoices.find(
+        (v) => v.voiceURI === settings.voiceURI || v.name === settings.voiceURI
+      );
       if (exact) return exact;
     }
-    let best = availableVoices[0];
-    let bestScore = rankVoice(best);
-    for (let i = 1; i < availableVoices.length; i++) {
-      const sc = rankVoice(availableVoices[i]);
-      if (sc > bestScore) {
-        best = availableVoices[i];
-        bestScore = sc;
-      }
+    const wantLocal = Boolean(preferLocalOnly) || (typeof navigator !== 'undefined' && navigator.onLine === false);
+    if (wantLocal) {
+      const local = englishVoices.find((v) => v.localService);
+      if (local) return local;
     }
-    return best;
+    return englishVoices[0];
   }
 
   function refreshVoices() {
     if (!hasTTS) return;
     try {
-      const list = window.speechSynthesis.getVoices() || [];
-      if (list.length > 0) {
-        availableVoices = list.slice().sort((a, b) => rankVoice(b) - rankVoice(a));
-        populateVoiceSelect();
+      const raw = window.speechSynthesis.getVoices() || [];
+      if (!raw.length) return;
+
+      const seen = new Set();
+      const list = [];
+      for (let i = 0; i < raw.length; i++) {
+        const v = raw[i];
+        if (!isEnglishVoice(v)) continue;
+        const key = `${String(v.name).toLowerCase()}|${String(v.lang).toLowerCase()}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push(v);
       }
+
+      list.sort((a, b) => rankEnglishVoice(b) - rankEnglishVoice(a));
+      englishVoices = list;
+
+      // Clear any saved non-English or unavailable voice URI
+      if (settings.voiceURI && !englishVoices.some((v) => v.voiceURI === settings.voiceURI || v.name === settings.voiceURI)) {
+        settings.voiceURI = '';
+        saveSettings();
+      }
+      populateVoiceSelect();
     } catch (_) { /* ignore restricted WebView */ }
   }
 
@@ -125,32 +285,29 @@
 
     const autoOpt = document.createElement('option');
     autoOpt.value = '';
-    autoOpt.textContent = 'Auto (Best Natural Voice)';
+    autoOpt.textContent = 'Auto (Best English Voice)';
     ui.voiceSelect.appendChild(autoOpt);
 
-    availableVoices.forEach((v) => {
+    englishVoices.forEach((v) => {
       const opt = document.createElement('option');
       opt.value = v.voiceURI;
-      const tag = /natural|neural|online/i.test(v.name) ? ' ★' : '';
-      opt.textContent = `${v.name} (${v.lang})${tag}`;
+      opt.textContent = formatVoiceLabel(v);
       ui.voiceSelect.appendChild(opt);
     });
 
     ui.voiceSelect.value = prev;
-    if (ui.voiceSelect.value !== prev) {
-      ui.voiceSelect.value = '';
-    }
+    if (ui.voiceSelect.value !== prev) ui.voiceSelect.value = '';
 
     if (ui.voiceHint) {
-      const active = getBestVoice();
+      const active = getActiveEnglishVoice(false);
       ui.voiceHint.textContent = active
-        ? `Active: ${active.name} (${active.lang})`
-        : 'Using browser default voice (Edge/Chrome/Android offer the most natural voices)';
+        ? `Active: ${formatVoiceLabel(active)}`
+        : 'Defaulting to system English (en-US)';
     }
   }
 
   /* ------------------------------------------------------------------------
-     TEXT NORMALIZATION & DYNAMIC PROSODY CHUNKER
+     FLUENT ENGLISH + STEM NORMALIZER & NATURAL CLAUSE CHUNKER
      ------------------------------------------------------------------------ */
   function extractCleanText(node) {
     if (!node) return '';
@@ -159,147 +316,100 @@
     return (clone.textContent || '').replace(/\s+/g, ' ').trim();
   }
 
-  function normalizeForSpeech(raw) {
+  function normalizeForSpeech(raw, stripLeadingNum) {
     if (!raw) return '';
-    return String(raw)
-      .replace(/\[img:[^\]]*\]/gi, ' ')
-      .replace(/\[sound:[^\]]*\]/gi, ' ')
-      .replace(/_{2,}/g, ' blank ')
-      .replace(/->|→/g, ' leads to ')
-      .replace(/<-|←/g, ' from ')
-      .replace(/!=|≠/g, ' is not equal to ')
-      .replace(/>=|≥/g, ' greater than or equal to ')
-      .replace(/<=|≤/g, ' less than or equal to ')
-      .replace(/≈/g, ' approximately ')
-      .replace(/±/g, ' plus or minus ')
-      .replace(/×/g, ' times ')
-      .replace(/÷/g, ' divided by ')
-      .replace(/°\s*C\b/g, ' degrees Celsius')
-      .replace(/°\s*F\b/g, ' degrees Fahrenheit')
-      .replace(/°/g, ' degrees')
-      .replace(/\bm\/s²\b/gi, 'meters per second squared')
-      .replace(/\bm\/s\^2\b/gi, 'meters per second squared')
-      .replace(/\bkPa\b/g, 'kilopascals')
-      .replace(/\bMPa\b/g, 'megapascals')
-      .replace(/\bGPa\b/g, 'gigapascals')
-      .replace(/[*_`#]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    let s = String(raw);
+    if (stripLeadingNum) s = s.replace(/^\s*\d+[\.\)]\s+/, '');
+    s = s.replace(/[\u2080-\u2089]/g, (ch) => String(ch.charCodeAt(0) - 0x2080));
+    for (let i = 0; i < SPEECH_RULES.length; i++) {
+      s = s.replace(SPEECH_RULES[i][0], SPEECH_RULES[i][1]);
+    }
+    return s.trim();
   }
 
-  function splitIntoSentences(text) {
-    const clean = normalizeForSpeech(text);
-    if (!clean) return [];
+  function ensurePeriod(text) {
+    return !text ? '' : (/[.!?]$/.test(text) ? text : `${text}.`);
+  }
 
-    // Split on sentence boundaries without lookbehind (WebView/Safari safe)
-    const rough = clean
-      .replace(/([.!?]+)\s+/g, '$1\n')
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
+  function splitIntoFluentChunks(text, rate) {
+    if (!text) return [];
+    const maxChars = Math.round(Math.min(220, Math.max(130, 195 * (rate || 1.0))));
+    if (text.length <= maxChars) return [text];
 
-    // Sub-split long sentences (>135 chars) on clauses so Chrome never hits the 15s cutoff
+    const sentences = text.replace(/([.!?]+)\s+/g, '$1\n').split('\n').map((s) => s.trim()).filter(Boolean);
     const out = [];
-    rough.forEach((sent) => {
-      if (sent.length <= 135) {
-        out.push(sent);
-        return;
-      }
-      const parts = sent.replace(/([;:,—–])\s+/g, '$1\n').split('\n');
-      let buf = '';
-      parts.forEach((p) => {
-        const piece = p.trim();
-        if (!piece) return;
-        if (buf && (buf.length + piece.length + 1) > 135) {
-          out.push(buf);
-          buf = piece;
-        } else {
-          buf = buf ? `${buf} ${piece}` : piece;
-        }
-      });
-      if (buf) out.push(buf);
-    });
+    let current = '';
 
+    for (let i = 0; i < sentences.length; i++) {
+      const piece = sentences[i];
+      if (current && (current.length + piece.length + 1) <= maxChars) {
+        current = `${current} ${piece}`;
+        continue;
+      }
+      if (current) out.push(current);
+      if (piece.length <= maxChars) {
+        current = piece;
+        continue;
+      }
+      const clauses = piece.replace(/([;:,])\s+/g, '$1\n').split('\n');
+      let buf = '';
+      for (let j = 0; j < clauses.length; j++) {
+        const c = clauses[j].trim();
+        if (!c) continue;
+        if (buf && (buf.length + c.length + 1) > maxChars) {
+          out.push(buf);
+          buf = c;
+        } else {
+          buf = buf ? `${buf} ${c}` : c;
+        }
+      }
+      current = buf;
+    }
+    if (current) out.push(current);
     return out;
   }
 
-  function pushTextChunks(queue, text, role) {
-    const sentences = splitIntoSentences(text);
-    sentences.forEach((sent, idx) => {
-      // Split out parenthetical asides for natural vocal drop
-      const segments = settings.expressive
-        ? sent.split(/(\([^)]{2,90}\))/g).map((s) => s.trim()).filter(Boolean)
-        : [sent];
-
-      segments.forEach((seg) => {
-        const isParen = /^\(.*\)$/.test(seg);
-        const speakText = isParen ? seg.slice(1, -1).trim() : seg;
-        if (!speakText) return;
-
-        let pitch = 1.0;
-        let rateMul = 1.0;
-        let pauseAfterMs = 130;
-
-        if (settings.expressive) {
-          const isQuestion = /\?$/.test(speakText);
-          const isExclaim = /!$/.test(speakText);
-          const wave = ((idx % 3) - 1) * 0.025; // Subtle non-monotonous contour
-
-          if (role === 'question') {
-            pitch = isParen ? 0.94 : (isQuestion ? 1.07 : (isExclaim ? 1.05 : 1.0 + wave));
-            rateMul = isParen ? 1.05 : (isQuestion ? 1.01 : 0.99 + ((idx % 2) ? 0.02 : -0.01));
-            pauseAfterMs = isParen ? 140 : (isQuestion ? 270 : 210);
-          } else if (role === 'answer') {
-            pitch = 1.03 + wave * 0.5;
-            rateMul = 0.96;
-            pauseAfterMs = 260;
-          } else if (role === 'explanation') {
-            pitch = isParen ? 0.92 : 0.96 + wave;
-            rateMul = isParen ? 1.05 : 1.02;
-            pauseAfterMs = 220;
-          } else {
-            pitch = 0.98 + wave;
-            rateMul = 1.01;
-            pauseAfterMs = 220;
-          }
-        }
-
-        queue.push({ text: speakText, pitch, rateMul, pauseAfterMs });
-      });
+  function appendBlock(queue, rawText, opts) {
+    const clean = normalizeForSpeech(rawText, Boolean(opts && opts.stripLeadingNum));
+    if (!clean) return;
+    const chunks = splitIntoFluentChunks(ensurePeriod(clean), settings.rate);
+    const endPause = (opts && typeof opts.pauseAfterMs === 'number') ? opts.pauseAfterMs : 80;
+    chunks.forEach((chunk, i) => {
+      queue.push({ text: chunk, pauseAfterMs: i < chunks.length - 1 ? 0 : endPause });
     });
+  }
+
+  function extractChoiceParts(row) {
+    if (!row) return null;
+    const letterNode = row.querySelector('.choice-letter');
+    const textNode = row.querySelector('.choice-text');
+    if (letterNode && textNode) {
+      const letter = (letterNode.textContent || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      const body = extractCleanText(textNode);
+      if (letter && body) return { letter, body };
+    }
+    const raw = extractCleanText(row);
+    if (!raw) return null;
+    const m = raw.match(/^([A-Ha-h]|[1-8])[\.\)\:\-]\s*(.+)$/);
+    return m ? { letter: m[1].toUpperCase(), body: m[2].trim() } : { letter: '', body: raw };
   }
 
   function buildQuestionQueue(flashView) {
     const queue = [];
-    const qEl = flashView.querySelector('.slide-question');
-    const qText = extractCleanText(qEl);
-    if (qText) {
-      pushTextChunks(queue, qText, 'question');
-    }
+    const qText = extractCleanText(flashView.querySelector('.slide-question'));
+    if (qText) appendBlock(queue, qText, { stripLeadingNum: true, pauseAfterMs: 160 });
 
     if (settings.readChoices) {
       const rows = Array.from(flashView.querySelectorAll('.choice-row'));
-      if (rows.length > 0 && queue.length > 0) {
-        queue[queue.length - 1].pauseAfterMs = settings.expressive ? 320 : 180;
-      }
       rows.forEach((row, idx) => {
-        const raw = extractCleanText(row);
-        if (!raw) return;
-        const m = raw.match(/^([A-Ha-h]|[1-8])[\.\)\:\-]\s*(.+)$/);
-        if (m) {
-          queue.push({
-            text: `${m[1]}.`,
-            pitch: settings.expressive ? 1.05 : 1.0,
-            rateMul: 1.0,
-            pauseAfterMs: settings.expressive ? 115 : 80
-          });
-          pushTextChunks(queue, m[2], 'choice');
-        } else {
-          pushTextChunks(queue, raw, 'choice');
-        }
-        if (queue.length > 0 && idx < rows.length - 1) {
-          queue[queue.length - 1].pauseAfterMs = settings.expressive ? 250 : 140;
-        }
+        const parts = extractChoiceParts(row);
+        if (!parts || !parts.body) return;
+        const spoken = normalizeForSpeech(parts.body, false);
+        if (!spoken) return;
+        const phrase = parts.letter ? `${parts.letter}: ${ensurePeriod(spoken)}` : ensurePeriod(spoken);
+        const chunks = splitIntoFluentChunks(phrase, settings.rate);
+        const gap = idx < rows.length - 1 ? 65 : 0;
+        chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : gap }));
       });
     }
     return queue;
@@ -308,95 +418,68 @@
   function buildAnswerQueue(flashView) {
     const queue = [];
     const correctRows = Array.from(flashView.querySelectorAll('.choice-row.is-correct'));
-    let answerParts = [];
 
     if (correctRows.length > 0) {
-      answerParts = correctRows.map(extractCleanText).filter(Boolean);
+      correctRows.forEach((row, idx) => {
+        const parts = extractChoiceParts(row);
+        if (!parts || !parts.body) return;
+        const spoken = normalizeForSpeech(parts.body, false);
+        if (!spoken) return;
+        const prefix = idx === 0
+          ? (parts.letter ? `The answer is ${parts.letter}: ` : 'The answer is: ')
+          : (parts.letter ? `And ${parts.letter}: ` : '');
+        const chunks = splitIntoFluentChunks(ensurePeriod(`${prefix}${spoken}`), settings.rate);
+        chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : 160 }));
+      });
     } else {
       const directBox = flashView.querySelector('.direct-answer-box');
       if (directBox && isElemVisible(directBox)) {
         const directText = extractCleanText(directBox.querySelector('.direct-answer-text') || directBox);
-        if (directText) answerParts.push(directText);
+        const spoken = normalizeForSpeech(directText, false);
+        if (spoken) {
+          const chunks = splitIntoFluentChunks(ensurePeriod(`Answer: ${spoken}`), settings.rate);
+          chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : 160 }));
+        }
       }
-    }
-
-    if (answerParts.length > 0) {
-      queue.push({
-        text: 'Answer.',
-        pitch: settings.expressive ? 1.08 : 1.0,
-        rateMul: settings.expressive ? 1.03 : 1.0,
-        pauseAfterMs: settings.expressive ? 170 : 100
-      });
-      answerParts.forEach((part) => pushTextChunks(queue, part, 'answer'));
     }
 
     if (settings.readExplanation) {
       const expBox = flashView.querySelector('.explanation-box');
       if (expBox && isElemVisible(expBox)) {
         const expText = extractCleanText(expBox.querySelector('.explanation-text') || expBox);
-        if (expText) {
-          if (queue.length > 0) {
-            queue[queue.length - 1].pauseAfterMs = settings.expressive ? 300 : 160;
-          }
-          pushTextChunks(queue, expText, 'explanation');
-        }
+        if (expText) appendBlock(queue, expText, { stripLeadingNum: false, pauseAfterMs: 0 });
       }
     }
-
     return queue;
   }
 
   /* ------------------------------------------------------------------------
-     ANKI [sound:...] AUDIO PLAYBACK (IF PRESENT IN DECK/MEDIA STORE)
+     ANKI [sound:...] AUDIO PLAYBACK
      ------------------------------------------------------------------------ */
-  function findSlideSoundUrls() {
+  async function findSlideSoundUrls() {
     if (!settings.playAnkiAudio) return [];
     if (typeof state === 'undefined' || !Array.isArray(state.deck)) return [];
     const card = state.deck[state.currentIndex];
-    if (!card) return [];
+    if (!card || typeof mediaStore === 'undefined' || typeof mediaStore.resolveUrl !== 'function') return [];
 
-    const blobTexts = [card.question, card.answer, card.directAnswer, card.explanation]
-      .filter(Boolean)
-      .join(' ');
+    const text = [card.question, card.answer, card.directAnswer, card.explanation].filter(Boolean).join(' ');
     const urls = [];
     const re = /\[sound:([^\]]+)\]/gi;
     let m;
-    while ((m = re.exec(blobTexts)) !== null) {
-      const key = m[1].trim();
-      const url = resolveMediaUrl(key);
-      if (url) urls.push(url);
+    while ((m = re.exec(text)) !== null) {
+      try {
+        const url = await mediaStore.resolveUrl(m[1].trim());
+        if (url) urls.push(url);
+      } catch (_) { /* ignore missing media */ }
     }
     return urls;
   }
 
-  function resolveMediaUrl(filename) {
-    if (!filename || typeof mediaStore === 'undefined') return '';
-    try {
-      if (typeof mediaStore.getUrl === 'function') return mediaStore.getUrl(filename) || '';
-      if (typeof mediaStore.get === 'function') {
-        const v = mediaStore.get(filename);
-        return typeof v === 'string' ? v : (v && v.url ? v.url : '');
-      }
-      if (mediaStore.map && typeof mediaStore.map.get === 'function') {
-        const v = mediaStore.map.get(filename) || mediaStore.map.get(filename.toLowerCase());
-        return typeof v === 'string' ? v : (v && v.url ? v.url : '');
-      }
-    } catch (_) { /* ignore */ }
-    return '';
-  }
-
   function playAudioList(urls, token, onDone) {
-    if (!urls.length || token !== runToken) {
-      onDone();
-      return;
-    }
+    if (!urls.length || token !== runToken) { onDone(); return; }
     let idx = 0;
-    function next() {
-      if (token !== runToken || idx >= urls.length) {
-        activeAudio = null;
-        onDone();
-        return;
-      }
+    const next = () => {
+      if (token !== runToken || idx >= urls.length) { activeAudio = null; onDone(); return; }
       try {
         const audio = new Audio(urls[idx++]);
         activeAudio = audio;
@@ -404,29 +487,34 @@
         audio.onerror = next;
         const p = audio.play();
         if (p && typeof p.catch === 'function') p.catch(next);
-      } catch (_) {
-        next();
-      }
-    }
+      } catch (_) { next(); }
+    };
     next();
   }
 
   /* ------------------------------------------------------------------------
-     SPEECH QUEUE RUNNER
+     SPEECH QUEUE RUNNER (NATIVE PROSODY + OFFLINE FALLBACK + CHROMIUM SAFE)
      ------------------------------------------------------------------------ */
+  function clearTimers() {
+    if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
+    if (startTimer) { clearTimeout(startTimer); startTimer = null; }
+    if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
+    if (stallWatchTimer) { clearTimeout(stallWatchTimer); stallWatchTimer = null; }
+  }
+
   function setSpeakingState(active) {
     isSpeaking = active;
     if (ui.dockBtn) {
-      ui.dockBtn.textContent = active ? '⏹ Stop' : '🔊 Read';
+      ui.dockBtn.textContent = active ? '\u23F9 Stop' : '\uD83D\uDD0A Read';
       ui.dockBtn.classList.toggle('nb-btn-orange', active);
       ui.dockBtn.setAttribute('aria-pressed', String(active));
     }
+    if (ui.btnTest) ui.btnTest.textContent = active ? 'Stop Test' : 'Test Voice';
   }
 
   function stopSpeech() {
     runToken++;
-    if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
-    if (startTimer) { clearTimeout(startTimer); startTimer = null; }
+    clearTimers();
     currentUtterance = null;
     if (activeAudio) {
       try { activeAudio.pause(); activeAudio.src = ''; } catch (_) {}
@@ -438,90 +526,115 @@
     setSpeakingState(false);
   }
 
-  function speakQueue(queue, soundUrls = []) {
+  function speakQueue(queue, soundUrls) {
+    const sounds = Array.isArray(soundUrls) ? soundUrls : [];
     stopSpeech();
-    if ((!hasTTS || queue.length === 0) && soundUrls.length === 0) return;
+    if ((!hasTTS || !queue || queue.length === 0) && sounds.length === 0) return;
 
     const token = runToken;
     setSpeakingState(true);
 
     const runTTS = () => {
       if (token !== runToken) return;
-      if (!hasTTS || queue.length === 0) {
-        setSpeakingState(false);
-        return;
-      }
+      if (!hasTTS || !queue || queue.length === 0) { setSpeakingState(false); return; }
 
-      const voice = getBestVoice();
-      const baseRate = Math.min(1.8, Math.max(0.7, Number(settings.rate) || 1.0));
+      let activeVoice = getActiveEnglishVoice(false);
+      let fellBackToLocal = false;
+      const rate = Math.min(1.6, Math.max(0.7, Number(settings.rate) || 1.0));
       let idx = 0;
 
-      function speakNext() {
-        if (token !== runToken) return;
-        if (idx >= queue.length) {
-          currentUtterance = null;
-          setSpeakingState(false);
-          return;
-        }
+      if (activeVoice && !activeVoice.localService) {
+        keepAliveTimer = setInterval(() => {
+          if (token !== runToken) { clearInterval(keepAliveTimer); keepAliveTimer = null; return; }
+          try {
+            if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+              window.speechSynthesis.pause();
+              window.speechSynthesis.resume();
+            }
+          } catch (_) { /* ignore */ }
+        }, 10000);
+      }
 
-        const item = queue[idx++];
+      function speakChunk(item, isRetry) {
+        if (token !== runToken) return;
+        if (stallWatchTimer) { clearTimeout(stallWatchTimer); stallWatchTimer = null; }
+
+        let settled = false;
+        const finishChunk = () => {
+          if (settled || token !== runToken) return;
+          settled = true;
+          if (stallWatchTimer) { clearTimeout(stallWatchTimer); stallWatchTimer = null; }
+          const delay = idx < queue.length ? (item.pauseAfterMs || 0) : 0;
+          if (delay > 0) pauseTimer = setTimeout(speakNext, delay);
+          else speakNext();
+        };
+
         try {
           const utt = new window.SpeechSynthesisUtterance(item.text);
-          if (voice) {
-            utt.voice = voice;
-            utt.lang = voice.lang;
+          if (activeVoice) {
+            utt.voice = activeVoice;
+            utt.lang = activeVoice.lang || DEFAULT_LANG;
+          } else {
+            utt.lang = DEFAULT_LANG;
           }
-          utt.rate = Math.min(2.0, Math.max(0.5, baseRate * (item.rateMul || 1.0)));
-          utt.pitch = Math.min(1.4, Math.max(0.6, item.pitch || 1.0));
+          utt.rate = rate;
+          utt.pitch = 1.0;
           utt.volume = 1.0;
 
           currentUtterance = utt;
-
-          const finishChunk = () => {
-            if (token !== runToken) return;
-            const delay = idx < queue.length ? (item.pauseAfterMs || 140) : 0;
-            if (delay > 0) {
-              pauseTimer = setTimeout(speakNext, delay);
-            } else {
-              speakNext();
-            }
-          };
-
           utt.onend = finishChunk;
           utt.onerror = (ev) => {
             if (token !== runToken) return;
             const errType = ev && ev.error ? ev.error : '';
             if (errType === 'interrupted' || errType === 'canceled') return;
+            // Seamlessly fall back to best local English voice if online voice fails offline
+            if (!isRetry && !fellBackToLocal && activeVoice && !activeVoice.localService) {
+              const localVoice = getActiveEnglishVoice(true);
+              if (localVoice && localVoice !== activeVoice) {
+                fellBackToLocal = true;
+                activeVoice = localVoice;
+                settled = true;
+                if (stallWatchTimer) { clearTimeout(stallWatchTimer); stallWatchTimer = null; }
+                speakChunk(item, true);
+                return;
+              }
+            }
             finishChunk();
           };
 
+          const estMs = Math.max(6500, Math.round((item.text.length / Math.max(0.7, rate)) * 130) + 4000);
+          stallWatchTimer = setTimeout(finishChunk, estMs);
           window.speechSynthesis.speak(utt);
         } catch (_) {
-          setSpeakingState(false);
+          stopSpeech();
         }
       }
 
-      // 30ms tick prevents Chromium/Safari cancel() from swallowing the next utterance
-      startTimer = setTimeout(speakNext, 30);
+      function speakNext() {
+        if (token !== runToken) return;
+        if (idx >= queue.length) {
+          clearTimers();
+          currentUtterance = null;
+          setSpeakingState(false);
+          return;
+        }
+        speakChunk(queue[idx++], false);
+      }
+
+      startTimer = setTimeout(speakNext, 25);
     };
 
-    if (soundUrls.length > 0) {
-      playAudioList(soundUrls, token, runTTS);
-    } else {
-      runTTS();
-    }
+    if (sounds.length > 0) playAudioList(sounds, token, runTTS);
+    else runTTS();
   }
 
-  function speakCurrentSlideManual() {
+  async function speakCurrentSlideManual() {
     const flashView = document.getElementById('flashView');
     if (!flashView || !isElemVisible(flashView)) return;
-    if (isSpeaking) {
-      stopSpeech();
-      return;
-    }
+    if (isSpeaking) { stopSpeech(); return; }
     const revealed = isSlideRevealed(flashView);
     const queue = revealed ? buildAnswerQueue(flashView) : buildQuestionQueue(flashView);
-    const sounds = revealed ? [] : findSlideSoundUrls();
+    const sounds = revealed ? [] : await findSlideSoundUrls();
     speakQueue(queue, sounds);
   }
 
@@ -543,22 +656,17 @@
     const directBox = flashView.querySelector('.direct-answer-box');
     if (directBox && isElemVisible(directBox)) return true;
     const expBox = flashView.querySelector('.explanation-box');
-    if (expBox && isElemVisible(expBox)) return true;
-    return false;
+    return Boolean(expBox && isElemVisible(expBox));
   }
 
   function getSlideSignature(flashView) {
-    const idxPart = (typeof state !== 'undefined' && typeof state.currentIndex === 'number')
-      ? String(state.currentIndex)
-      : '';
+    const idxPart = (typeof state !== 'undefined' && typeof state.currentIndex === 'number') ? String(state.currentIndex) : '';
     const qText = extractCleanText(flashView.querySelector('.slide-question'));
-    const cText = Array.from(flashView.querySelectorAll('.choice-row'))
-      .map(extractCleanText)
-      .join('|');
+    const cText = Array.from(flashView.querySelectorAll('.choice-row')).map(extractCleanText).join('|');
     return `${idxPart}::${qText}::${cText}`;
   }
 
-  function handleSlideDomMutation() {
+  async function handleSlideDomMutation() {
     const flashView = document.getElementById('flashView');
     const visible = Boolean(flashView && isElemVisible(flashView));
 
@@ -576,30 +684,25 @@
     const sig = getSlideSignature(flashView);
     const revealed = isSlideRevealed(flashView);
 
-    // 1. New slide entered
     if (sig && sig !== lastSlideSig) {
       lastSlideSig = sig;
       lastRevealed = revealed;
       stopSpeech();
 
       if (settings.autoReadMode === 'question' || settings.autoReadMode === 'qa') {
-        const sounds = findSlideSoundUrls();
-        const queue = buildQuestionQueue(flashView);
-        speakQueue(queue, sounds);
+        const sounds = await findSlideSoundUrls();
+        if (sig !== lastSlideSig || !wasVisible) return;
+        speakQueue(buildQuestionQueue(flashView), sounds);
       }
       return;
     }
 
-    // 2. Answer revealed on current slide
     if (!lastRevealed && revealed) {
       lastRevealed = true;
-      if (settings.autoReadMode === 'qa') {
-        speakQueue(buildAnswerQueue(flashView));
-      }
+      if (settings.autoReadMode === 'qa') speakQueue(buildAnswerQueue(flashView));
       return;
     }
 
-    // 3. Answer hidden again
     if (lastRevealed && !revealed) {
       lastRevealed = false;
       stopSpeech();
@@ -609,28 +712,17 @@
   function attachSlideObserver() {
     const flashView = document.getElementById('flashView');
     if (!flashView || typeof MutationObserver === 'undefined') return;
-
     const obs = new MutationObserver(() => {
       if (domDebounceTimer) clearTimeout(domDebounceTimer);
       domDebounceTimer = setTimeout(handleSlideDomMutation, 45);
     });
-
-    obs.observe(flashView, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style']
-    });
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stopSpeech();
-    });
-
+    obs.observe(flashView, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech(); });
     window.addEventListener('beforeunload', stopSpeech);
   }
 
   /* ------------------------------------------------------------------------
-     SCOPED STYLES & UI INJECTION (SETTINGS MODAL + CONTROL DOCK)
+     SCOPED STYLES & UI INJECTION (GENERAL SETTINGS TAB + CONTROL DOCK)
      ------------------------------------------------------------------------ */
   function injectStyles() {
     if (document.getElementById('flashdeckVoiceStyles')) return;
@@ -638,20 +730,20 @@
     style.id = 'flashdeckVoiceStyles';
     style.textContent = `
       .voice-settings-panel {
-        border: var(--border-thick, 3px solid #000);
-        border-radius: 6px;
+        border: var(--line-width-sm, 1px) solid var(--border-color, #C2C2BA);
+        border-radius: 8px;
         padding: 0.85rem;
-        background: var(--bg-workspace, #F4F4EE);
+        background: var(--bg-subtle, #F2F2EE);
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0.72rem;
       }
       .voice-panel-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: 0.04em;
@@ -659,50 +751,42 @@
       .voice-seg-3 {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 0.45rem;
-      }
-      .voice-seg-2 {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.45rem;
-      }
-      .voice-select-row {
-        display: flex;
-        gap: 0.45rem;
-        align-items: center;
+        gap: 0.42rem;
       }
       .voice-select {
-        flex: 1;
+        width: 100%;
         min-width: 0;
-        padding: 0.42rem 0.55rem;
-        font-size: 0.86rem;
+        padding: 0.44rem 0.55rem;
+        font-size: 0.85rem;
       }
       .voice-hint {
-        font-size: 0.76rem;
-        color: var(--ink-muted, #555);
+        font-family: var(--font-mono, monospace);
+        font-size: 0.72rem;
+        color: var(--ink-muted, #62625E);
       }
       .voice-range-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 700;
       }
       .voice-unsupported {
         font-size: 0.84rem;
-        color: var(--ink-muted, #555);
+        color: var(--ink-muted, #62625E);
       }
       html[data-theme="dark"] .voice-settings-panel {
-        background: var(--bg-subtle, #1A1A1A);
-        border-color: var(--border-color, #303030);
+        background: var(--bg-subtle, #1B1B1B);
+        border-color: var(--border-color, #2E2E2E);
       }
     `;
     document.head.appendChild(style);
   }
 
   function injectSettingsUI() {
-    const modalBody = document.querySelector('#settingsModal .modal-body');
-    if (!modalBody || document.getElementById('voiceSettingsPanel')) return;
+    const host = document.getElementById('settingsPaneGeneral')
+      || document.querySelector('#settingsModal .modal-body');
+    if (!host || document.getElementById('voiceSettingsPanel')) return;
 
     const panel = document.createElement('div');
     panel.id = 'voiceSettingsPanel';
@@ -710,16 +794,16 @@
 
     if (!hasTTS) {
       panel.innerHTML = `
-        <div class="voice-panel-head"><span>Voice Reading</span></div>
+        <div class="voice-panel-head"><span>Voice Reading (English)</span></div>
         <div class="voice-unsupported">Speech synthesis is not supported in this browser or WebView.</div>
       `;
-      modalBody.appendChild(panel);
+      host.appendChild(panel);
       return;
     }
 
     panel.innerHTML = `
       <div class="voice-panel-head">
-        <span>Voice Reading (Auto-Speak)</span>
+        <span>Voice Reading (English)</span>
         <button id="btnVoiceTest" type="button" class="nb-btn nb-btn-sm">Test Voice</button>
       </div>
 
@@ -733,18 +817,8 @@
       </div>
 
       <div class="setting-group">
-        <label class="field-label">Delivery Style</label>
-        <div class="voice-seg-2">
-          <button type="button" class="seg-btn" data-voice-style="expressive">NATURAL (EXPRESSIVE)</button>
-          <button type="button" class="seg-btn" data-voice-style="flat">FLAT</button>
-        </div>
-      </div>
-
-      <div class="setting-group">
-        <label class="field-label" for="selVoiceChoice">Voice</label>
-        <div class="voice-select-row">
-          <select id="selVoiceChoice" class="nb-input voice-select"></select>
-        </div>
+        <label class="field-label" for="selVoiceChoice">English Voice</label>
+        <select id="selVoiceChoice" class="nb-input voice-select"></select>
         <div id="voiceActiveHint" class="voice-hint"></div>
       </div>
 
@@ -753,7 +827,7 @@
           <label for="rngVoiceRate">Reading Speed</label>
           <span id="lblVoiceRate" class="nb-badge">1.0x</span>
         </div>
-        <input id="rngVoiceRate" type="range" min="0.7" max="1.8" step="0.05" value="1.0" />
+        <input id="rngVoiceRate" type="range" min="0.7" max="1.6" step="0.05" value="1.0" style="width:100%; accent-color:var(--accent-orange); cursor:pointer;" />
       </div>
 
       <label class="toggle-row">
@@ -772,10 +846,9 @@
       </label>
     `;
 
-    modalBody.appendChild(panel);
+    host.appendChild(panel);
 
     ui.modeBtns = Array.from(panel.querySelectorAll('[data-voice-mode]'));
-    ui.styleBtns = Array.from(panel.querySelectorAll('[data-voice-style]'));
     ui.voiceSelect = panel.querySelector('#selVoiceChoice');
     ui.voiceHint = panel.querySelector('#voiceActiveHint');
     ui.rateSlider = panel.querySelector('#rngVoiceRate');
@@ -794,14 +867,6 @@
       });
     });
 
-    ui.styleBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        settings.expressive = btn.dataset.voiceStyle === 'expressive';
-        saveSettings();
-        syncSettingsUI();
-      });
-    });
-
     ui.voiceSelect.addEventListener('change', () => {
       settings.voiceURI = ui.voiceSelect.value;
       saveSettings();
@@ -814,30 +879,15 @@
       syncSettingsUI();
     });
 
-    ui.chkChoices.addEventListener('change', () => {
-      settings.readChoices = ui.chkChoices.checked;
-      saveSettings();
-    });
-
-    ui.chkExplanation.addEventListener('change', () => {
-      settings.readExplanation = ui.chkExplanation.checked;
-      saveSettings();
-    });
-
-    ui.chkAnkiAudio.addEventListener('change', () => {
-      settings.playAnkiAudio = ui.chkAnkiAudio.checked;
-      saveSettings();
-    });
+    ui.chkChoices.addEventListener('change', () => { settings.readChoices = ui.chkChoices.checked; saveSettings(); });
+    ui.chkExplanation.addEventListener('change', () => { settings.readExplanation = ui.chkExplanation.checked; saveSettings(); });
+    ui.chkAnkiAudio.addEventListener('change', () => { settings.playAnkiAudio = ui.chkAnkiAudio.checked; saveSettings(); });
 
     ui.btnTest.addEventListener('click', () => {
-      if (isSpeaking) {
-        stopSpeech();
-        return;
-      }
+      if (isSpeaking) { stopSpeech(); return; }
       const sample = [];
-      pushTextChunks(sample, 'Which law relates stress and strain in the elastic region? (Hint: think of springs.)', 'question');
-      sample.push({ text: 'Answer.', pitch: settings.expressive ? 1.08 : 1.0, rateMul: 1.02, pauseAfterMs: 170 });
-      pushTextChunks(sample, "Hooke's Law!", 'answer');
+      appendBlock(sample, 'Which of the following is the standard acceleration due to gravity in English units?', { pauseAfterMs: 160 });
+      appendBlock(sample, 'The answer is B: 32.2 fps\u00B2.', { pauseAfterMs: 0 });
       speakQueue(sample);
     });
 
@@ -847,7 +897,6 @@
 
   function syncSettingsUI() {
     ui.modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.voiceMode === settings.autoReadMode));
-    ui.styleBtns.forEach((b) => b.classList.toggle('active', (b.dataset.voiceStyle === 'expressive') === Boolean(settings.expressive)));
     if (ui.rateSlider) ui.rateSlider.value = String(settings.rate);
     if (ui.rateLabel) ui.rateLabel.textContent = `${Number(settings.rate).toFixed(2).replace(/0$/, '')}x`;
     if (ui.chkChoices) ui.chkChoices.checked = Boolean(settings.readChoices);
@@ -864,7 +913,7 @@
     btn.id = 'btnVoiceSpeak';
     btn.type = 'button';
     btn.className = 'nb-btn nb-btn-sm';
-    btn.textContent = '🔊 Read';
+    btn.textContent = '\uD83D\uDD0A Read';
     btn.title = 'Read current slide aloud (Shortcut: V)';
     btn.setAttribute('aria-pressed', 'false');
     btn.setAttribute('data-kbd', 'V');
@@ -902,20 +951,13 @@
 
     if (hasTTS) {
       refreshVoices();
-      try {
-        window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
-      } catch (_) {
-        window.speechSynthesis.onvoiceschanged = refreshVoices;
-      }
-      // Chromium/Android WebView fallback retries
+      try { window.speechSynthesis.addEventListener('voiceschanged', refreshVoices); }
+      catch (_) { window.speechSynthesis.onvoiceschanged = refreshVoices; }
       setTimeout(refreshVoices, 250);
       setTimeout(refreshVoices, 1000);
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
