@@ -1,0 +1,402 @@
+Machine Design In-house 3 (Elements)
+MULTIPLE CHOICE
+
+1. What is the combination of applied normal and shear stresses that produces maximum principal normal stress or minimum principal normal stress, with a third principal stress between or equivalent to the extremes?
+a. Principal shear stress
+b. Principal normal stress
+c. Maximum shear stress
+d. Bending and shear stresses
+
+ANS: B
+
+2. Mobility of a statically indeterminate structure is
+a. lesser than or equal to -1
+b. 0
+c. 1
+d. greater than or equal to 2
+
+ANS: A
+
+3. The design calculations for members subject to fluctuating loads with the same factor of safety yield the most conservative estimates when using
+a. Gerber relation
+b. Soderberg relation
+c. Goodman relation
+d. None of the above
+
+ANS: B
+
+4. If a shaft made from ductile material is subjected to combined bending and twisting moments, calculations based on which one of the following failure theories would give the most conservative value?
+a. Maximum principal stress theory
+b. Maximum shear stress theory
+c. Maximum strain energy theory
+d. Maximum distortion energy theory
+
+ANS: B
+
+5. If the size of a standard specimen for a fatigue testing machine is increased, the endurance limit for the material will
+a. have the same value as that of the standard specimen
+b. increase
+c. decrease
+d. none of these
+
+ANS: C
+
+6. Stress concentration in a machine component of ductile material is not as harmful as it is in brittle material because
+a. In ductile material, local yielding may distribute stress concentration
+b. Ductile materials have a large Young's modulus
+c. Poisson's ratio is larger in ductile materials
+d. Modulus of rigidity is larger in ductile material
+
+ANS: A
+
+7. The maximum distortion energy theory of failure is suitable to predict the failure of which one of the following types of materials?
+a. Brittle materials
+b. Ductile materials
+c. Plastics
+d. Composite materials
+
+ANS: B
+
+8. In a single slider four-bar linkage, when the slider is fixed, it forms a mechanism of
+a. hand pump
+b. reciprocating engine
+c. quick return
+d. oscillating cylinder
+
+ANS: A
+
+9. A four-bar chain has
+a. all turning pairs
+b. one turning pair and the others are sliding pairs
+c. one sliding pair and the others are turning pairs
+d. all sliding pairs
+
+ANS: A
+
+10. Which one of the following conversions is used by a lawn sprinkler, which is a four-bar mechanism?
+a. Reciprocating motion to rotary motion
+b. Reciprocating motion to oscillatory motion
+c. Rotary motion to oscillatory motion
+d. Oscillatory motion to rotary motion
+
+ANS: C
+
+11. What is the other term for the Maximum-Shear-Stress Theory, as a failure prediction theory?
+a. von Mises criterion
+b. Tresca yield criterion
+c. Coulomb-Mohr theory
+d. Modified Mohr theory
+
+ANS: B
+
+12. It is one of the rigid members/bodies joined together to form a kinematic chain.
+a. Coplanar
+b. Link
+c. Frame
+d. Machine
+
+ANS: B
+
+13. For a kinematic chain to be considered a mechanism,
+a. none of the links should be fixed
+b. one link should be fixed
+c. two links should be fixed
+d. there is no such criterion
+
+ANS: B
+
+14. "For a planar four-bar linkage, the sum of the shortest and longest lengths cannot be greater than the sum of the remaining two link lengths if there is to be a continuous relative rotation between two members." What do you call the preceding statement?
+a. Gruebler's Law
+b. Coriolis' Law
+c. Grashof's Law
+d. Freudenstein's Law
+
+ANS: C
+
+15. For a four-bar linkage in toggle position, the value of mechanical advantage is
+a. Infinity
+b. 0.5
+c. 1
+d. 0
+
+ANS: A
+
+16. Which of the following mechanisms represents an inversion of a single slider-crank chain?
+a. Oldham's coupling
+b. Whitworth quick return mechanism
+c. Elliptical trammel
+d. Pantograph mechanism
+
+ANS: B
+
+17. Which one of the following mechanisms is an inversion of a double slider-crank chain?
+a. Elliptic trammels
+b. Beam engine
+c. Oscillating cylinder engine
+d. Coupling rod of a locomotive
+
+ANS: A
+
+18. Which mechanism produces intermittent rotary motion from continuous rotary motion?
+a. Whitworth mechanism
+b. Scotch yoke mechanism
+c. Geneva mechanism
+d. Elliptical trammel
+
+ANS: C
+
+19. Measured mechanical properties of a material are the same in a particular direction at each point. This property of the material is known as
+a. Isotropy
+b. Homogeneity
+c. Orthotropy
+d. Anisotropy
+
+ANS: B
+
+20. Who postulated the maximum distortion energy theory?
+a. Tresca
+b. Rankine
+c. St. Venant
+d. Mises-Hencky
+
+ANS: D
+
+21. Fatigue strength of a rod subjected to cyclic axial force is less than that of a rotating beam of the same dimensions subjected to steady lateral force. What is the reason?
+a. Axial stiffness is less than bending stiffness
+b. Absence of centrifugal effects in the rod
+c. The number of discontinuities vulnerable to fatigue is more in the rod
+d. At a particular time, the rod has only one type of stress whereas the beam has both tensile and compressive stresses
+
+ANS: D
+
+22. In a belt drive, the pulley acts as
+a. Sliding pair
+b. Rolling pair
+c. Turning pair
+d. Spherical pair
+
+ANS: B
+
+23. It is a design approach where no catastrophic loss can occur as a result of a component failure. What is this design approach?
+a. Fail-safe design approach
+b. Fault-free analysis approach
+c. Manifest danger approach
+d. Redundancy approach
+
+ANS: A
+
+24. What is a condition where one surface is comparatively free of stress?
+a. Octahedral plane
+b. Biaxial or plane stress
+c. Strain plane
+d. Principal normal stress
+
+ANS: B
+
+25. What is the other term for the Maximum-Shear-Stress Theory, as a failure prediction theory?
+a. von Mises criterion
+b. Tresca yield criterion
+c. Coulomb-Mohr theory
+d. Modified Mohr theory
+
+ANS: B
+
+26. It is a failure prediction theory which states that a part subjected to a combination of loads will fail (by yielding or fracturing) whenever the maximum shear stress exceeds a critical value. What do you call this failure prediction theory?
+a. Distortion-energy theory
+b. Maximum-shear-stress theory
+c. Internal friction theory
+d. Modified Mohr theory
+
+ANS: B
+
+27. What is the difference between the maximum and minimum size limits of a part?
+a. Allowance
+b. Tolerance
+c. Deviation
+d. Basic size
+
+ANS: B
+
+28. The maximum-strain theory, which applies only in the elastic range of stresses, is also known as ________.
+a. Hooke's Law
+b. Saint Venant's Theory
+c. Stress-strain Theory
+d. Castigliano's Theory
+
+ANS: B
+
+29. The center of gravity of the coupler link in a four-bar mechanism would experience
+a. no acceleration
+b. only linear acceleration
+c. only angular acceleration
+d. both linear and angular accelerations
+
+ANS: D
+
+30. Which of the following sets of acceleration is involved in the motion of the piston inside the cylinder of a uniformly rotating cylinder mechanism?
+a. Coriolis and radial acceleration
+b. Radial and tangential acceleration
+c. Coriolis and gyroscopic acceleration
+d. Gyroscopic and tangential acceleration
+
+ANS: A
+
+31. In a kinematic chain, a quaternary joint is equivalent to
+a. one binary joint
+b. two binary joints
+c. three binary joints
+d. four binary joints
+
+ANS: C
+
+32. What is the direction of the Coriolis component of acceleration in a slotted lever-crank mechanism?
+a. Along the sliding velocity vector
+b. Along the direction of the crank
+c. Along a line rotated 90 degrees from the sliding velocity vector in a direction opposite to the angular velocity of the slotted lever
+d. Along a line rotated 90 degrees from the sliding velocity vector in the same direction as the angular velocity of the slotted lever
+
+ANS: A
+
+33. A cam is a mechanical member used to impart a desired motion to a follower by direct contact. Which one of the follower motion types listed below will produce the least jerk to the system?
+a. Simple harmonic
+b. Constant acceleration and deceleration
+c. Constant velocity
+d. Cycloidal
+
+ANS: D
+
+34. An offset provided in a radial cam-translating-follower mechanism serves to
+a. decrease the pressure angle during ascent of the follower
+b. increase the pressure angle during ascent of the follower
+c. avoid possible obstruction due to some machine parts
+d. decrease the pressure angle during descent of the follower
+
+ANS: A
+
+35. Which one of the following pairs is correctly matched?
+a. Governor : Interference
+b. Gears : Hunting
+c. Klein's construction : Acceleration of piston
+d. Cam : Pinion
+
+ANS: C
+
+36. In a slider-crank mechanism, the maximum acceleration of the slider is obtained when the crank is
+a. at the inner dead center position
+b. at the outer dead center position
+c. exactly midway between the two dead centers
+d. none of these
+
+ANS: A
+
+37. The example of a lower pair is
+a. Shaft revolving in a bearing
+b. Straight line motion mechanisms
+c. Automobile steering gear
+d. All of the above
+
+ANS: D
+
+38. A pulley in a belt drive acts as
+a. Cylindrical pair
+b. Turning pair
+c. Rolling pair
+d. Sliding pair
+
+ANS: C
+
+39. The example of a rolling pair is
+a. Bolt and nut
+b. Lead screw of a lathe
+c. Ball and socket joint
+d. Ball bearing and roller bearing
+
+ANS: D
+
+40. A circular bar moving in a round hole is an example of
+a. Incompletely constrained motion
+b. Partially constrained motion
+c. Completely constrained motion
+d. Successfully constrained motion
+
+ANS: A
+
+41. If some links are connected such that motion between them can take place in more than one direction, it is called
+a. Incompletely constrained motion
+b. Partially constrained motion
+c. Completely constrained motion
+d. Successfully constrained motion
+
+ANS: A
+
+42. The instantaneous center of rotation of a circular disc rolling on a straight path is
+a. at the center of the disc
+b. at their point of contact
+c. at the center of gravity of the disc
+d. at infinity
+
+ANS: B
+
+43. A rectangular bar in a rectangular hole is the following type of pair
+a. Completely constrained motion
+b. Partially constrained motion
+c. Incompletely constrained motion
+d. Freely constrained motion
+
+ANS: A
+
+44. A shaft revolving in a bearing is the following type of pair
+a. Lower pair
+b. Higher pair
+c. Spherical pair
+d. Cylindrical pair
+
+ANS: A
+
+45. In elliptical trammels,
+a. all four pairs are turning
+b. three pairs are turning and one pair is sliding
+c. two pairs are turning and two pairs are sliding
+d. one pair is turning and three pairs are sliding
+
+ANS: C
+
+46. The following is an inversion of the slider-crank chain mechanism
+a. Whitworth quick return mechanism
+b. Hand pump
+c. Oscillating cylinder engine
+d. All of the above
+
+ANS: D
+
+47. The governor used in a gramophone is of the following type
+a. Pickering
+b. Porter
+c. Hartnell
+d. Watt
+
+ANS: A
+
+48. If the controlling force line for a spring-controlled governor, when produced, intersects the y-axis at the origin, then the governor is said to be
+a. Stable
+b. Unstable
+c. Isochronous
+d. Sensitive
+
+ANS: C
+
+49. In a Hartnell governor, if the stiffness of the spring is increased, the governor will become
+a. More sensitive
+b. Less sensitive
+c. Hunting
+d. Isochronous
+
+ANS: A
+
+50. A Porter governor could be classified as
+a. Inertia type governor
+b. Pendulum type governor
+c. Centrifugal type governor
+d. Dead weight type governor
+
+ANS: D

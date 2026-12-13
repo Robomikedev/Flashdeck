@@ -1,0 +1,402 @@
+Machine Design In-house 2 (Elements)
+MULTIPLE CHOICE
+
+1. In thick cylinders, the stress can be uniformly distributed over the thickness by the method of pre-stressing such as:
+a. Self-hooping
+b. Shrinking a hollow cylinder over the main cylinder
+c. Constructing laminated cylinders
+d. Any one of these
+
+ANS: D
+
+2. If a material expands freely due to heating, it will develop:
+a. Thermal stress
+b. Tensile stress
+c. No stress
+d. Bending stress
+
+ANS: C
+
+3. The buckling load for a given material depends on:
+a. Slenderness ratio and area of cross section
+b. Poisson's ratio and modulus of elasticity
+c. Slenderness ratio and modulus of elasticity
+d. Slenderness ratio, area of cross section, and modulus of elasticity
+
+ANS: D
+
+4. The shape of a cantilever for a uniformly distributed load will be:
+a. Straight line
+b. Parabolic
+c. Hyperbolic
+d. Elliptical
+
+ANS: B
+
+5. ______ are also known as tube mills and are commonly used for wet grinding.
+a. Agitator ball mills
+b. Ring roller mills
+c. Mechanical impact mills
+d. Disk mills
+
+ANS: A
+
+6. The ability of a metal to withstand forces that follow a number of twists.
+a. Shear strength
+b. Bearing strength
+c. Endurance limit
+d. Deformation
+
+ANS: A
+
+7. The stress at which extension of the material takes place more quickly as compared to the increase in load is called the:
+a. Elastic point of the material
+b. Plastic point of the material
+c. Breaking point of the material
+d. Yielding point of the material
+
+ANS: D
+
+8. In a thick-walled spherical vessel, the longitudinal stress is:
+a. Maximum at the inner surface
+b. Maximum at the outer surface
+c. Constant throughout the thickness
+d. None of these
+
+ANS: C
+
+9. A column with maximum equivalent length has:
+a. Both ends fixed
+b. Both ends hinged
+c. One end fixed and the other hinged
+d. One end fixed and the other free
+
+ANS: D
+
+10. A column has an equivalent length equal to its actual length in the case of:
+a. Both ends fixed
+b. Both ends hinged
+c. One end fixed and the other hinged
+d. None of these
+
+ANS: B
+
+11. Y-alloy is an alloy of aluminum and which of the following metals?
+a. Manganese
+b. Iron
+c. Tin
+d. Copper
+
+ANS: D
+
+12. Which of the following is the trade name of polypropylene?
+a. Alkane
+b. Polyprex
+c. Styrene
+d. Durite
+
+ANS: C
+
+13. Mechanical properties of a metal are improved in hot working due to which of the following?
+a. Plastic flow
+b. Recovery of grains
+c. Recrystallization
+d. Refining of grains
+
+ANS: D
+
+14. Plastics are organic polymers of high molecular weight. The main constituents of polymers are:
+a. Carbon and oxygen
+b. Carbon and hydrogen
+c. Hydrogen, carbon, and chlorine
+d. Carbon, oxygen, and chlorine
+
+ANS: B
+
+15. Plasticizers are added to plastics to:
+a. Increase the melting point
+b. Enhance cross-linking
+c. Increase flexibility of materials
+d. Increase ductility of materials
+
+ANS: C
+
+16. The most widely used plastic in the world is:
+a. Polyethylene
+b. Polyvinyl chloride
+c. Polypropylene
+d. Bakelite
+
+ANS: D
+
+17. Autofrettage is a method of:
+a. Joining thick cylinders
+b. Prestressing thick cylinders
+c. Relieving stresses from thick cylinders
+d. Increasing the life of thick cylinders
+
+ANS: B
+
+18. In a beam of rectangular cross section, the maximum shear stress when related to the average shear stress is:
+a. 150% higher
+b. 50% higher
+c. 33% higher
+d. 50% lower
+
+ANS: B
+
+19. In a beam of circular cross section, the maximum shear stress when related to the average shear stress is:
+a. 150% higher
+b. 50% higher
+c. 33% higher
+d. 50% lower
+
+ANS: C
+
+20. A low alloy tool steel which is hardened in oil and exhibits only a low tendency to shrinking or warping.
+a. AISI M3
+b. AISI O1
+c. AISI O2
+d. AISI O6
+
+ANS: B
+
+21. This high-alloyed hot work tool steel, containing chromium, tungsten, cobalt, and vanadium, has excellent resistance to abrasion and shocks at elevated temperature.
+a. AISI A2
+b. AISI H12
+c. AISI H13
+d. AISI H19
+
+ANS: D
+
+22. An extra hard casting alloy with good ductility, intermediate strength, and hardness that is used for pumps, impellers, and steam nozzles.
+a. H Monel
+b. K Monel
+c. R Monel
+d. S Monel
+
+ANS: A
+
+23. An air hardening die steel with high carbon and high chromium content, with several desirable tool steel properties such as abrasion resistance, high hardness, and non-deforming characteristics.
+a. AISI D2
+b. AISI D3
+c. AISI H9
+d. AISI M3
+
+ANS: A
+
+24. This alloy has a low creep rate, is age-hardenable and non-magnetic, resists oxidation, and exhibits high strength at elevated temperatures.
+a. Inconel
+b. Inconel X
+c. K Monel
+d. S Monel
+
+ANS: B
+
+25. Which of the following is not a viscoelastic material?
+a. Teflon
+b. Plastic
+c. Metal
+d. All of these
+
+ANS: C
+
+26. Of the following materials, which is most widely used for die casting?
+a. Copper
+b. Lead
+c. Steel
+d. Zinc
+
+ANS: D
+
+27. Inconel contains 80% nickel and 14% chromium. The other metal present in Inconel is:
+a. Iron
+b. Vanadium
+c. Silver
+d. Tin
+
+ANS: A
+
+28. Monel contains mainly nickel, with traces of iron and manganese. The main alloying element of Monel is:
+a. Aluminum
+b. Copper
+c. Zinc
+d. Lead
+
+ANS: B
+
+29. Wrought iron contains a maximum of which of the following?
+a. 0.01% carbon
+b. 0.3% carbon
+c. 0.6% carbon
+d. 2.0% carbon
+
+ANS: A
+
+30. Which of the following is a single crystal grown by vapor deposition?
+a. Glass
+b. Roving
+c. Ceramics
+d. Whisker
+
+ANS: D
+
+31. Which of the following hardness tests uses the principle of measurement of depth of indentation for obtaining the hardness values of the material being tested?
+a. Brinell
+b. Rockwell
+c. Vickers
+d. Barcol
+
+ANS: B
+
+32. The Jominy end-quench test is carried out to determine:
+a. Recrystallization temperature of steel
+b. Glass transition temperature of a material
+c. Hardenability of steel
+d. Hardness of steel
+
+ANS: C
+
+33. The capacity of a material to absorb energy when deformed elastically and then to have this energy recovered upon unloading is called:
+a. Endurance
+b. Resilience
+c. Toughness
+d. Ductility
+
+ANS: B
+
+34. Which of the following composites are "dispersion-strengthened composites"?
+a. Particulate composites
+b. Laminar composites
+c. Fiber reinforced composites
+d. Short-fiber discontinuous composites
+
+ANS: A
+
+35. Plastic material is used for a component which requires characteristics such as:
+a. Low density, machinability, and high strength
+b. Machinability, high strength, and large plastic deformation
+c. High strength, large plastic deformation, and low density
+d. Low density, machinability, and large plastic deformation
+
+ANS: D
+
+36. Windows of an aeroplane are made of:
+a. PVC
+b. PTFE
+c. PMMA
+d. PEEK
+
+ANS: C
+
+37. Kevlar epoxy composite is widely used in:
+a. Automobiles
+b. Aerospace
+c. Navy
+d. Interior decoration
+
+ANS: A
+
+38. 18/8 stainless steel contains:
+a. 18% stainless, 8% chromium
+b. 18% chromium, 8% nickel
+c. 18% tungsten, 8% nickel
+d. 18% tungsten, 8% chromium
+
+ANS: B
+
+39. Tin base white metals are used where the bearings are subjected to:
+a. Large surface wear
+b. Elevated temperature
+c. Light load and pressure
+d. High pressure and load
+
+ANS: A
+
+40. Alloy steel which is work hardenable and is used to make the blades of bulldozers, bucket wheel excavators, and other earth moving equipment contains iron, carbon, and:
+a. Chromium
+b. Silicon
+c. Manganese
+d. Magnesium
+
+ANS: C
+
+41. Addition of vanadium to steel results in improvement of:
+a. Heat-treatability by quenching
+b. Hardenability
+c. Fatigue strength
+d. Resistance to oxidation at elevated temperature
+
+ANS: D
+
+42. Which one of the following is the most effective strengthening mechanism of nonferrous metals?
+a. Solid solution hardening
+b. Strain hardening
+c. Grain size refinement
+d. Precipitation hardening
+
+ANS: D
+
+43. Which one of the following elements/alloys exhibits season cracking?
+a. Iron
+b. Brass
+c. Aluminum
+d. Steel
+
+ANS: B
+
+44. The coefficient of expansion is practically nil in a particular alloy. What is this alloy?
+a. Hadfield manganese steel
+b. Invar
+c. Vitallium
+d. Stellite
+
+ANS: 
+
+45. Which one of the following is correct? Babbitts are used for:
+a. Gears
+b. Bearings
+c. Bolts
+d. Clutch liners
+
+ANS: B
+
+46. Which one of the following alloying elements increases the corrosion resistance of steel?
+a. Vanadium
+b. Chromium
+c. Nickel
+d. Copper
+
+ANS: B
+
+47. A long vertical member subjected to an axial compressive load is called:
+a. A column
+b. A strut
+c. A tie
+d. A stanchion
+
+ANS: A
+
+48. A cantilever beam of rectangular cross section is subjected to an isolated load at its free end. If the width of the beam is doubled, the deflection of the free end will be changed in the ratio of:
+a. 8
+b. 1/8
+c. 1/2
+d. 2
+
+ANS: C
+
+49. Hooke's law states that stress and strain are:
+a. Directly proportional
+b. Inversely proportional
+c. Curvilinearly related
+d. None of these
+
+ANS: A
+
+50. If the length of a cantilever carrying an isolated load at its free end is doubled, the deflection of the free end will increase by:
+a. 8
+b. 1/8
+c. 1/3
+d. 2
+
+ANS: B
