@@ -232,15 +232,18 @@ if (el.setClassicShadowColor) {
 
 if (el.btnResetCustomization) {
   el.btnResetCustomization.addEventListener('click', () => {
+    state.settings.darkMode = false;
     state.settings.uiStyle = 'soft';
     state.settings.lineWidth = 1.5;
+    state.settings.cornerRadius = 6;
     state.settings.classicShadowSize = 3;
     state.settings.classicShadowColor = '#000000';
     state.settings.customPalette = { light: {}, dark: {} };
     state.settings.bannerColor = DEFAULT_SETTINGS.bannerColor;
+    state.settings.themePreset = 'soft-paper';
     saveSettings();
     applySettingsToUI();
-    showToast('Customization reset to default.');
+    showToast('Customization reset to Soft Paper default.');
   });
 }
 
@@ -307,6 +310,192 @@ el.setAutoRevealTimer.addEventListener('change', (e) => {
   state.settings.autoRevealOnTimer = e.target.checked;
   saveSettings();
 });
+
+// Overhauled General & Customization Listeners
+if (el.btnClearTitleOverride) {
+  el.btnClearTitleOverride.addEventListener('click', () => {
+    state.settings.titleOverride = '';
+    saveSettings();
+    applySettingsToUI();
+    if (el.setTitleOverride) el.setTitleOverride.focus();
+  });
+}
+
+if (el.setShowHints) {
+  el.setShowHints.addEventListener('change', (e) => {
+    state.settings.showHints = e.target.checked;
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+if (el.btnFontDown) {
+  el.btnFontDown.addEventListener('click', () => {
+    state.settings.fontScale = Math.max(80, (Number(state.settings.fontScale) || 100) - 5);
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+if (el.btnFontReset) {
+  el.btnFontReset.addEventListener('click', () => {
+    state.settings.fontScale = 100;
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+if (el.btnFontUp) {
+  el.btnFontUp.addEventListener('click', () => {
+    state.settings.fontScale = Math.min(150, (Number(state.settings.fontScale) || 100) + 5);
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+document.querySelectorAll('[data-slide-font]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.settings.slideFont = btn.dataset.slideFont || 'sans';
+    saveSettings();
+    applySettingsToUI();
+  });
+});
+
+document.querySelectorAll('[data-slide-width]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.settings.slideWidth = btn.dataset.slideWidth || 'standard';
+    saveSettings();
+    applySettingsToUI();
+  });
+});
+
+if (el.btnResetGeneral) {
+  el.btnResetGeneral.addEventListener('click', () => {
+    state.settings.titleOverride = '';
+    state.settings.frameStyle = 'clean';
+    state.settings.slideFont = 'sans';
+    state.settings.slideWidth = 'standard';
+    state.settings.fontScale = 100;
+    state.settings.numberingMode = 'original';
+    state.settings.shuffle = false;
+    state.settings.autoShowExplanation = true;
+    state.settings.showHints = true;
+    state.settings.timerSeconds = 0;
+    state.settings.autoRevealOnTimer = true;
+    saveSettings();
+    applySettingsToUI();
+    if (state.isPresenting) resetTimerForCurrentSlide();
+    showToast('General settings reset to default.');
+  });
+}
+
+if (el.setCornerRadius) {
+  el.setCornerRadius.addEventListener('input', (e) => {
+    state.settings.cornerRadius = Number(e.target.value);
+    state.settings.themePreset = '';
+    saveSettings();
+    applySettingsToUI();
+  });
+}
+
+if (el.btnSyncBannerColor) {
+  el.btnSyncBannerColor.addEventListener('click', () => {
+    const modeKey = state.settings.darkMode ? 'dark' : 'light';
+    const defaults = getActiveThemeDefaults(state.settings);
+    const overrides = (state.settings.customPalette && state.settings.customPalette[modeKey]) || {};
+    state.settings.bannerColor = overrides.accentPrimary || defaults.accentPrimary;
+    saveSettings();
+    applySettingsToUI();
+    showToast('Banner synced with Primary Action color.');
+  });
+}
+
+document.querySelectorAll('[data-pal-reset]').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const key = btn.dataset.palReset;
+    const modeKey = state.settings.darkMode ? 'dark' : 'light';
+    if (state.settings.customPalette && state.settings.customPalette[modeKey]) {
+      delete state.settings.customPalette[modeKey][key];
+    }
+    state.settings.themePreset = '';
+    saveSettings();
+    applySettingsToUI();
+  });
+});
+
+document.querySelectorAll('.palette-picker').forEach((picker) => {
+  picker.addEventListener('input', () => {
+    state.settings.themePreset = '';
+  });
+});
+
+if (el.btnExportTheme) {
+  el.btnExportTheme.addEventListener('click', async () => {
+    const payload = {
+      flashdeckTheme: 1,
+      darkMode: Boolean(state.settings.darkMode),
+      uiStyle: state.settings.uiStyle,
+      lineWidth: state.settings.lineWidth,
+      cornerRadius: state.settings.cornerRadius,
+      classicShadowSize: state.settings.classicShadowSize,
+      classicShadowColor: state.settings.classicShadowColor,
+      bannerColor: state.settings.bannerColor,
+      slideFont: state.settings.slideFont,
+      slideWidth: state.settings.slideWidth,
+      customPalette: state.settings.customPalette || { light: {}, dark: {} }
+    };
+    const json = JSON.stringify(payload);
+    try {
+      await navigator.clipboard.writeText(json);
+      showToast('Theme JSON copied to clipboard!');
+    } catch (_) {
+      window.prompt('Copy your Flashdeck Theme JSON:', json);
+    }
+  });
+}
+
+if (el.btnImportTheme) {
+  el.btnImportTheme.addEventListener('click', () => {
+    const raw = window.prompt('Paste a Flashdeck Theme JSON string:');
+    if (!raw || !raw.trim()) return;
+    try {
+      const parsed = JSON.parse(raw.trim());
+      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid theme');
+      const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+      if (typeof parsed.darkMode === 'boolean') state.settings.darkMode = parsed.darkMode;
+      if (parsed.uiStyle === 'soft' || parsed.uiStyle === 'classic') state.settings.uiStyle = parsed.uiStyle;
+      if (Number.isFinite(Number(parsed.lineWidth))) state.settings.lineWidth = Math.min(4, Math.max(1, Number(parsed.lineWidth)));
+      if (Number.isFinite(Number(parsed.cornerRadius))) state.settings.cornerRadius = Math.min(14, Math.max(0, Number(parsed.cornerRadius)));
+      if (Number.isFinite(Number(parsed.classicShadowSize))) state.settings.classicShadowSize = Math.min(8, Math.max(0, Number(parsed.classicShadowSize)));
+      if (isHex(parsed.classicShadowColor)) state.settings.classicShadowColor = parsed.classicShadowColor;
+      if (isHex(parsed.bannerColor)) state.settings.bannerColor = parsed.bannerColor;
+      if (typeof parsed.slideFont === 'string') state.settings.slideFont = parsed.slideFont;
+      if (typeof parsed.slideWidth === 'string') state.settings.slideWidth = parsed.slideWidth;
+      if (parsed.customPalette && typeof parsed.customPalette === 'object') {
+        const cleanMode = (obj) => {
+          const out = {};
+          if (!obj || typeof obj !== 'object') return out;
+          ['bgWorkspace', 'bgSurface', 'inkPrimary', 'borderColor', 'accentPrimary', 'accentHighlight', 'accentActive'].forEach((k) => {
+            if (isHex(obj[k])) out[k] = obj[k];
+          });
+          return out;
+        };
+        state.settings.customPalette = {
+          light: cleanMode(parsed.customPalette.light),
+          dark: cleanMode(parsed.customPalette.dark)
+        };
+      }
+      state.settings.themePreset = '';
+      saveSettings();
+      applySettingsToUI();
+      showToast('Theme imported and applied!');
+    } catch (_) {
+      showToast('Invalid theme JSON — nothing changed.');
+    }
+  });
+}
 
 // Keyboard Shortcuts (Presentation Mode)
 document.addEventListener('keydown', (e) => {

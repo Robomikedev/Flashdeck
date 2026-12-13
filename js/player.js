@@ -158,6 +158,91 @@ function getActiveThemeDefaults(s) {
   return THEME_PRESETS[styleKey][modeKey];
 }
 
+const SLIDE_FONT_STACKS = {
+  sans: "'Inter', Arial, Helvetica, sans-serif",
+  system: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif",
+  serif: "Georgia, 'Times New Roman', Cambria, serif",
+  mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace"
+};
+
+const SLIDE_WIDTH_MAP = {
+  focused: '860px',
+  standard: '1120px',
+  wide: '1440px'
+};
+
+function computeContrastRatio(hexA, hexB) {
+  const toLum = (h) => {
+    const c = String(h || '').replace('#', '');
+    if (c.length !== 6) return 0;
+    const chan = [0, 2, 4].map((i) => {
+      const v = parseInt(c.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * chan[0] + 0.7152 * chan[1] + 0.0722 * chan[2];
+  };
+  const l1 = toLum(hexA);
+  const l2 = toLum(hexB);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function renderThemePresetGrid() {
+  if (!el.themePresetGrid || typeof CURATED_THEME_PRESETS === 'undefined') return;
+  if (el.themePresetGrid.childElementCount === 0) {
+    CURATED_THEME_PRESETS.forEach((preset) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'theme-preset-card';
+      btn.dataset.presetId = preset.id;
+      btn.innerHTML = `
+        <span class="theme-preset-swatches" style="background:${preset.palette.bgWorkspace}; border-color:${preset.palette.borderColor};">
+          <span class="theme-preset-surf" style="background:${preset.palette.bgSurface}; border-color:${preset.palette.borderColor};">
+            <span class="theme-preset-dot" style="background:${preset.palette.accentPrimary};"></span>
+            <span class="theme-preset-dot" style="background:${preset.palette.accentActive};"></span>
+            <span class="theme-preset-dot" style="background:${preset.palette.inkPrimary};"></span>
+          </span>
+        </span>
+        <span class="theme-preset-info">
+          <span class="theme-preset-name">${preset.name}</span>
+          <span class="theme-preset-mode">${preset.tag}</span>
+        </span>
+      `;
+      btn.addEventListener('click', () => applyCuratedThemePreset(preset.id));
+      el.themePresetGrid.appendChild(btn);
+    });
+  }
+
+  const activeId = state.settings.themePreset || '';
+  el.themePresetGrid.querySelectorAll('.theme-preset-card').forEach((card) => {
+    card.classList.toggle('active', card.dataset.presetId === activeId);
+  });
+}
+
+function applyCuratedThemePreset(presetId) {
+  if (typeof CURATED_THEME_PRESETS === 'undefined') return;
+  const preset = CURATED_THEME_PRESETS.find((p) => p.id === presetId);
+  if (!preset) return;
+
+  const modeKey = preset.darkMode ? 'dark' : 'light';
+  if (!state.settings.customPalette) state.settings.customPalette = { light: {}, dark: {} };
+
+  state.settings.darkMode = Boolean(preset.darkMode);
+  state.settings.uiStyle = preset.uiStyle === 'classic' ? 'classic' : 'soft';
+  state.settings.lineWidth = preset.lineWidth;
+  state.settings.cornerRadius = preset.cornerRadius;
+  state.settings.bannerColor = preset.bannerColor;
+  state.settings.themePreset = preset.id;
+
+  if (preset.classicShadowSize !== undefined) state.settings.classicShadowSize = preset.classicShadowSize;
+  if (preset.classicShadowColor) state.settings.classicShadowColor = preset.classicShadowColor;
+
+  state.settings.customPalette[modeKey] = { ...preset.palette };
+
+  saveSettings();
+  applySettingsToUI();
+  showToast(`Applied "${preset.name}" theme`);
+}
+
 function applyThemeCustomization(s) {
   const root = document.documentElement;
   const modeKey = s.darkMode ? 'dark' : 'light';
@@ -174,6 +259,19 @@ function applyThemeCustomization(s) {
   root.style.setProperty('--line-width-sm', `${Math.max(1, lw - 0.5)}px`);
   root.style.setProperty('--line-width-lg', `${Math.min(4.5, lw + 0.5)}px`);
 
+  // Dynamic corner roundness
+  const crRaw = (s.cornerRadius !== undefined) ? Number(s.cornerRadius) : 6;
+  const cr = Number.isFinite(crRaw) ? Math.min(14, Math.max(0, crRaw)) : 6;
+  root.style.setProperty('--ui-radius', `${cr}px`);
+  root.style.setProperty('--ui-radius-sm', `${Math.max(0, Math.round(cr * 0.72))}px`);
+  root.style.setProperty('--ui-radius-lg', `${Math.min(18, cr + 2)}px`);
+
+  // Slide typography & width
+  const fontKey = SLIDE_FONT_STACKS[s.slideFont] ? s.slideFont : 'sans';
+  const widthKey = SLIDE_WIDTH_MAP[s.slideWidth] ? s.slideWidth : 'standard';
+  root.style.setProperty('--slide-font-family', SLIDE_FONT_STACKS[fontKey]);
+  root.style.setProperty('--slide-max-w', SLIDE_WIDTH_MAP[widthKey]);
+
   // Classic style shadow customization
   const shRaw = (s.classicShadowSize !== undefined) ? Number(s.classicShadowSize) : 3;
   const shSize = Number.isFinite(shRaw) ? Math.min(8, Math.max(0, shRaw)) : 3;
@@ -185,38 +283,47 @@ function applyThemeCustomization(s) {
   root.style.setProperty('--classic-shadow-md', `${shMd}px ${shMd}px 0 ${shColor}`);
   root.style.setProperty('--classic-shadow-lg', `${shLg}px ${shLg}px 0 ${shColor}`);
 
+  const effWorkspace = overrides.bgWorkspace || defaults.bgWorkspace;
+  const effSurface = overrides.bgSurface || defaults.bgSurface;
+  const effInk = overrides.inkPrimary || defaults.inkPrimary;
+  const effBorder = overrides.borderColor || defaults.borderColor;
+  const effPrimary = overrides.accentPrimary || defaults.accentPrimary;
+  const effHighlight = overrides.accentHighlight || defaults.accentHighlight;
+  const effActive = overrides.accentActive || defaults.accentActive;
+
   const setOrClear = (cssVar, val) => {
     if (val) root.style.setProperty(cssVar, val);
     else root.style.removeProperty(cssVar);
   };
 
-  // Apply custom palette overrides (or fall back cleanly to preset CSS tokens)
   setOrClear('--bg-workspace', overrides.bgWorkspace || '');
 
-  if (overrides.bgSurface) {
-    root.style.setProperty('--bg-surface', overrides.bgSurface);
-    root.style.setProperty('--bg-slide', overrides.bgSurface);
-    root.style.setProperty('--bg-subtle', blendHexColors(overrides.bgSurface, s.darkMode ? '#FFFFFF' : '#000000', s.darkMode ? 0.06 : 0.05));
+  if (overrides.bgSurface || overrides.bgWorkspace) {
+    root.style.setProperty('--bg-surface', effSurface);
+    root.style.setProperty('--bg-slide', effSurface);
+    root.style.setProperty('--bg-subtle', blendHexColors(effSurface, s.darkMode ? '#FFFFFF' : '#000000', s.darkMode ? 0.055 : 0.045));
+    root.style.setProperty('--bg-panel-head', blendHexColors(effSurface, s.darkMode ? '#FFFFFF' : '#000000', s.darkMode ? 0.035 : 0.03));
+    root.style.setProperty('--bg-recessed', blendHexColors(effSurface, effWorkspace, s.darkMode ? 0.58 : 0.62));
   } else {
     root.style.removeProperty('--bg-surface');
     root.style.removeProperty('--bg-slide');
     root.style.removeProperty('--bg-subtle');
+    root.style.removeProperty('--bg-panel-head');
+    root.style.removeProperty('--bg-recessed');
   }
 
   if (overrides.inkPrimary) {
-    const surfaceRef = overrides.bgSurface || defaults.bgSurface;
-    root.style.setProperty('--ink-black', overrides.inkPrimary);
-    root.style.setProperty('--ink-muted', blendHexColors(overrides.inkPrimary, surfaceRef, 0.38));
+    root.style.setProperty('--ink-black', effInk);
+    root.style.setProperty('--ink-muted', blendHexColors(effInk, effSurface, 0.38));
   } else {
     root.style.removeProperty('--ink-black');
     root.style.removeProperty('--ink-muted');
   }
 
   if (overrides.borderColor) {
-    const surfaceRef = overrides.bgSurface || defaults.bgSurface;
-    root.style.setProperty('--border-color', overrides.borderColor);
-    root.style.setProperty('--border-mid', overrides.borderColor);
-    root.style.setProperty('--border-soft', blendHexColors(overrides.borderColor, surfaceRef, 0.35));
+    root.style.setProperty('--border-color', effBorder);
+    root.style.setProperty('--border-mid', effBorder);
+    root.style.setProperty('--border-soft', blendHexColors(effBorder, effSurface, 0.35));
   } else {
     root.style.removeProperty('--border-color');
     root.style.removeProperty('--border-mid');
@@ -224,24 +331,26 @@ function applyThemeCustomization(s) {
   }
 
   if (overrides.accentPrimary) {
-    root.style.setProperty('--accent-orange', overrides.accentPrimary);
-    root.style.setProperty('--btn-orange-text', getContrastTextColor(overrides.accentPrimary));
+    root.style.setProperty('--accent-orange', effPrimary);
+    root.style.setProperty('--btn-orange-text', getContrastTextColor(effPrimary));
   } else {
     root.style.removeProperty('--accent-orange');
     root.style.removeProperty('--btn-orange-text');
   }
 
   if (overrides.accentHighlight) {
-    root.style.setProperty('--accent-yellow', overrides.accentHighlight);
-    root.style.setProperty('--btn-yellow-text', getContrastTextColor(overrides.accentHighlight));
+    root.style.setProperty('--accent-yellow', effHighlight);
+    root.style.setProperty('--btn-yellow-text', getContrastTextColor(effHighlight));
+    root.style.setProperty('--highlight-fill', blendHexColors(effSurface, effHighlight, s.darkMode ? 0.12 : 0.22));
   } else {
     root.style.removeProperty('--accent-yellow');
     root.style.removeProperty('--btn-yellow-text');
+    root.style.removeProperty('--highlight-fill');
   }
 
   if (overrides.accentActive) {
-    root.style.setProperty('--accent-mint', overrides.accentActive);
-    root.style.setProperty('--btn-mint-text', getContrastTextColor(overrides.accentActive));
+    root.style.setProperty('--accent-mint', effActive);
+    root.style.setProperty('--btn-mint-text', getContrastTextColor(effActive));
   } else {
     root.style.removeProperty('--accent-mint');
     root.style.removeProperty('--btn-mint-text');
@@ -250,7 +359,7 @@ function applyThemeCustomization(s) {
   // Update browser theme-color meta tag
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', s.darkMode ? (overrides.bgWorkspace || defaults.bgWorkspace) : (overrides.accentPrimary || defaults.accentPrimary));
+    metaTheme.setAttribute('content', s.darkMode ? effWorkspace : effPrimary);
   }
 
   // Sync Customization UI controls
@@ -265,6 +374,8 @@ function applyThemeCustomization(s) {
   if (el.hexClassicShadowColor) el.hexClassicShadowColor.textContent = shColor.toUpperCase();
   if (el.setLineWidth) el.setLineWidth.value = String(lw);
   if (el.lineWidthLabel) el.lineWidthLabel.textContent = `${lw}px`;
+  if (el.setCornerRadius) el.setCornerRadius.value = String(cr);
+  if (el.cornerRadiusLabel) el.cornerRadiusLabel.textContent = `${cr}px`;
   if (el.paletteModeTag) el.paletteModeTag.textContent = s.darkMode ? 'Dark Palette' : 'Light Palette';
 
   const paletteBindings = [
@@ -281,7 +392,34 @@ function applyThemeCustomization(s) {
     if (inputEl) inputEl.value = val;
     const hexEl = document.getElementById(hexId);
     if (hexEl) hexEl.textContent = val;
+    const resetBtn = document.querySelector(`[data-pal-reset="${key}"]`);
+    if (resetBtn) {
+      const isCustom = Boolean(overrides[key] && overrides[key].toUpperCase() !== defaults[key].toUpperCase());
+      resetBtn.classList.toggle('hidden', !isCustom);
+    }
   });
+
+  // Live Contrast Ratio Badge (WCAG AA/AAA check between Primary Text & Card Surface)
+  if (el.settingsContrastBadge) {
+    const ratio = computeContrastRatio(effInk, effSurface);
+    const grade = ratio >= 7 ? 'AAA' : (ratio >= 4.5 ? 'AA' : 'LOW');
+    el.settingsContrastBadge.textContent = `${grade} ${ratio.toFixed(1)}:1`;
+    el.settingsContrastBadge.classList.toggle('is-warn', ratio < 4.5);
+    el.settingsContrastBadge.classList.toggle('is-good', ratio >= 7);
+  }
+
+  // Live Mini-Slide Preview sync
+  if (el.settingsPreviewCard) {
+    el.settingsPreviewCard.classList.toggle('is-bordered', s.frameStyle === 'brutalist');
+  }
+  if (el.settingsPreviewBanner) {
+    el.settingsPreviewBanner.textContent = getEffectiveBannerTitle();
+  }
+  if (el.settingsPreviewQuestion) {
+    el.settingsPreviewQuestion.style.fontFamily = SLIDE_FONT_STACKS[fontKey];
+  }
+
+  renderThemePresetGrid();
 }
 
 function applySettingsToUI() {
@@ -296,6 +434,9 @@ function applySettingsToUI() {
   // Sync inputs
   el.quickTitleOverride.value = s.titleOverride;
   el.setTitleOverride.value = s.titleOverride;
+  if (el.btnClearTitleOverride) {
+    el.btnClearTitleOverride.classList.toggle('hidden', !s.titleOverride.trim());
+  }
   el.setCustomColor.value = s.bannerColor;
   el.setFontScale.value = String(s.fontScale);
   el.fontScaleLabel.textContent = `${s.fontScale}%`;
@@ -303,6 +444,7 @@ function applySettingsToUI() {
   el.setShuffle.checked = s.shuffle;
   el.quickAutoExp.checked = s.autoShowExplanation;
   el.setAutoExp.checked = s.autoShowExplanation;
+  if (el.setShowHints) el.setShowHints.checked = s.showHints !== false;
   el.setAutoRevealTimer.checked = s.autoRevealOnTimer;
   el.setCustomTimer.value = s.timerSeconds > 0 ? String(s.timerSeconds) : '';
 
@@ -315,6 +457,16 @@ function applySettingsToUI() {
   el.btnStyleClean.classList.toggle('active', s.frameStyle === 'clean');
   el.btnStyleBrutalist.classList.toggle('active', s.frameStyle === 'brutalist');
   el.flashView.classList.toggle('mode-brutalist', s.frameStyle === 'brutalist');
+
+  // Slide typography & width segmented controls
+  const activeFont = SLIDE_FONT_STACKS[s.slideFont] ? s.slideFont : 'sans';
+  document.querySelectorAll('[data-slide-font]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.slideFont === activeFont);
+  });
+  const activeWidth = SLIDE_WIDTH_MAP[s.slideWidth] ? s.slideWidth : 'standard';
+  document.querySelectorAll('[data-slide-width]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.slideWidth === activeWidth);
+  });
 
   // Numbering mode
   el.btnNumOriginal.classList.toggle('active', s.numberingMode === 'original');
@@ -329,6 +481,7 @@ function applySettingsToUI() {
   const effectiveTitle = getEffectiveBannerTitle();
   if (el.detectedTitleDisplay) el.detectedTitleDisplay.textContent = effectiveTitle;
   el.slideBanner.textContent = effectiveTitle;
+  if (el.settingsPreviewBanner) el.settingsPreviewBanner.textContent = effectiveTitle;
 
   if (state.isPresenting) {
     renderCurrentSlide();
@@ -483,7 +636,7 @@ function renderCurrentSlide() {
         ? 'Tap a choice or press Reveal Answer below'
         : 'Click any choice or press Space to reveal the answer';
     }
-    el.slideHintBar.classList.toggle('hidden', state.isRevealed);
+    el.slideHintBar.classList.toggle('hidden', state.isRevealed || state.settings.showHints === false);
   }
   syncSlideNoteUI();
   requestAnimationFrame(() => resizeAndRedrawInk());

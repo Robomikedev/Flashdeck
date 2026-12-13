@@ -103,20 +103,182 @@ const THEME_PRESETS = {
   }
 };
 
+const CURATED_THEME_PRESETS = [
+  {
+    id: 'soft-paper',
+    name: 'Soft Paper',
+    tag: 'Light',
+    darkMode: false,
+    uiStyle: 'soft',
+    lineWidth: 1.5,
+    cornerRadius: 6,
+    bannerColor: '#D9602B',
+    palette: {
+      bgWorkspace: '#E6E6E0',
+      bgSurface: '#FFFFFF',
+      inkPrimary: '#1F1F1E',
+      borderColor: '#C2C2BA',
+      accentPrimary: '#D9602B',
+      accentHighlight: '#EED26B',
+      accentActive: '#A6DDD0'
+    }
+  },
+  {
+    id: 'warm-ivory',
+    name: 'Warm Ivory',
+    tag: 'Light',
+    darkMode: false,
+    uiStyle: 'soft',
+    lineWidth: 1.5,
+    cornerRadius: 8,
+    bannerColor: '#C4572A',
+    palette: {
+      bgWorkspace: '#EAE4D8',
+      bgSurface: '#FCF9F2',
+      inkPrimary: '#24201B',
+      borderColor: '#C9C0B1',
+      accentPrimary: '#C4572A',
+      accentHighlight: '#E8C96D',
+      accentActive: '#A3D3C4'
+    }
+  },
+  {
+    id: 'mint-studio',
+    name: 'Mint Studio',
+    tag: 'Light',
+    darkMode: false,
+    uiStyle: 'soft',
+    lineWidth: 1.5,
+    cornerRadius: 8,
+    bannerColor: '#1F7A65',
+    palette: {
+      bgWorkspace: '#E4EAE7',
+      bgSurface: '#FFFFFF',
+      inkPrimary: '#1B2220',
+      borderColor: '#BDCCC6',
+      accentPrimary: '#1F7A65',
+      accentHighlight: '#E5CF74',
+      accentActive: '#9ADAC8'
+    }
+  },
+  {
+    id: 'classic-bold',
+    name: 'Classic Bold',
+    tag: 'Light',
+    darkMode: false,
+    uiStyle: 'classic',
+    lineWidth: 3,
+    cornerRadius: 4,
+    classicShadowSize: 3,
+    classicShadowColor: '#000000',
+    bannerColor: '#FF5200',
+    palette: {
+      bgWorkspace: '#F4F4EE',
+      bgSurface: '#FFFFFF',
+      inkPrimary: '#000000',
+      borderColor: '#000000',
+      accentPrimary: '#FF5200',
+      accentHighlight: '#FFD600',
+      accentActive: '#B8F2E6'
+    }
+  },
+  {
+    id: 'true-black-oled',
+    name: 'True Black',
+    tag: 'Dark',
+    darkMode: true,
+    uiStyle: 'soft',
+    lineWidth: 1,
+    cornerRadius: 6,
+    bannerColor: '#E06834',
+    palette: {
+      bgWorkspace: '#000000',
+      bgSurface: '#0B0B0B',
+      inkPrimary: '#F0F0F0',
+      borderColor: '#262626',
+      accentPrimary: '#E06834',
+      accentHighlight: '#E0BE4A',
+      accentActive: '#5DBBA6'
+    }
+  },
+  {
+    id: 'neutral-carbon',
+    name: 'Carbon',
+    tag: 'Dark',
+    darkMode: true,
+    uiStyle: 'soft',
+    lineWidth: 1.5,
+    cornerRadius: 6,
+    bannerColor: '#E06834',
+    palette: {
+      bgWorkspace: '#070707',
+      bgSurface: '#141414',
+      inkPrimary: '#ECECEC',
+      borderColor: '#2E2E2E',
+      accentPrimary: '#E06834',
+      accentHighlight: '#E0BE4A',
+      accentActive: '#5DBBA6'
+    }
+  },
+  {
+    id: 'soft-graphite',
+    name: 'Graphite',
+    tag: 'Dark',
+    darkMode: true,
+    uiStyle: 'soft',
+    lineWidth: 1.5,
+    cornerRadius: 8,
+    bannerColor: '#D6B242',
+    palette: {
+      bgWorkspace: '#111111',
+      bgSurface: '#1C1C1C',
+      inkPrimary: '#EAEAEA',
+      borderColor: '#363636',
+      accentPrimary: '#D6B242',
+      accentHighlight: '#C9B468',
+      accentActive: '#63BA9E'
+    }
+  },
+  {
+    id: 'high-contrast-dark',
+    name: 'High Contrast',
+    tag: 'Dark',
+    darkMode: true,
+    uiStyle: 'soft',
+    lineWidth: 2,
+    cornerRadius: 4,
+    bannerColor: '#FF6A2B',
+    palette: {
+      bgWorkspace: '#000000',
+      bgSurface: '#101010',
+      inkPrimary: '#FFFFFF',
+      borderColor: '#525252',
+      accentPrimary: '#FF6A2B',
+      accentHighlight: '#FFD600',
+      accentActive: '#6BE0C6'
+    }
+  }
+];
+
 const DEFAULT_SETTINGS = {
   titleOverride: '',
   bannerColor: '#D9602B',
   darkMode: false,
   uiStyle: 'soft',          // 'soft' | 'classic'
   lineWidth: 1.5,           // 1 - 4 (px)
+  cornerRadius: 6,          // 0 - 14 (px)
   classicShadowSize: 3,     // 0 - 8 (px)
   classicShadowColor: '#000000',
   customPalette: { light: {}, dark: {} },
+  themePreset: 'soft-paper',
   frameStyle: 'clean',      // 'clean' | 'brutalist'
+  slideFont: 'sans',        // 'sans' | 'system' | 'serif' | 'mono'
+  slideWidth: 'standard',   // 'focused' | 'standard' | 'wide'
   fontScale: 100,           // 80 - 150
   numberingMode: 'original',// 'original' | 'sequential'
   shuffle: false,
   autoShowExplanation: true,
+  showHints: true,
   timerSeconds: 0,
   autoRevealOnTimer: true
 };
@@ -290,6 +452,23 @@ const el = {
   timerPresets: document.getElementById('timerPresets'),
   setCustomTimer: document.getElementById('setCustomTimer'),
   setAutoRevealTimer: document.getElementById('setAutoRevealTimer'),
+  btnClearTitleOverride: document.getElementById('btnClearTitleOverride'),
+  setShowHints: document.getElementById('setShowHints'),
+  btnFontDown: document.getElementById('btnFontDown'),
+  btnFontReset: document.getElementById('btnFontReset'),
+  btnFontUp: document.getElementById('btnFontUp'),
+  btnResetGeneral: document.getElementById('btnResetGeneral'),
+  btnSyncBannerColor: document.getElementById('btnSyncBannerColor'),
+  setCornerRadius: document.getElementById('setCornerRadius'),
+  cornerRadiusLabel: document.getElementById('cornerRadiusLabel'),
+  themePresetGrid: document.getElementById('themePresetGrid'),
+  btnExportTheme: document.getElementById('btnExportTheme'),
+  btnImportTheme: document.getElementById('btnImportTheme'),
+  settingsContrastBadge: document.getElementById('settingsContrastBadge'),
+  settingsPreviewStage: document.getElementById('settingsPreviewStage'),
+  settingsPreviewCard: document.getElementById('settingsPreviewCard'),
+  settingsPreviewBanner: document.getElementById('settingsPreviewBanner'),
+  settingsPreviewQuestion: document.getElementById('settingsPreviewQuestion'),
   btnExportPdfSetup: document.getElementById('btnExportPdfSetup'),
   btnToggleAnnotate: document.getElementById('btnToggleAnnotate'),
   btnExportPdf: document.getElementById('btnExportPdf'),

@@ -54,11 +54,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=26.12.13.21" />
-  <link rel="stylesheet" href="css/presentation.css?v=26.12.13.21" />
-  <link rel="stylesheet" href="css/annotations.css?v=26.12.13.21" />
-  <link rel="stylesheet" href="css/dark.css?v=26.12.13.21" />
-  <link rel="stylesheet" href="css/theme.css?v=26.12.13.21" />
+  <link rel="stylesheet" href="css/base.css?v=26.12.13.23" />
+  <link rel="stylesheet" href="css/presentation.css?v=26.12.13.23" />
+  <link rel="stylesheet" href="css/annotations.css?v=26.12.13.23" />
+  <link rel="stylesheet" href="css/dark.css?v=26.12.13.23" />
+  <link rel="stylesheet" href="css/theme.css?v=26.12.13.23" />
 </head>
 <body>
 
@@ -84,7 +84,7 @@
             </div>
             <div class="header-menu-footer">
               <span>Build</span>
-              <span id="appVersion" class="version-tag" title="Build version">v26.12.13.21</span>
+              <span id="appVersion" class="version-tag" title="Build version">v26.12.13.23</span>
             </div>
           </div>
         </div>
@@ -417,151 +417,305 @@ ANS: B</pre>
       <div class="modal-body settings-modal-body">
         <!-- TAB 1: GENERAL SETTINGS -->
         <div id="settingsPaneGeneral" class="settings-tab-pane" role="tabpanel" aria-labelledby="tabSettingsGeneral">
-          <!-- Title Override -->
-          <div class="setting-group">
-            <label for="setTitleOverride" class="field-label">Banner Title Override</label>
-            <input id="setTitleOverride" type="text" class="nb-input" placeholder="Falls back to parsed title or REFRESHER PROBLEM" />
-          </div>
-
-          <!-- Slide Frame Style -->
-          <div class="setting-group">
-            <span class="field-label">Slide Frame Style</span>
-            <div class="segmented-group">
-              <button type="button" id="btnStyleClean" class="seg-btn active">Clean Slide</button>
-              <button type="button" id="btnStyleBrutalist" class="seg-btn">BORDERED CARD</button>
+          <!-- Section 1: Study Flow -->
+          <section class="settings-section-card">
+            <div class="settings-section-head">
+              <div class="settings-section-meta">
+                <h4 class="settings-section-title">Study Flow</h4>
+                <p class="settings-section-sub">Control card ordering, answer explanations, and on-slide prompts.</p>
+              </div>
             </div>
-          </div>
 
-          <!-- Font Scale -->
-          <div class="setting-group">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label for="setFontScale" class="field-label" style="margin:0;">Slide Font Scale</label>
-              <span id="fontScaleLabel" class="nb-badge">100%</span>
-            </div>
-            <input id="setFontScale" type="range" min="80" max="150" step="5" value="100" style="width:100%; accent-color:var(--accent-orange); cursor:pointer;" />
-          </div>
+            <div class="settings-section-body">
+              <label class="toggle-row settings-switch-row" for="setShuffle">
+                <span class="settings-row-copy">
+                  <span class="settings-row-label">Shuffle Questions</span>
+                  <span class="settings-row-desc">Randomize card order whenever a study session starts</span>
+                </span>
+                <input id="setShuffle" type="checkbox" class="nb-checkbox toggle-switch" />
+              </label>
 
-          <!-- Numbering Mode -->
-          <div class="setting-group">
-            <span class="field-label">Question Numbering</span>
-            <div class="segmented-group">
-              <button type="button" id="btnNumOriginal" class="seg-btn active">Original Numbers</button>
-              <button type="button" id="btnNumSequential" class="seg-btn">Sequential (1, 2, 3...)</button>
-            </div>
-          </div>
+              <label class="toggle-row settings-switch-row" for="setAutoExp">
+                <span class="settings-row-copy">
+                  <span class="settings-row-label">Auto-Show Explanation</span>
+                  <span class="settings-row-desc">Reveal solution notes immediately after answering</span>
+                </span>
+                <input id="setAutoExp" type="checkbox" class="nb-checkbox toggle-switch" checked />
+              </label>
 
-          <!-- Toggles -->
-          <div class="toggle-row">
-            <label for="setShuffle">Shuffle Questions</label>
-            <input id="setShuffle" type="checkbox" class="nb-checkbox" />
-          </div>
+              <label class="toggle-row settings-switch-row" for="setShowHints">
+                <span class="settings-row-copy">
+                  <span class="settings-row-label">Show Slide Hint Bar</span>
+                  <span class="settings-row-desc">Display tap &amp; keyboard shortcut prompts below choices</span>
+                </span>
+                <input id="setShowHints" type="checkbox" class="nb-checkbox toggle-switch" checked />
+              </label>
 
-          <div class="toggle-row">
-            <label for="setAutoExp">Auto-Show Explanation on Reveal</label>
-            <input id="setAutoExp" type="checkbox" class="nb-checkbox" checked />
-          </div>
+              <div class="setting-group">
+                <span class="field-label">Question Numbering</span>
+                <div class="segmented-group">
+                  <button type="button" id="btnNumOriginal" class="seg-btn active">Original Numbers</button>
+                  <button type="button" id="btnNumSequential" class="seg-btn">Sequential (1, 2, 3...)</button>
+                </div>
+              </div>
+            </div>
+          </section>
 
-          <!-- Flash Timer -->
-          <div class="setting-group">
-            <span class="field-label">Flash Countdown Timer</span>
-            <div class="timer-presets" id="timerPresets">
-              <button type="button" class="timer-chip active" data-sec="0">Off</button>
-              <button type="button" class="timer-chip" data-sec="10">10s</button>
-              <button type="button" class="timer-chip" data-sec="15">15s</button>
-              <button type="button" class="timer-chip" data-sec="30">30s</button>
-              <button type="button" class="timer-chip" data-sec="60">60s</button>
+          <!-- Section 2: Slide Layout & Reading -->
+          <section class="settings-section-card">
+            <div class="settings-section-head">
+              <div class="settings-section-meta">
+                <h4 class="settings-section-title">Slide Layout &amp; Reading</h4>
+                <p class="settings-section-sub">Tune banner label, slide frame, text font, size, and reading width.</p>
+              </div>
             </div>
-            <div style="display:flex; align-items:center; gap:0.6rem; margin-top:0.35rem;">
-              <label for="setCustomTimer" style="font-family:var(--font-mono); font-size:0.78rem; font-weight:700;">Custom (sec):</label>
-              <input id="setCustomTimer" type="number" min="0" max="3600" placeholder="0" class="nb-input" style="width:100px; padding:0.35rem 0.5rem;" />
+
+            <div class="settings-section-body">
+              <div class="setting-group">
+                <label for="setTitleOverride" class="field-label">Banner Title Override</label>
+                <div class="settings-input-clear-row">
+                  <input id="setTitleOverride" type="text" class="nb-input" placeholder="Auto-detected deck title (or REFRESHER PROBLEM)" />
+                  <button id="btnClearTitleOverride" type="button" class="nb-btn nb-btn-xs nb-btn-subtle hidden" title="Clear custom banner title">&times;</button>
+                </div>
+              </div>
+
+              <div class="settings-two-col">
+                <div class="setting-group">
+                  <span class="field-label">Slide Frame Style</span>
+                  <div class="segmented-group">
+                    <button type="button" id="btnStyleClean" class="seg-btn active">Clean Slide</button>
+                    <button type="button" id="btnStyleBrutalist" class="seg-btn">Bordered Card</button>
+                  </div>
+                </div>
+
+                <div class="setting-group">
+                  <span class="field-label">Reading Width</span>
+                  <div class="segmented-group segmented-3">
+                    <button type="button" class="seg-btn" data-slide-width="focused">Focused</button>
+                    <button type="button" class="seg-btn active" data-slide-width="standard">Standard</button>
+                    <button type="button" class="seg-btn" data-slide-width="wide">Wide</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <span class="field-label">Slide Typography</span>
+                <div class="segmented-group segmented-4">
+                  <button type="button" class="seg-btn active" data-slide-font="sans">Inter</button>
+                  <button type="button" class="seg-btn" data-slide-font="system">System</button>
+                  <button type="button" class="seg-btn" data-slide-font="serif">Serif</button>
+                  <button type="button" class="seg-btn" data-slide-font="mono">Mono</button>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="settings-range-head">
+                  <label for="setFontScale" class="field-label" style="margin:0;">Slide Font Scale</label>
+                  <div class="settings-stepper-group">
+                    <button id="btnFontDown" type="button" class="nb-btn nb-btn-xs nb-btn-subtle" title="Decrease font size">A&minus;</button>
+                    <button id="btnFontReset" type="button" class="settings-badge-btn" title="Reset to 100%"><span id="fontScaleLabel" class="nb-badge">100%</span></button>
+                    <button id="btnFontUp" type="button" class="nb-btn nb-btn-xs nb-btn-subtle" title="Increase font size">A+</button>
+                  </div>
+                </div>
+                <input id="setFontScale" type="range" min="80" max="150" step="5" value="100" class="settings-range" />
+              </div>
             </div>
-            <div class="toggle-row" style="margin-top:0.35rem;">
-              <label for="setAutoRevealTimer">Auto-reveal answer when timer ends</label>
-              <input id="setAutoRevealTimer" type="checkbox" class="nb-checkbox" checked />
+          </section>
+
+          <!-- Section 3: Flash Countdown Timer -->
+          <section class="settings-section-card">
+            <div class="settings-section-head">
+              <div class="settings-section-meta">
+                <h4 class="settings-section-title">Countdown Timer</h4>
+                <p class="settings-section-sub">Pace yourself per question during timed drills.</p>
+              </div>
             </div>
+
+            <div class="settings-section-body">
+              <div class="settings-timer-bar">
+                <div class="timer-presets" id="timerPresets">
+                  <button type="button" class="timer-chip active" data-sec="0">Off</button>
+                  <button type="button" class="timer-chip" data-sec="10">10s</button>
+                  <button type="button" class="timer-chip" data-sec="15">15s</button>
+                  <button type="button" class="timer-chip" data-sec="30">30s</button>
+                  <button type="button" class="timer-chip" data-sec="45">45s</button>
+                  <button type="button" class="timer-chip" data-sec="60">60s</button>
+                  <button type="button" class="timer-chip" data-sec="90">90s</button>
+                </div>
+                <div class="settings-custom-timer">
+                  <label for="setCustomTimer" class="settings-mini-label">Custom (s)</label>
+                  <input id="setCustomTimer" type="number" min="0" max="3600" placeholder="0" class="nb-input nb-input-sm" />
+                </div>
+              </div>
+
+              <label class="toggle-row settings-switch-row" for="setAutoRevealTimer">
+                <span class="settings-row-copy">
+                  <span class="settings-row-label">Auto-Reveal When Timer Ends</span>
+                  <span class="settings-row-desc">Automatically highlight the correct answer at 00:00</span>
+                </span>
+                <input id="setAutoRevealTimer" type="checkbox" class="nb-checkbox toggle-switch" checked />
+              </label>
+            </div>
+          </section>
+
+          <div class="settings-footer-bar">
+            <span class="settings-footer-note">Changes save automatically on this device.</span>
+            <button id="btnResetGeneral" type="button" class="nb-btn nb-btn-xs nb-btn-subtle">Reset General Defaults</button>
           </div>
         </div>
 
         <!-- TAB 2: CUSTOMIZATION -->
         <div id="settingsPaneCustom" class="settings-tab-pane hidden" role="tabpanel" aria-labelledby="tabSettingsCustom">
-          <div class="custom-panel-head">
-            <span class="custom-panel-title">Appearance &amp; Colors</span>
-            <button id="btnResetCustomization" type="button" class="nb-btn nb-btn-sm">Reset to Default</button>
-          </div>
-
-          <div class="setting-group">
-            <span class="field-label">Color Mode</span>
-            <div class="segmented-group">
-              <button type="button" id="btnModeLight" class="seg-btn active">Light Mode</button>
-              <button type="button" id="btnModeDark" class="seg-btn">Dark Mode</button>
+          <!-- Live Interactive Slide Preview -->
+          <div class="settings-live-preview-wrap">
+            <div class="settings-preview-top">
+              <span class="settings-preview-label">Live Preview</span>
+              <span id="settingsContrastBadge" class="settings-contrast-badge">AAA 16.0:1</span>
             </div>
-          </div>
-
-          <div class="setting-group">
-            <span class="field-label">Visual Style</span>
-            <div class="segmented-group">
-              <button type="button" id="btnUiSoft" class="seg-btn active">Soft</button>
-              <button type="button" id="btnUiClassic" class="seg-btn">Classic Bold</button>
-            </div>
-          </div>
-
-          <!-- Classic Shadow Editor (Visible in Classic Bold Style) -->
-          <div id="classicShadowGroup" class="classic-shadow-box hidden">
-            <div class="setting-group">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label for="setClassicShadowSize" class="field-label" style="margin:0;">Classic Shadow Offset</label>
-                <span id="classicShadowSizeLabel" class="nb-badge">3px</span>
-              </div>
-              <input id="setClassicShadowSize" type="range" min="0" max="8" step="1" value="3" style="width:100%; accent-color:var(--accent-orange); cursor:pointer;" />
-            </div>
-
-            <div class="classic-shadow-color-row">
-              <div class="palette-info">
-                <label class="palette-name" for="setClassicShadowColor">Classic Shadow Color</label>
-                <span class="palette-desc">Hard drop-shadow color for cards &amp; buttons</span>
-              </div>
-              <div class="palette-ctrl">
-                <span id="hexClassicShadowColor" class="palette-hex">#000000</span>
-                <input id="setClassicShadowColor" type="color" class="palette-picker" value="#000000" />
+            <div id="settingsPreviewStage" class="settings-preview-stage">
+              <div id="settingsPreviewCard" class="settings-preview-card">
+                <div class="settings-preview-head-row">
+                  <span id="settingsPreviewBanner" class="settings-preview-banner">REFRESHER PROBLEM</span>
+                  <span class="settings-preview-pill">1 / 50</span>
+                </div>
+                <div id="settingsPreviewQuestion" class="settings-preview-q">1. Which law relates stress and strain within the elastic limit?</div>
+                <div class="settings-preview-choices">
+                  <div class="settings-preview-choice"><span>A.</span> Newton&rsquo;s Law</div>
+                  <div class="settings-preview-choice is-correct"><span>B.</span> Hooke&rsquo;s Law</div>
+                </div>
+                <div class="settings-preview-foot">
+                  <span class="settings-preview-tag">ANS: B</span>
+                  <span class="settings-preview-cta">NEXT &rarr;</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="setting-group">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label for="setLineWidth" class="field-label" style="margin:0;">Outline &amp; Line Thickness</label>
-              <span id="lineWidthLabel" class="nb-badge">1.5px</span>
+          <!-- Section 1: One-Click Curated Presets -->
+          <section class="settings-section-card">
+            <div class="settings-section-head">
+              <div class="settings-section-meta">
+                <h4 class="settings-section-title">Theme Presets</h4>
+                <p class="settings-section-sub">One-click Light and pure neutral/true-black Dark themes.</p>
+              </div>
+              <button id="btnResetCustomization" type="button" class="nb-btn nb-btn-xs nb-btn-subtle">Reset All</button>
             </div>
-            <input id="setLineWidth" type="range" min="1" max="4" step="0.5" value="1.5" style="width:100%; accent-color:var(--accent-orange); cursor:pointer;" />
-          </div>
 
-          <!-- Banner Accent Color -->
-          <div class="setting-group">
-            <span class="field-label">Banner Accent Color</span>
-            <div class="swatch-row">
-              <button type="button" class="swatch-btn" data-color="#D9602B" style="background:#D9602B;" title="Soft Terracotta"></button>
-              <button type="button" class="swatch-btn" data-color="#FF5200" style="background:#FF5200;" title="Bright Orange"></button>
-              <button type="button" class="swatch-btn" data-color="#EED26B" style="background:#EED26B;" title="Soft Gold"></button>
-              <button type="button" class="swatch-btn" data-color="#E05A4F" style="background:#E05A4F;" title="Coral Red"></button>
-              <button type="button" class="swatch-btn" data-color="#2B6CB0" style="background:#2B6CB0;" title="Slate Blue"></button>
-              <button type="button" class="swatch-btn" data-color="#1F1F1E" style="background:#1F1F1E;" title="Charcoal"></button>
-              <input id="setCustomColor" type="color" class="color-picker-input" value="#D9602B" title="Custom Banner Color" />
+            <div class="settings-section-body">
+              <div id="themePresetGrid" class="theme-preset-grid"></div>
             </div>
-          </div>
+          </section>
 
+          <!-- Section 2: Mode, Visual Style & Geometry -->
+          <section class="settings-section-card">
+            <div class="settings-section-head">
+              <div class="settings-section-meta">
+                <h4 class="settings-section-title">Mode, Style &amp; Geometry</h4>
+                <p class="settings-section-sub">Adjust light/dark base, border thickness, corners, and shadows.</p>
+              </div>
+            </div>
+
+            <div class="settings-section-body">
+              <div class="settings-two-col">
+                <div class="setting-group">
+                  <span class="field-label">Color Mode</span>
+                  <div class="segmented-group">
+                    <button type="button" id="btnModeLight" class="seg-btn active">Light</button>
+                    <button type="button" id="btnModeDark" class="seg-btn">Dark</button>
+                  </div>
+                </div>
+
+                <div class="setting-group">
+                  <span class="field-label">Visual Style</span>
+                  <div class="segmented-group">
+                    <button type="button" id="btnUiSoft" class="seg-btn active">Soft</button>
+                    <button type="button" id="btnUiClassic" class="seg-btn">Classic Bold</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-two-col">
+                <div class="setting-group">
+                  <div class="settings-range-head">
+                    <label for="setLineWidth" class="field-label" style="margin:0;">Outline Thickness</label>
+                    <span id="lineWidthLabel" class="nb-badge">1.5px</span>
+                  </div>
+                  <input id="setLineWidth" type="range" min="1" max="4" step="0.5" value="1.5" class="settings-range" />
+                </div>
+
+                <div class="setting-group">
+                  <div class="settings-range-head">
+                    <label for="setCornerRadius" class="field-label" style="margin:0;">Corner Roundness</label>
+                    <span id="cornerRadiusLabel" class="nb-badge">6px</span>
+                  </div>
+                  <input id="setCornerRadius" type="range" min="0" max="14" step="2" value="6" class="settings-range" />
+                </div>
+              </div>
+
+              <!-- Classic Shadow Editor (Visible in Classic Bold Style) -->
+              <div id="classicShadowGroup" class="classic-shadow-box hidden">
+                <div class="setting-group">
+                  <div class="settings-range-head">
+                    <label for="setClassicShadowSize" class="field-label" style="margin:0;">Classic Shadow Offset</label>
+                    <span id="classicShadowSizeLabel" class="nb-badge">3px</span>
+                  </div>
+                  <input id="setClassicShadowSize" type="range" min="0" max="8" step="1" value="3" class="settings-range" />
+                </div>
+
+                <div class="classic-shadow-color-row">
+                  <div class="palette-info">
+                    <label class="palette-name" for="setClassicShadowColor">Classic Shadow Color</label>
+                    <span class="palette-desc">Hard drop-shadow color for cards &amp; buttons</span>
+                  </div>
+                  <div class="palette-ctrl">
+                    <span id="hexClassicShadowColor" class="palette-hex">#000000</span>
+                    <input id="setClassicShadowColor" type="color" class="palette-picker" value="#000000" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 3: Slide Banner Accent -->
+          <section class="settings-section-card">
+            <div class="settings-section-head">
+              <div class="settings-section-meta">
+                <h4 class="settings-section-title">Slide Banner Color</h4>
+                <p class="settings-section-sub">Top-left topic pill on slides and PDF exports.</p>
+              </div>
+              <button id="btnSyncBannerColor" type="button" class="nb-btn nb-btn-xs nb-btn-subtle" title="Match Primary Action Color">Match Accent</button>
+            </div>
+
+            <div class="settings-section-body">
+              <div class="swatch-row">
+                <button type="button" class="swatch-btn" data-color="#D9602B" style="background:#D9602B;" title="Soft Terracotta"></button>
+                <button type="button" class="swatch-btn" data-color="#FF5200" style="background:#FF5200;" title="Bright Orange"></button>
+                <button type="button" class="swatch-btn" data-color="#EED26B" style="background:#EED26B;" title="Soft Gold"></button>
+                <button type="button" class="swatch-btn" data-color="#E05A4F" style="background:#E05A4F;" title="Coral Red"></button>
+                <button type="button" class="swatch-btn" data-color="#1F7A65" style="background:#1F7A65;" title="Deep Mint"></button>
+                <button type="button" class="swatch-btn" data-color="#2B6CB0" style="background:#2B6CB0;" title="Slate Blue"></button>
+                <button type="button" class="swatch-btn" data-color="#262626" style="background:#262626;" title="Neutral Charcoal"></button>
+                <button type="button" class="swatch-btn" data-color="#1F1F1E" style="background:#1F1F1E;" title="Ink Black"></button>
+                <input id="setCustomColor" type="color" class="color-picker-input" value="#D9602B" title="Custom Banner Color" />
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 4: Fine-Tune Color Palette (Per Mode) -->
           <details class="custom-palette-details" open>
             <summary class="custom-palette-summary">
-              <span>Custom Color Palette</span>
+              <span>Fine-Tune Color Palette</span>
               <span id="paletteModeTag" class="custom-palette-mode-tag">Light Palette</span>
             </summary>
             <div class="custom-palette-list">
               <label class="palette-row" for="palBgWorkspace">
                 <span class="palette-info">
-                  <span class="palette-name">Workspace Background</span>
-                  <span class="palette-desc">Outer page &amp; app backdrop</span>
+                  <span class="palette-name">Workspace Backdrop</span>
+                  <span class="palette-desc">Outer canvas behind panels</span>
                 </span>
                 <span class="palette-ctrl">
-                  <span id="hexBgWorkspace" class="palette-hex">#F3F3F0</span>
+                  <button type="button" class="palette-reset-btn hidden" data-pal-reset="bgWorkspace" title="Reset to preset default">&#8634;</button>
+                  <span id="hexBgWorkspace" class="palette-hex">#E6E6E0</span>
                   <input id="palBgWorkspace" type="color" class="palette-picker" data-pal-key="bgWorkspace" />
                 </span>
               </label>
@@ -569,10 +723,11 @@ ANS: B</pre>
               <label class="palette-row" for="palBgSurface">
                 <span class="palette-info">
                   <span class="palette-name">Cards &amp; Slide Surface</span>
-                  <span class="palette-desc">Setup panels, modals &amp; slide background</span>
+                  <span class="palette-desc">Panels, modals &amp; slide background</span>
                 </span>
                 <span class="palette-ctrl">
-                  <span id="hexBgSurface" class="palette-hex">#FAF9F6</span>
+                  <button type="button" class="palette-reset-btn hidden" data-pal-reset="bgSurface" title="Reset to preset default">&#8634;</button>
+                  <span id="hexBgSurface" class="palette-hex">#FFFFFF</span>
                   <input id="palBgSurface" type="color" class="palette-picker" data-pal-key="bgSurface" />
                 </span>
               </label>
@@ -580,9 +735,10 @@ ANS: B</pre>
               <label class="palette-row" for="palInkPrimary">
                 <span class="palette-info">
                   <span class="palette-name">Primary Text</span>
-                  <span class="palette-desc">Headings, questions &amp; button text</span>
+                  <span class="palette-desc">Headings, questions &amp; labels</span>
                 </span>
                 <span class="palette-ctrl">
+                  <button type="button" class="palette-reset-btn hidden" data-pal-reset="inkPrimary" title="Reset to preset default">&#8634;</button>
                   <span id="hexInkPrimary" class="palette-hex">#1F1F1E</span>
                   <input id="palInkPrimary" type="color" class="palette-picker" data-pal-key="inkPrimary" />
                 </span>
@@ -591,20 +747,22 @@ ANS: B</pre>
               <label class="palette-row" for="palBorderColor">
                 <span class="palette-info">
                   <span class="palette-name">Outlines &amp; Lines</span>
-                  <span class="palette-desc">Card borders, inputs &amp; button outlines</span>
+                  <span class="palette-desc">Card borders, inputs &amp; dividers</span>
                 </span>
                 <span class="palette-ctrl">
-                  <span id="hexBorderColor" class="palette-hex">#C4C4BE</span>
+                  <button type="button" class="palette-reset-btn hidden" data-pal-reset="borderColor" title="Reset to preset default">&#8634;</button>
+                  <span id="hexBorderColor" class="palette-hex">#C2C2BA</span>
                   <input id="palBorderColor" type="color" class="palette-picker" data-pal-key="borderColor" />
                 </span>
               </label>
 
               <label class="palette-row" for="palAccentPrimary">
                 <span class="palette-info">
-                  <span class="palette-name">Primary Action Color</span>
-                  <span class="palette-desc">Start, Reveal, Export buttons &amp; logo</span>
+                  <span class="palette-name">Primary Action</span>
+                  <span class="palette-desc">Start, Reveal, Export &amp; logo</span>
                 </span>
                 <span class="palette-ctrl">
+                  <button type="button" class="palette-reset-btn hidden" data-pal-reset="accentPrimary" title="Reset to preset default">&#8634;</button>
                   <span id="hexAccentPrimary" class="palette-hex">#D9602B</span>
                   <input id="palAccentPrimary" type="color" class="palette-picker" data-pal-key="accentPrimary" />
                 </span>
@@ -612,10 +770,11 @@ ANS: B</pre>
 
               <label class="palette-row" for="palAccentHighlight">
                 <span class="palette-info">
-                  <span class="palette-name">Header &amp; Badge Color</span>
-                  <span class="palette-desc">Modal headers, badges &amp; highlight buttons</span>
+                  <span class="palette-name">Highlight &amp; Badges</span>
+                  <span class="palette-desc">Modal headers &amp; deck counters</span>
                 </span>
                 <span class="palette-ctrl">
+                  <button type="button" class="palette-reset-btn hidden" data-pal-reset="accentHighlight" title="Reset to preset default">&#8634;</button>
                   <span id="hexAccentHighlight" class="palette-hex">#EED26B</span>
                   <input id="palAccentHighlight" type="color" class="palette-picker" data-pal-key="accentHighlight" />
                 </span>
@@ -623,16 +782,26 @@ ANS: B</pre>
 
               <label class="palette-row" for="palAccentActive">
                 <span class="palette-info">
-                  <span class="palette-name">Active &amp; Ready Color</span>
-                  <span class="palette-desc">Selected tabs, ready status &amp; answer tags</span>
+                  <span class="palette-name">Active &amp; Correct</span>
+                  <span class="palette-desc">Correct choices, tabs &amp; ready tags</span>
                 </span>
                 <span class="palette-ctrl">
+                  <button type="button" class="palette-reset-btn hidden" data-pal-reset="accentActive" title="Reset to preset default">&#8634;</button>
                   <span id="hexAccentActive" class="palette-hex">#A6DDD0</span>
                   <input id="palAccentActive" type="color" class="palette-picker" data-pal-key="accentActive" />
                 </span>
               </label>
             </div>
           </details>
+
+          <!-- Section 5: Share / Transfer Theme -->
+          <div class="settings-footer-bar">
+            <span class="settings-footer-note">Transfer your appearance preset between PC and mobile.</span>
+            <div class="settings-footer-actions">
+              <button id="btnExportTheme" type="button" class="nb-btn nb-btn-xs nb-btn-subtle">Copy Theme</button>
+              <button id="btnImportTheme" type="button" class="nb-btn nb-btn-xs nb-btn-mint">Import Theme</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -813,16 +982,16 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/telemetry.js?v=26.12.13.21"></script>
-  <script defer src="js/state.js?v=26.12.13.21"></script>
-  <script defer src="js/media.js?v=26.12.13.21"></script>
-  <script defer src="js/anki.js?v=26.12.13.21"></script>
-  <script defer src="js/parser.js?v=26.12.13.21"></script>
-  <script defer src="js/player.js?v=26.12.13.21"></script>
-  <script defer src="js/annotations.js?v=26.12.13.21"></script>
-  <script defer src="sets/manifest.js?v=26.12.13.21"></script>
-  <script defer src="js/sets.js?v=26.12.13.21"></script>
-  <script defer src="js/app.js?v=26.12.13.21"></script>
+  <script defer src="js/telemetry.js?v=26.12.13.23"></script>
+  <script defer src="js/state.js?v=26.12.13.23"></script>
+  <script defer src="js/media.js?v=26.12.13.23"></script>
+  <script defer src="js/anki.js?v=26.12.13.23"></script>
+  <script defer src="js/parser.js?v=26.12.13.23"></script>
+  <script defer src="js/player.js?v=26.12.13.23"></script>
+  <script defer src="js/annotations.js?v=26.12.13.23"></script>
+  <script defer src="sets/manifest.js?v=26.12.13.23"></script>
+  <script defer src="js/sets.js?v=26.12.13.23"></script>
+  <script defer src="js/app.js?v=26.12.13.23"></script>
   <!-- Optional Voice Plugin: set false to disable without deleting, or delete plugins/voice/ -->
   <script>
     window.FLASHDECK_VOICE_ENABLED = true;
