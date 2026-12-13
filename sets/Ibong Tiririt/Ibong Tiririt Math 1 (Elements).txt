@@ -505,6 +505,7 @@ c. Featherbedding
 d. Moonlighting
 
 ANS: A
+The answer should be Featherbedding, which is the practice of paying for unneeded work or workers, while downtime pay is for idle time such as during equipment breakdowns.
 
 63. The difference between what a negotiable paper is worth in the future and its present worth is known as:
 a. Book value
@@ -703,6 +704,7 @@ c. The molecules collide more frequently
 d. Both b) and c) above
 
 ANS: D
+The answer should be The molecules collide more frequently, which is an effect of higher temperature, while the activation energy stays essentially the same (a catalyst lowers it).
 
 87. Which one of the following statements regarding organic substances is false?
 a. Organic matter is generally stable at very high temperatures
@@ -806,6 +808,7 @@ c. Breakeven
 d. Capital recovery
 
 ANS: A
+The answer should be Capital recovery, which is the replacement of the original cost of an investment, while pay off is the settling of a debt.
 
 99. If f″(x₁) = 0, then the point (x₁, y₁) is called:
 a. Minimum point

@@ -1,0 +1,899 @@
+Ibong Tiririt Math 3 (Elements)
+MULTIPLE CHOICE
+
+1. Which of the following is the standard acceleration due to gravity in English units?
+a. 980.66 fps^2
+b. 32.2 fps^2
+c. 9.8066 fps^2
+d. 32.2 ips^2
+
+ANS: B
+
+2. A change in position, specified by a length and a direction, is said to be:
+a. Displacement
+b. Acceleration
+c. Velocity
+d. Dynamic equilibrium
+
+ANS: A
+
+3. The process of one substance mixing with another because of molecular motion is known as:
+a. Adhesion
+b. Diffusion
+c. Cohesion
+d. Confusion
+
+ANS: B
+
+4. These are costs that arise as a result of a change in operations or policy, or the ratio of a small increment of cost to a small increment of output.
+a. Increment cost
+b. Differential cost
+c. Marginal cost
+d. Promotion cost
+
+ANS: B
+
+5. The sum of all the costs incurred by the originators of the project up to the time that the promoters of the project accept the project is known as:
+a. Development cost
+b. Marginal cost
+c. Construction cost
+d. Promotion cost
+
+ANS: A
+
+6. What is the acid test ratio?
+a. The ratio of owner’s equity to total current liabilities
+b. The ratio of all assets to actual current liabilities
+c. The ratio of current assets (exclusive of inventory) to the total current liabilities
+d. The ratio of gross margin to operating, sales, and administrative expenses
+
+ANS: C
+
+7. What do you call the energy required to move 1 coulomb of charge through an element?
+a. Current
+b. Voltage
+c. Power
+d. Resonance
+
+ANS: B
+
+8. This is a number sequence where the succeeding term is obtained by adding the last pair of preceding terms, such as (1, 1, 2, 3, 5, 8, …). What do you call this number sequence?
+a. Euler’s number
+b. Fermat number
+c. Fibonacci number
+d. Fourier series
+
+ANS: C
+
+9. If the roots of an equation are zero, how do you classify the solutions?
+a. Extraneous solutions
+b. Trivial solutions
+c. Conditional solutions
+d. Ambiguous solutions
+
+ANS: B
+
+10. In electricity, what do you call the rate of charge flow?
+a. Potential difference
+b. Current
+c. Voltage
+d. Power
+
+ANS: B
+
+11. This law in electrical circuits states, “The algebraic sum of currents entering a node (or a closed boundary) is zero.” What do you call this law?
+a. Kirchhoff’s current law
+b. Ohm’s current law
+c. Kirchhoff’s voltage law
+d. Ohm’s voltage law
+
+ANS: A
+
+12. This law in electrical circuits states, “The algebraic sum of all voltages around a closed path (or loop) is zero.” What do you call this law?
+a. Kirchhoff’s current law
+b. Ohm’s current law
+c. Kirchhoff’s voltage law
+d. Ohm’s voltage law
+
+ANS: C
+
+13. In electricity, what is the SI unit of conductance?
+a. Ohm
+b. Mho
+c. Siemens
+d. Ampere
+
+ANS: C
+
+14. Which of the following is the equivalent of 1 ampere?
+a. 1 coulomb per second
+b. 1 joule per coulomb
+c. 1 volt per ampere
+d. 1 ampere per coulomb
+
+ANS: A
+
+15. This is the process of expressing a polynomial as the product of another polynomial or monomial of lower degree. What is this mathematical process?
+a. Decomposition
+b. Rationalization
+c. Factoring
+d. Polynomial damping
+
+ANS: C
+
+16. This is a point where the concavity of a curve changes, or where the slope of the curve is neither increasing nor decreasing. What is this point commonly called?
+a. Maximum point
+b. Minimum point
+c. Point of tangency
+d. Point of inflection
+
+ANS: D
+
+17. What do you call the axis of the hyperbola that passes through the center, the foci, and the vertices?
+a. Transverse axis
+b. Conjugate axis
+c. Asymptotic axis
+d. Major axis
+
+ANS: A
+
+18. What is a number that cannot be expressed as a quotient of two integers?
+a. Natural
+b. Rational
+c. Irrational
+d. Surd
+
+ANS: C
+
+19. What do you call the opposite of the prefix nano?
+a. Peta
+b. Tera
+c. Giga
+d. Hexa
+
+ANS: C
+
+20. What do you call a triangle having three unequal sides?
+a. Obtuse
+b. Oblique
+c. Scalene
+d. Isosceles
+
+ANS: C
+
+21. What do you call the distance of a point from the y-axis?
+a. Polar distance
+b. Coordinate
+c. Abscissa
+d. Ordinate
+
+ANS: C
+
+22. This is the measure of central tendency defined as the most frequent score. What do you call this measure?
+a. Median
+b. Mode
+c. Mean
+d. Deviation
+
+ANS: B
+
+23. Which of the following is the equivalent of 1 mil?
+a. One-tenth of an inch
+b. One-thousandth of an inch
+c. One-millionth of an inch
+d. One-half of an inch
+
+ANS: B
+
+24. A polygon with ten sides is said to be a:
+a. Dodecagon
+b. Decagon
+c. Decahedron
+d. Dodecahedron
+
+ANS: B
+
+25. Any number expressed in place-value notation with base 12 is known as:
+a. Duodecimal
+b. Deontic
+c. Decile
+d. Dedekind
+
+ANS: A
+
+26. Which of the following is true regarding the minimum attractive rate of return used in judging proposed investments?
+a. It is much smaller than the interest rate used to discount expected cash flows from investments
+b. It is frequently a policy decision made by an organization’s management
+c. It is larger than the interest rate used to discount expected cash flows from investments
+d. It is not relevant in engineering economy studies
+
+ANS: B
+
+27. Which of the following situations has a conventional cash flow so that an internal rate of return can be safely calculated and used?
+a. Your company undertakes a mining project in which the land must be reclaimed at the end of the project
+b. You invest in a safe dividend stock and receive dividends each year
+c. You lease a car and pay by the month
+d. Your company invests heavily in a new product that will generate profits for two years. To keep profits high for 10 years, the company plans to reinvest heavily after two years
+
+ANS: B
+
+28. The economic order quantity (EOQ) is defined as the order quantity that minimizes the inventory cost per unit time. Which of the following is not an assumption of the basic EOQ model with no shortages?
+a. Reordering is done when the inventory is zero
+b. There is an upper bound on the quantity ordered
+c. The entire reorder quantity is delivered instantaneously
+d. The demand rate is uniform and constant
+
+ANS: B
+
+29. Which of the following events will cause the optimal lot size, given by the classic EOQ model with no shortages, to increase?
+a. A decrease in inventory carrying cost
+b. A decrease in demand
+c. An increase in demand
+d. A or C above
+
+ANS: D
+
+30. What is a borrower of a particular loan almost always required to do during repayment?
+a. Pay exactly the same amount of principal each payment
+b. Repay the loan over an agreed-upon amount of time
+c. Pay exactly the same amount of interest each payment
+d. Pay the interest only whenever failure to pay the principal
+
+ANS: B
+
+31. How do you classify work-in-process?
+a. A liability
+b. An expense
+c. A revenue
+d. An asset
+
+ANS: D
+
+32. What is the indirect product cost (IPC) spending variance?
+a. The IPC volume adjusted budget minus the total IPC absorbed
+b. The IPC volume adjusted budget [fixed + volume (variable IPC rate)]
+c. The difference between actual IPC and IPC volume adjusted budget
+d. The difference between actual IPC and IPC absorbed
+
+ANS: C
+
+33. Which of the following does not affect owner’s equity?
+a. Expense to get license to start business
+b. Investment capital
+c. License to start business
+d. Dividends paid
+
+ANS: C
+
+34. What do you call an increase in the value of a capital asset?
+a. Profit
+b. Capital gain
+c. Capital expenditure
+d. Capital stock
+
+ANS: B
+
+35. Another name for derivative is:
+a. Differential manifold
+b. Partial derivative
+c. Differential form
+d. Differential coefficient
+
+ANS: D
+
+36. Another term for rhombus is:
+a. Dichotomy
+b. Diamond
+c. Cyclic quadrilateral
+d. Bi-rectangular
+
+ANS: B
+
+37. A polygon with twelve sides is known as a:
+a. Dodecagon
+b. Decagon
+c. Decahedron
+d. Dodecahedron
+
+ANS: A
+
+38. A prefix denoting a multiple of ten times any of the physical units of the International System:
+a. Deka
+b. Nano
+c. Hecto
+d. Exa
+
+ANS: A
+
+39. The father of plane geometry:
+a. Euclid
+b. Pythagoras
+c. Aristotle
+d. Galileo
+
+ANS: A
+
+40. This is the case of a solution of a plane triangle where the given data lead to two solutions. What do you call this case?
+a. Ambiguous case
+b. Quadratic case
+c. Extraneous case
+d. Conditional case
+
+ANS: A
+
+41. It is a type of polygon in which each interior angle must be less than or equal to 180°, and all vertices “point outwards,” away from the interior. What do you call this polygon?
+a. Concave polygon
+b. Convex polygon
+c. Regular polygon
+d. Irregular polygon
+
+ANS: B
+
+42. It is a series of equal payments occurring at equal intervals of time where the first payment is made after several periods, after the beginning of the payment. What do you call this payment?
+a. Deferred annuity
+b. Delayed annuity
+c. Progressive annuity
+d. Simple annuity
+
+ANS: A
+
+43. What do you call the negotiation of wage rates, conditions of employment, etc. by representatives of the labor force and management?
+a. Union trade
+b. Union rally
+c. Collective bargaining
+d. Cooperative
+
+ANS: C
+
+44. What do you call a type of bond where the owner’s name is recorded by the corporation and the interest is paid periodically to the owners without their asking for it?
+a. Registered bond
+b. Preferred bond
+c. Incorporator’s bond
+d. Bail bond
+
+ANS: A
+
+45. What do you call the integral of any quotient whose numerator is the differential of the denominator?
+a. Co-logarithm
+b. Logarithm
+c. Product
+d. Derivative
+
+ANS: B
+
+46. What is a regular polygon that has 27 diagonals?
+a. Nonagon
+b. Hexagon
+c. Pentagon
+d. Heptagon
+
+ANS: A
+
+47. What do you call the formula used to compute the value of n factorial (n!), where n is a large number?
+a. Matheson formula
+b. Diophantine formula
+c. Richardson-Dushman formula
+d. Stirling’s approximation
+
+ANS: D
+
+48. What is the reason why an Ivory soap floats in water?
+a. All matter has mass
+b. The specific gravity of Ivory soap is greater than that of water
+c. The density of Ivory soap is unity
+d. The specific gravity of Ivory soap is less than that of water
+
+ANS: D
+
+49. When two planes intersect each other, the amount of divergence between the two planes is expressed by measuring the:
+a. Reflex angle
+b. Dihedral angle
+c. Polyhedral angle
+d. Plane angle
+
+ANS: B
+
+50. What is the output or sales at which income is insufficient to equal operating cost?
+a. Break-even point
+b. Depreciation
+c. Investment
+d. Cash flow
+
+ANS: A
+
+51. What is an estimate of an asset’s net market value at the end of its estimated life?
+a. Book value
+b. Depreciation
+c. Salvage value
+d. Cash flow
+
+ANS: C
+
+52. What is the lessening of the value of an asset due to a decrease in the quantity available, such as coal, oil, and timber in forests?
+a. Depletion
+b. Amortization
+c. Depreciation
+d. Investment
+
+ANS: A
+
+53. What can you say about the present worth of all depreciation over the economic life of the item?
+a. Maintenance
+b. Capital recovery
+c. Depreciation recovery
+d. Annuity
+
+ANS: C
+
+54. What is the provision in the contract that indicates the possible adjustment of material cost and labor cost?
+a. Secondary clause
+b. Specification
+c. Escalatory clause
+d. General provision
+
+ANS: C
+
+55. This is the process of determining the value of certain property for specific reasons. What is this?
+a. Amortization
+b. Investment
+c. Appraisal
+d. Depreciation
+
+ANS: C
+
+56. What do you call those products or services that are directly used by people to satisfy their wants?
+a. Consumer goods and services
+b. Producer goods and services
+c. Necessity products and services
+d. Luxury products and services
+
+ANS: A
+
+57. These are used to produce consumer goods and services. What are these?
+a. Consumer goods and services
+b. Producer goods and services
+c. Necessity products and services
+d. Luxury products and services
+
+ANS: B
+
+58. What are those products or services that are required to support human life and activities, and that will be purchased in somewhat the same quantity even though the price varies considerably?
+a. Consumer goods and services
+b. Producer goods and services
+c. Necessity products and services
+d. Luxury products and services
+
+ANS: C
+
+59. What do you call a cylinder with an elliptical cross section?
+a. Ellipsoid
+b. Cylindroid
+c. Hyperboloid
+d. Paraboloid
+
+ANS: B
+
+60. What do you call a market whereby there is only one buyer of an item for which there are no good substitutes?
+a. Monopoly
+b. Monopsony
+c. Oligopoly
+d. Oligopsony
+
+ANS: B
+
+61. Which statement about a charge placed on a dielectric material is true?
+a. The charge increases the conductivity of the material
+b. The charge is confined to the region in which the charge was placed
+c. The charge is immediately lost to the atmosphere
+d. The charge is instantly carried to the material’s surface
+
+ANS: B
+
+62. Which of the following is not a property of magnetic field lines?
+a. Magnetic field lines have no beginnings and no ends
+b. The lines cross themselves only at right angles
+c. The lines intersect surfaces of equal intensity at right angles
+d. The field is stronger where the lines are closer together
+
+ANS: B
+
+63. Tesla is a unit of which of the following?
+a. Magnetic induction
+b. Inductance
+c. Capacitance
+d. Magnetic flux
+
+ANS: A
+
+64. What is a pole pitch?
+a. The angle at which the pole windings are wound
+b. The space on the stator allocated to two poles
+c. The space on the stator allocated to one pole
+d. The mica used to insulate the poles from each other
+
+ANS: C
+
+65. What do you call a polygon with 10,000 sides?
+a. Hectogon
+b. Chiliagon
+c. Myriagon
+d. Octacontagon
+
+ANS: C
+
+66. Any line segment joining a vertex of a triangle to a point on the opposite side is called a:
+a. Newton line
+b. Secant
+c. Cevian
+d. Euclidean line
+
+ANS: C
+
+67. It is any influence capable of producing a change in the motion of an object.
+a. Force
+b. Acceleration
+c. Friction
+d. Velocity
+
+ANS: A
+
+68. What do you call the amount needed at the beginning of operations that permits the enterprise to begin functioning before it receives any income from the sales of its product or service?
+a. Initial working capital
+b. Regular working capital
+c. Equity
+d. Annuity
+
+ANS: A
+
+69. In writing the equation of a certain curve with respect to another set of axes, where the new axes are parallel to the original axes and similarly directed, this is known as:
+a. Translation of axes
+b. Reversal of axes
+c. Notation of axes
+d. Relocation of axes
+
+ANS: A
+
+70. What do you call a ring-shaped surface or solid obtained by rotating a circle about a coplanar line that does not intersect it?
+a. Torus
+b. Annulus
+c. Circoloid
+d. Annular
+
+ANS: A
+
+71. If the eccentricity is less than one, the curve is known as:
+a. Ellipse
+b. Hyperbola
+c. Parabola
+d. Circle
+
+ANS: A
+
+72. What can you say about the following statement: “The volume of a circular cylinder is equal to the product of its base and altitude”?
+a. Postulate
+b. Corollary
+c. Theorem
+d. Axiom
+
+ANS: C
+
+73. What is the study of the properties of figures of three dimensions?
+a. Physics
+b. Solid geometry
+c. Plane geometry
+d. Trigonometry
+
+ANS: B
+
+74. Points that lie in the same plane:
+a. Coplanar
+b. Collinear
+c. Oblique
+d. Parallel
+
+ANS: A
+
+75. When a line y = mx + b slopes downward from left to right, the slope m is:
+a. Less than zero
+b. Greater than zero
+c. Equal to zero
+d. Equal to 1
+
+ANS: A
+
+76. “Whenever a net force acts on a body, it produces an acceleration in the direction of the resultant force, an acceleration which is directly proportional to the resultant force and inversely proportional to the mass of the body.” What do you call this?
+a. Newton’s First Law of Motion
+b. Newton’s Second Law of Motion
+c. Faraday’s law of forces
+d. Hooke’s law of equilibrium
+
+ANS: B
+
+77. The momentum of a moving object is defined as the product of its mass, m, and velocity, V. In Newton’s law of motion, what is the rate of change of momentum with respect to time?
+a. Power
+b. Momentum
+c. Energy
+d. Force
+
+ANS: D
+
+78. The loss of weight of a body submerged in a fluid is:
+a. Proportional to the weight of the body
+b. Proportional to the depth of submergence
+c. Equal to the weight of the fluid displaced
+d. Independent of the volume of the body
+
+ANS: C
+
+79. The amount of a company’s profits that the board of directors of the corporation decides to distribute to ordinary shareholders:
+a. Dividend
+b. Return
+c. Share of stock
+d. Par value
+
+ANS: A
+
+80. Which of the following is not a theorem on limits?
+a. The limit of the algebraic sum of several functions is equal to the sum of their limits
+b. The limit of the product of several functions is equal to the product of their limits
+c. The limit of the difference of several functions is equal to the difference of their limits
+d. The limit of the quotient of two functions is equal to the quotient of their limits, provided the denominator is not zero
+
+ANS: C
+
+81. When a homogeneous, flexible cord is held at the two ends and allowed to sag freely under its own weight, it will produce a curve very similar to a parabola opening upwards. What do you call this curve?
+a. Parabola
+b. Catenary
+c. Cycloid
+d. Epicycloid
+
+ANS: B
+
+82. Which of the following Commonwealth Acts is known as the oldest mechanical engineering law?
+a. Commonwealth Act 394
+b. Commonwealth Act 594
+c. Commonwealth Act 294
+d. Commonwealth Act 8394
+
+ANS: C
+
+83. To be a member of the Board of Mechanical Engineering, he/she must be at least how many years old?
+a. 25 years
+b. 30 years
+c. 35 years
+d. 40 years
+
+ANS: C
+
+84. What do you call the line passing through the focus and perpendicular to the directrix of a parabola?
+a. Latus rectum
+b. Axis of the parabola
+c. Transverse axis
+d. Major axis
+
+ANS: B
+
+85. What is the ratio of the distance between the foci to the distance between the vertices in either a hyperbola or an ellipse?
+a. Eccentricity
+b. Latus rectum
+c. Variance
+d. Deviation
+
+ANS: A
+
+86. It is a statement that one mathematical expression is greater than or less than another. What do you call this?
+a. Conditional expression
+b. Inequality
+c. Interval
+d. Domain
+
+ANS: B
+
+87. It is a method of depreciation where a fixed sum of money is regularly deposited at compound interest in a real or imaginary fund in order to accumulate an amount equal to the total depreciation of an asset at the end of the asset’s estimated life. What do you call this depreciation method?
+a. Straight line method
+b. Declining balance method
+c. SYD method
+d. Sinking fund method
+
+ANS: D
+
+88. What is an artificial expense that spreads the purchase price of an asset or other property over a number of years?
+a. Depreciation
+b. Amnesty
+c. Sinking fund
+d. Bond
+
+ANS: A
+
+89. How do you classify the interest rate that specifies the actual rate of interest on the principal for one year?
+a. Nominal rate
+b. Rate of return
+c. Exact interest rate
+d. Effective rate
+
+ANS: D
+
+90. What type of curve is generated by a point that moves in uniform circular motion about an axis while traveling with a constant speed, V, parallel to the axis?
+a. Cycloid
+b. Epicycloid
+c. Hypocycloid
+d. Helix
+
+ANS: D
+
+91. What do you call the possible outcome of an experiment?
+a. A sample space
+b. A random point
+c. An event
+d. A finite set
+
+ANS: C
+
+92. What do you call a sequence of numbers where the succeeding term is greater than the preceding term?
+a. Dissonant series
+b. Isometric series
+c. Convergent series
+d. Divergent series
+
+ANS: D
+
+93. A branch of mathematics that uses symbols or letters to represent numbers, variables, and unknown quantities in arithmetic operations, and usually involves the use and rearranging of equations:
+a. Trigonometry
+b. Algebra
+c. Geometry
+d. Calculus
+
+ANS: B
+
+94. This is a series of sequential methods for carrying out a desired procedure to solve a problem.
+a. Algorithm
+b. Hypsogram
+c. Logarithm
+d. Angstrom
+
+ANS: A
+
+95. This is used for expressing wavelengths of light or ultraviolet radiation, with a unit of length equal to 10^-10 metre.
+a. Mersenne number
+b. Midac
+c. Light year
+d. Angstrom
+
+ANS: D
+
+96. It refers to a straight line which a curve approaches closely but never meets or touches.
+a. Asymptote
+b. Directrix
+c. Latus rectum
+d. Line segment
+
+ANS: A
+
+97. It is a collection of numbers or letters used to represent a number, arranged properly in rows and columns.
+a. Determinant
+b. Matrix
+c. Array
+d. Equation
+
+ANS: C
+
+98. It is a high-level programming language used to express mathematical and scientific problems in a manner that resembles English rather than computer notation.
+a. Algol
+b. Cobol
+c. Pascal
+d. Aldus
+
+ANS: A
+
+99. In any triangle, the length of a line which is equal to the square root of the product of the sides adjacent to the point where this line started, minus the product of the segments of the third side, is known as:
+a. Angle bisector
+b. Median
+c. Perpendicular bisector
+d. Trisector
+
+ANS: A
+
+100. “The whole is greater than any one of its parts.” This statement is known as a:
+a. Postulate
+b. Axiom
+c. Hypothesis
+d. Theorem
+
+ANS: B
+
+101. A perpendicular segment from a vertex of a triangle to the line containing the opposite side is known as:
+a. Median
+b. Altitude
+c. Angle bisector
+d. Perpendicular bisector
+
+ANS: B
+
+102. An SI unit of area equal to 100 sq. m:
+a. Arc
+b. Acre
+c. Hectare
+d. Are
+
+ANS: A
+The answer should be Are, which is the unit equal to 100 sq. m, while an arc is a part of a curve.
+
+103. The angle that the line of sight to an object above the eye of the observer makes with the horizontal is called the:
+a. Angle of elevation
+b. Angle of depression
+c. Acute angle
+d. Obtuse angle
+
+ANS: A
+
+104. In complex algebra, the diagram used to represent a complex plane is commonly called:
+a. Venn diagram
+b. Histogram
+c. Argand diagram
+d. Funicular diagram
+
+ANS: C
+
+105. The area bounded by two concentric circles is called:
+a. Annulus
+b. Ring
+c. Disk
+d. Sector
+
+ANS: A
+
+106. A series of numbers in which each term is derived from the preceding number by adding a constant value to it is known as:
+a. Geometric sequence
+b. Arithmetic sequence
+c. Analytical sequence
+d. Differential sequence
+
+ANS: B
+
+107. 10 to the negative power of 18 is the value of the prefix:
+a. Atto
+b. Femto
+c. Micro
+d. Pico
+
+ANS: A
+
+108. A series of equal payments occurring at equal periods of time:
+a. Annuity
+b. Sinking fund
+c. Cash flow
+d. Annual cost
+
+ANS: A
+
+109. The ratio of annual sales to the average of assets used in producing these sales:
+a. Inventory turnover
+b. Asset turnover
+c. Operating-expense ratio
+d. Quick ratio
+
+ANS: B
+
+110. Quick ratio is defined as the ratio of quick assets to current liabilities. It is sometimes called:
+a. Acid test ratio
+b. Debt ratio
+c. Equity ratio
+d. Current ratio
+
+ANS: A
+
+111. Form of business/company ownership:
+a. Partnership
+b. Corporation
+c. Single proprietorship
+d. All of the above
+
+ANS: D
+
+112. It is defined as any method of repaying a debt, principal and interest included, usually by a series of equal payments at periodic intervals of time.
+a. Amortization
+b. Annuity
+c. Deferred annuity
+d. Preferred annuity
+
+ANS: A

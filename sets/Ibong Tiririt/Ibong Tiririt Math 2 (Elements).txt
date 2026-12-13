@@ -1,0 +1,576 @@
+Ibong Tiririt Math 2 (Elements)
+MULTIPLE CHOICE
+
+1. What do you call the energy required to move 1 coulomb of charge through an element?
+a. Current
+b. Voltage
+c. Power
+d. Resonance
+
+ANS: B
+V = dw/dq, where w = energy in joules and q = charge in coulombs.
+
+2. This is a number sequence where the succeeding term is obtained by adding the last pair of preceding terms, such as (1, 1, 2, 3, 5, 8, …). What do you call this number sequence?
+a. Euler’s number
+b. Fermat number
+c. Fibonacci number
+d. Fourier series
+
+ANS: C
+
+3. If the roots of an equation are zero, how do you classify the solutions?
+a. Extraneous solutions
+b. Trivial solutions
+c. Conditional solutions
+d. Ambiguous solutions
+
+ANS: B
+
+4. This is the process of expressing a polynomial as the product of another polynomial or monomial of lower degree. What is this mathematical process?
+a. Decomposition
+b. Rationalization
+c. Factoring
+d. Polynomial damping
+
+ANS: C
+
+5. This is a point where the concavity of a curve changes, or where the slope of the curve is neither increasing nor decreasing. What is this point commonly called?
+a. Maximum point
+b. Minimum point
+c. Point of tangency
+d. Point of inflection
+
+ANS: D
+
+6. What do you call the axis of the hyperbola that passes through the center, the foci, and the vertices?
+a. Transverse axis
+b. Conjugate axis
+c. Asymptotic axis
+d. Major axis
+
+ANS: A
+
+7. What is the temperature in degrees Celsius of a molecule at absolute zero?
+a. 0 °C
+b. –273 °C
+c. –32 °C
+d. 273 °C
+
+ANS: B
+
+8. If an angle measures x degrees, what is its measure in radians?
+a. (π/180)x
+b. (180/π)x
+c. 180π/x
+d. 180/(πx)
+
+ANS: A
+Radians = xπ/180°.
+
+9. In electricity, what do you call the rate of charge flow?
+a. Potential difference
+b. Current
+c. Voltage
+d. Power
+
+ANS: B
+i = dq/dt, where q = charge (C) and t = time (s).
+
+10. What is a number that cannot be expressed as a quotient of two integers?
+a. Natural
+b. Rational
+c. Irrational
+d. Surd
+
+ANS: C
+
+11. This law states, “The voltage, v, across a resistor is directly proportional to the current, i, flowing through the resistor.” What do you call this law?
+a. Kirchhoff’s law
+b. Ohm’s law
+c. Ampere’s law
+d. Gauss’ law
+
+ANS: B
+
+12. What do you call an angle that is greater than 180 degrees but less than 360 degrees?
+a. Complex
+b. Reflex
+c. Obtuse
+d. Exterior
+
+ANS: B
+
+13. This law in electrical circuits states, “The algebraic sum of currents entering a node (or a closed boundary) is zero.” What do you call this law?
+a. Kirchhoff’s current law
+b. Ohm’s current law
+c. Kirchhoff’s voltage law
+d. Ohm’s voltage law
+
+ANS: A
+
+14. What do you call the opposite of the prefix nano?
+a. Peta
+b. Tera
+c. Giga
+d. Hexa
+
+ANS: C
+Nano is 10^-9, the opposite of giga (10^9).
+
+15. What do you call a triangle having three unequal sides?
+a. Obtuse
+b. Oblique
+c. Scalene
+d. Isosceles
+
+ANS: C
+
+16. This law in electrical circuits states, “The algebraic sum of all voltages around a closed path (or loop) is zero.” What do you call this law?
+a. Kirchhoff’s current law
+b. Ohm’s current law
+c. Kirchhoff’s voltage law
+d. Ohm’s voltage law
+
+ANS: C
+
+17. What do you call the distance of a point from the y-axis?
+a. Polar distance
+b. Coordinate
+c. Abscissa
+d. Ordinate
+
+ANS: C
+
+18. In electricity, it is the ability of an element to resist the flow of current. What is this?
+a. Resonance
+b. Conductance
+c. Inductance
+d. Resistance
+
+ANS: D
+
+19. In electrical circuits, what do you call the reciprocal of resistance?
+a. Resonance
+b. Conductance
+c. Inductance
+d. Resistance
+
+ANS: B
+
+20. In electricity, what is the SI unit of conductance?
+a. Ohm
+b. Mho
+c. Siemens
+d. Ampere
+
+ANS: C
+1 mho = 1 siemens.
+
+21. Which of the following is the equivalent of 1 ampere?
+a. 1 coulomb per second
+b. 1 joule per coulomb
+c. 1 volt per ampere
+d. 1 ampere per coulomb
+
+ANS: A
+1 ampere = 1 coulomb/second.
+
+22. This is the measure of central tendency defined as the most frequent score. What do you call this measure?
+a. Median
+b. Mode
+c. Mean
+d. Deviation
+
+ANS: B
+
+23. What is the logarithm of a negative number?
+a. Complex number
+b. Real number
+c. Irrational number
+d. Imaginary number
+
+ANS: A
+log(–x) = log x + iπ log e, which is complex.
+
+24. Which of the following is the equivalent of 1 mil?
+a. One-tenth of an inch
+b. One-thousandth of an inch
+c. One-millionth of an inch
+d. One-half of an inch
+
+ANS: B
+
+25. This is the case of a solution of a plane triangle where the given data lead to two solutions. What do you call this case?
+a. Ambiguous case
+b. Quadratic case
+c. Extraneous case
+d. Conditional case
+
+ANS: A
+
+26. It is a type of polygon in which each interior angle must be less than or equal to 180°, and all vertices “point outwards,” away from the interior. What do you call this polygon?
+a. Concave polygon
+b. Convex polygon
+c. Regular polygon
+d. Irregular polygon
+
+ANS: B
+
+27. What do you call a line segment from the center of a regular polygon to the midpoint of a side? It is also called the inradius, the radius of an incircle.
+a. Radius
+b. Apothem
+c. Circumradius
+d. Inradius
+
+ANS: B
+
+28. Which of the following is the equivalent of one circular mil?
+a. (π/4)(0.01)^2
+b. (π/4)(0.001)^2
+c. (π/4)(0.0001)^2
+d. (π/4)(0.00001)^2
+
+ANS: B
+It is the area of a circle with a diameter of 1 mil (0.001 inch).
+
+29. What do you call a method of describing a set where the elements are separated by commas and enclosed in braces?
+a. Tabular or roster form
+b. Equal form
+c. Rule form
+d. Equivalent form
+
+ANS: A
+The other method is rule form, written as {x | …}.
+
+30. It is a series of equal payments occurring at equal intervals of time where the first payment is made after several periods, after the beginning of the payment. What do you call this payment?
+a. Deferred annuity
+b. Delayed annuity
+c. Progressive annuity
+d. Simple annuity
+
+ANS: A
+
+31. This is the amount that a willing buyer will pay to a willing seller for a property when neither one is under compulsion to buy or sell. What do you call this value?
+a. Fair value
+b. Goodwill value
+c. Book value
+d. Market value
+
+ANS: D
+
+32. What do you call the negotiation of wage rates, conditions of employment, etc. by representatives of the labor force and management?
+a. Union trade
+b. Union rally
+c. Collective bargaining
+d. Cooperative
+
+ANS: C
+
+33. This is a type of bond whose guaranty is a lien on railroad equipment. What is this type of bond?
+a. Equipment bond
+b. Debenture bond
+c. Registered bond
+d. Infrastructure bond
+
+ANS: D
+The answer should be Equipment bond, which is secured by equipment such as railroad cars, while an infrastructure bond finances public works.
+
+34. What do you call a type of bond where the owner’s name is recorded by the corporation and the interest is paid periodically to the owners without their asking for it?
+a. Registered bond
+b. Preferred bond
+c. Incorporator’s bond
+d. Bail bond
+
+ANS: A
+
+35. What do you call the integral of any quotient whose numerator is the differential of the denominator?
+a. Co-logarithm
+b. Logarithm
+c. Product
+d. Derivative
+
+ANS: B
+
+36. If a = b, then b = a. This illustrates which of the following axioms in algebra?
+a. Transitive axiom
+b. Reflexive axiom
+c. Replacement axiom
+d. Symmetric axiom
+
+ANS: D
+
+37. What is a regular polygon that has 27 diagonals?
+a. Nonagon
+b. Hexagon
+c. Pentagon
+d. Heptagon
+
+ANS: A
+
+38. What do you call the formula used to compute the value of n factorial (n!), where n is a large number?
+a. Matheson formula
+b. Diophantine formula
+c. Richardson-Dushman formula
+d. Stirling’s approximation
+
+ANS: D
+
+39. What is the reason why an Ivory soap floats in water?
+a. All matter has mass
+b. The specific gravity of Ivory soap is greater than that of water
+c. The density of Ivory soap is unity
+d. The specific gravity of Ivory soap is less than that of water
+
+ANS: D
+
+40. If the product of the slopes of any two straight lines is negative 1, one of these lines is said to be:
+a. Parallel
+b. Perpendicular
+c. Skew
+d. Non-intersecting
+
+ANS: B
+
+41. When two planes intersect each other, the amount of divergence between the two planes is expressed by measuring the:
+a. Reflex angle
+b. Dihedral angle
+c. Polyhedral angle
+d. Plane angle
+
+ANS: B
+
+42. These are products or services that are required to support human life and activities, and that will be purchased in somewhat the same quantity even though the price varies considerably.
+a. Utilities
+b. Necessities
+c. Luxuries
+d. Producer goods and services
+
+ANS: B
+
+43. The angle which the line of sight to an object above the eye of the observer makes with the horizontal is called the:
+a. Angle of elevation
+b. Acute angle
+c. Angle of depression
+d. Bearing
+
+ANS: A
+
+44. This is a sequence of numbers where every term is obtained by adding the squares of all preceding terms, such as (1, 5, 14, 30, 55, …). What do you call these numbers?
+a. Triangular numbers
+b. Tetrahedral numbers
+c. Cubic numbers
+d. Pyramidal numbers
+
+ANS: D
+
+45. It is a process of reasoning wherein other conclusions or formulas are obtained or derived by mathematical manipulation of previously proven theorems or formulas. What do you call this process?
+a. Mathematical induction
+b. Mathematical deduction
+c. Mathematical conversion
+d. Mathematical inversion
+
+ANS: A
+The answer should be Mathematical deduction, which derives results from proven theorems, while induction proves a general statement from a base case and an inductive step.
+
+46. What is a solid bounded by a spherical zone and the planes of the zone’s bases?
+a. Spherical wedge
+b. Spherical solid
+c. Spherical triangle
+d. Spherical segment
+
+ANS: D
+
+47. What do you call the line passing through the focus and perpendicular to the directrix of a parabola?
+a. Latus rectum
+b. Axis of the parabola
+c. Transverse axis
+d. Major axis
+
+ANS: B
+
+48. What is the ratio of the distance between the foci to the distance between the vertices in either a hyperbola or an ellipse?
+a. Eccentricity
+b. Latus rectum
+c. Variance
+d. Deviation
+
+ANS: A
+
+49. It is a statement that one mathematical expression is greater than or less than another. What do you call this?
+a. Conditional expression
+b. Inequality
+c. Interval
+d. Domain
+
+ANS: B
+
+50. What is the point of concurrency of the altitudes of a triangle?
+a. Centroid
+b. Incenter
+c. Orthocenter
+d. Circumcenter
+
+ANS: C
+
+51. What do you call the logarithm of a number to the base e = 2.718…?
+a. Briggsian logarithm
+b. Naperian logarithm
+c. Cologarithm
+d. Mantissa
+
+ANS: B
+
+52. What is the process of finding the maximum or minimum values of a linear function under limiting conditions or constraints?
+a. Iteration
+b. Linear programming
+c. Differentiation
+d. Integration
+
+ANS: B
+
+53. Which of the following items classifies a polygon?
+a. Angles
+b. Diagonals
+c. Sides
+d. Number of nodes
+
+ANS: C
+
+54. When a line y = mx + b slopes downward from left to right, the slope m is:
+a. Less than zero
+b. Greater than zero
+c. Equal to zero
+d. Equal to 1
+
+ANS: A
+
+55. What is the ratio of quick assets to current liabilities?
+a. Acid test ratio
+b. Current ratio
+c. Working amount
+d. Marginal ratio
+
+ANS: A
+
+56. It is the additional cost of producing one more unit of a product.
+a. Sunk cost
+b. Marginal cost
+c. Variable cost
+d. Fixed cost
+
+ANS: B
+
+57. What is the quantity, in addition to the economic order quantity, used to anticipate sudden changes of demand and delays of the ordered quantity?
+a. Safety stock
+b. Safety allowance
+c. Tolerance stock
+d. None of these
+
+ANS: A
+
+58. The ratio of a number is 4:7, where 4 is referred to as the antecedent. What do you call the number 7 in this ratio?
+a. Consequent
+b. Minuend
+c. Augend
+d. Dividend
+
+ANS: A
+
+59. What is a pair of angles that, when added together, equals 360°?
+a. Supplementary angles
+b. Conjugate angles
+c. Complementary angles
+d. Explementary angles
+
+ANS: B
+
+60. What is a line segment joining a vertex of a triangle to a point on the opposite side?
+a. Cevian
+b. Secant
+c. Euclidean line
+d. Newton’s line
+
+ANS: A
+
+61. What do you call a cylinder with an elliptical cross section?
+a. Ellipsoid
+b. Cylindroid
+c. Hyperboloid
+d. Paraboloid
+
+ANS: B
+
+62. For a given function, it is found that f(t) = f(–t). What type of symmetry does f(t) have?
+a. Odd symmetry
+b. Even symmetry
+c. Rotational symmetry
+d. Quarter-wave symmetry
+
+ANS: B
+
+63. Which is true regarding the signs of the natural functions for angles between 90° and 180°?
+a. The tangent is positive
+b. The cotangent is positive
+c. The cosine is negative
+d. The sine is negative
+
+ANS: D
+The answer should be The cosine is negative, which is true from 90° to 180°, while the sine is positive there.
+
+64. What is the inverse natural function of the cosecant?
+a. Secant
+b. Sine
+c. Cosine
+d. Tangent
+
+ANS: B
+
+65. What type of curve is generated by a point that moves in uniform circular motion about an axis while traveling with a constant speed, V, parallel to the axis?
+a. Cycloid
+b. Epicycloid
+c. Hypocycloid
+d. Helix
+
+ANS: D
+
+66. What do you call the area bounded by two concentric circles?
+a. Disk
+b. Annulus
+c. Ring
+d. Sector
+
+ANS: B
+
+67. Determine which of the following is incorrect between lease and outright purchase of equipment.
+a. Leasing frees needed working capital
+b. Leasing reduces maintenance and administrative expenses
+c. Leasing offers certain tax advantages
+d. Leasing offers less flexibility with respect to technical obsolescence
+
+ANS: C
+The answer should be Leasing offers less flexibility with respect to technical obsolescence, which is the incorrect statement, while leasing really does offer certain tax advantages.
+
+68. What do you call the replacement of the original cost of an investment?
+a. Pay off
+b. Return on investment
+c. Breakeven
+d. Capital recovery
+
+ANS: A
+The answer should be Capital recovery, which is the replacement of the original cost of an investment, while pay off is the settling of a debt.
+
+69. What is the output or sales at which income is insufficient to equal operating cost?
+a. Break-even point
+b. Depreciation
+c. Investment
+d. Cash flow
+
+ANS: A
+
+70. What is the lessening of the value of an asset due to a decrease in the quantity available, such as coal, oil, and timber in forests?
+a. Depletion
+b. Amortization
+c. Depreciation
+d. Investment
+
+ANS: A
