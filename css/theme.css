@@ -786,7 +786,7 @@ html[data-theme="dark"] .palette-row {
 }
 
 /* ==========================================================================
-   COMPACT HEADER MENU, PRACTICE SETS LIBRARY & COLLAPSIBLE MANUAL EDITOR
+   COMPACT HEADER MENU, OFFICIAL DECKS LIBRARY & SECONDARY IMPORT/PASTE TAB
    ========================================================================== */
 .header-menu-wrap {
   position: relative;
@@ -872,152 +872,575 @@ html[data-theme="dark"] .palette-row {
   font-size: 0.68rem;
 }
 
-/* Practice Sets Library */
-.practice-sets-wrap {
+/* Source Mode Switcher (Official Decks | My Files / Paste) */
+.source-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  padding: 0.28rem;
+  background: var(--bg-subtle);
+  border: var(--line-width-sm) solid var(--border-soft);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.source-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.65rem;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: transparent;
+  color: var(--ink-muted);
+  border: var(--line-width-sm) solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.source-tab-btn:hover {
+  color: var(--ink-black);
+}
+
+.source-tab-btn.active {
+  background: var(--bg-surface);
+  color: var(--ink-black);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.source-tab-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: var(--accent-yellow);
+  color: var(--btn-yellow-text);
+  border: 1px solid var(--border-color);
+  line-height: 1.25;
+}
+
+.source-pane {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  border: var(--line-width-sm) solid var(--border-soft);
-  border-radius: 6px;
-  padding: 0.65rem 0.75rem;
-  background: var(--bg-subtle);
+  gap: 0.65rem;
 }
 
-.practice-sets-head {
+/* Official Library Overview Progress Card */
+.official-overview {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--bg-subtle);
+  border: var(--line-width-sm) solid var(--border-soft);
+  border-radius: 8px;
+}
+
+.official-overview-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  flex-shrink: 0;
+  gap: 0.6rem;
 }
 
-.practice-sets-count {
+.official-overview-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.official-overview-kicker {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  background: var(--bg-surface);
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--ink-muted);
-  border: var(--line-width-sm) solid var(--border-soft);
+}
+
+.official-overview-meta {
+  font-family: var(--font-slide);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-black);
+}
+
+.official-overview-pct {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--accent-orange);
+  flex-shrink: 0;
 }
 
 .practice-sets-search {
   flex-shrink: 0;
-  padding: 0.38rem 0.6rem;
-  font-size: 0.8rem;
+  padding: 0.42rem 0.68rem;
+  font-size: 0.82rem;
 }
 
-.practice-sets-cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
+/* Breadcrumbs */
+.deck-breadcrumbs {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.6rem;
+  background: var(--bg-subtle);
+  border: var(--line-width-sm) solid var(--border-soft);
+  border-radius: 7px;
+  overflow-x: auto;
 }
 
-.sets-cat-chip {
-  padding: 0.18rem 0.5rem;
+.deck-crumb-back {
+  flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 0.22rem 0.52rem;
   background: var(--bg-surface);
-  color: var(--ink-muted);
-  border: var(--line-width-sm) solid var(--border-soft);
-  border-radius: 999px;
+  color: var(--ink-black);
+  border: var(--line-width-sm) solid var(--border-color);
+  border-radius: 5px;
   cursor: pointer;
 }
 
-.sets-cat-chip.active {
+.deck-crumb-back:hover {
   background: var(--accent-mint);
   color: var(--btn-mint-text);
-  border-color: var(--border-color);
 }
 
-.practice-sets-list {
+.deck-crumb-trail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.deck-crumb-link {
+  background: transparent;
+  border: none;
+  padding: 0.1rem 0.2rem;
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.deck-crumb-link:hover {
+  color: var(--ink-black);
+  text-decoration: underline;
+}
+
+.deck-crumb-sep {
+  color: var(--ink-muted);
+  opacity: 0.65;
+}
+
+.deck-crumb-current {
+  font-weight: 800;
+  color: var(--ink-black);
+}
+
+/* Scrollable Library Area */
+.official-library-scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding-right: 0.15rem;
+  gap: 0.85rem;
+  padding-right: 0.18rem;
 }
 
-.practice-set-item {
-  width: 100%;
+.deck-section-group {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  padding: 0.52rem 0.68rem;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.deck-section-label {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  padding-left: 0.15rem;
+}
+
+.deck-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 0.55rem;
+}
+
+/* Folder Cards */
+.deck-folder-card {
+  width: 100%;
   text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.72rem 0.82rem;
   background: var(--bg-surface);
   color: var(--ink-black);
-  border: var(--line-width-sm) solid var(--border-soft);
-  border-radius: 6px;
+  border: var(--line-width) solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   font-family: var(--font-ui);
-  transition: border-color 0.12s ease, background-color 0.12s ease;
+  transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.12s ease;
 }
 
-.practice-set-item:hover:not(:disabled) {
+.deck-folder-card:hover {
   border-color: var(--accent-orange);
+  transform: translateY(-1px);
 }
 
-.practice-set-item.active {
+.deck-folder-card.is-complete {
+  border-color: var(--accent-mint);
+}
+
+.deck-folder-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.deck-folder-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  color: var(--accent-orange);
+  border: var(--line-width-sm) solid var(--border-soft);
+}
+
+.deck-folder-card.is-complete .deck-folder-icon {
+  background: var(--accent-mint);
+  color: var(--btn-mint-text);
   border-color: var(--border-color);
-  border-width: var(--line-width);
+}
+
+.deck-folder-head {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.deck-folder-name {
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck-folder-meta {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
+.deck-folder-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  flex-shrink: 0;
+}
+
+.deck-folder-chev {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  line-height: 1;
+}
+
+/* Official Deck Cards */
+.deck-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.official-deck-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.72rem 0.85rem 0.72rem 1rem;
+  background: var(--bg-surface);
+  color: var(--ink-black);
+  border: var(--line-width) solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.official-deck-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--border-soft);
+}
+
+.official-deck-card.is-started::before {
+  background: var(--accent-orange);
+}
+
+.official-deck-card.is-complete::before {
+  background: var(--accent-mint);
+}
+
+.official-deck-card:hover {
+  border-color: var(--accent-orange);
+  transform: translateY(-1px);
+}
+
+.official-deck-card.is-selected {
+  border-color: var(--accent-orange);
   background: var(--highlight-fill);
 }
 
-.practice-set-info {
+.deck-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.deck-card-title-wrap {
   display: flex;
   flex-direction: column;
-  gap: 0.12rem;
+  gap: 0.14rem;
   min-width: 0;
 }
 
-.practice-set-title {
-  font-size: 0.84rem;
-  font-weight: 700;
+.deck-card-title {
+  font-size: 0.9rem;
+  font-weight: 800;
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.practice-set-meta {
+.deck-card-meta {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.69rem;
   color: var(--ink-muted);
 }
 
-.practice-set-action {
+.deck-pct-pill {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  padding: 0.16rem 0.45rem;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-soft);
+}
+
+.deck-pct-pill.is-active {
+  background: var(--accent-yellow);
+  color: var(--btn-yellow-text);
+  border-color: var(--border-color);
+}
+
+.deck-pct-pill.is-done {
+  background: var(--accent-mint);
+  color: var(--btn-mint-text);
+  border-color: var(--border-color);
+}
+
+/* Progress Bars */
+.deck-card-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.deck-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+}
+
+.deck-progress-track-lg {
+  height: 8px;
+  background: var(--bg-surface);
+}
+
+.deck-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-orange);
+  transition: width 0.25s ease;
+}
+
+.deck-progress-fill.is-complete {
+  background: var(--accent-mint);
+}
+
+.deck-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.deck-progress-label {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.deck-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.deck-mini-btn {
+  padding: 0.2rem 0.44rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  border: var(--line-width-sm) solid var(--border-soft);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.deck-mini-btn:hover {
+  color: var(--ink-black);
+  border-color: var(--border-color);
+}
+
+.deck-play-btn {
+  padding: 0.24rem 0.62rem;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
   font-weight: 800;
   text-transform: uppercase;
-  padding: 0.22rem 0.5rem;
-  border-radius: 4px;
+  letter-spacing: 0.03em;
   background: var(--bg-subtle);
   color: var(--ink-black);
   border: var(--line-width-sm) solid var(--border-color);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.practice-set-item.active .practice-set-action {
-  background: var(--accent-mint);
-  color: var(--btn-mint-text);
+.deck-play-btn:hover,
+.deck-play-btn.is-primary {
+  background: var(--accent-orange);
+  color: var(--btn-orange-text);
+  border-color: var(--border-color);
+}
+
+/* Clean Empty State (No Fake Sample File) */
+.official-empty-state {
+  margin: auto 0;
+  padding: 1.35rem 1.1rem;
+  border: var(--line-width-sm) dashed var(--border-mid);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.55rem;
+}
+
+.official-empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-surface);
+  color: var(--accent-orange);
+  border: var(--line-width-sm) solid var(--border-color);
+}
+
+.official-empty-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink-black);
+}
+
+.official-empty-desc {
+  margin: 0;
+  max-width: 340px;
+  font-family: var(--font-slide);
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.official-empty-desc code {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  padding: 0.06rem 0.3rem;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  color: var(--ink-black);
+  border: 1px solid var(--border-soft);
+}
+
+.official-empty-actions {
+  margin-top: 0.25rem;
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .practice-sets-empty {
-  padding: 0.85rem 0.6rem;
+  padding: 1rem 0.6rem;
   text-align: center;
   font-family: var(--font-slide);
-  font-size: 0.78rem;
-  line-height: 1.45;
+  font-size: 0.8rem;
   color: var(--ink-muted);
 }
 
@@ -1025,7 +1448,7 @@ html[data-theme="dark"] .palette-row {
 .manual-editor-details {
   flex-shrink: 0;
   border: var(--line-width-sm) solid var(--border-soft);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bg-surface);
   overflow: hidden;
   display: flex;
@@ -1034,11 +1457,11 @@ html[data-theme="dark"] .palette-row {
 
 .manual-editor-details[open] {
   flex: 1 1 220px;
-  min-height: 190px;
+  min-height: 200px;
 }
 
 .manual-editor-summary {
-  padding: 0.5rem 0.72rem;
+  padding: 0.55rem 0.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1055,7 +1478,7 @@ html[data-theme="dark"] .palette-row {
 
 .manual-editor-title {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.73rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -1097,13 +1520,18 @@ html[data-theme="dark"] .palette-row {
 
 .manual-editor-body .raw-textarea {
   flex: 1 1 auto;
-  min-height: 135px;
+  min-height: 145px;
 }
 
-/* Mobile Header & Sets Responsive Polish */
+/* Dark Mode Specific Polish */
+html[data-theme="dark"] .official-deck-card.is-selected {
+  background: #1B1915;
+}
+
+/* Mobile Header & Library Responsive Polish */
 @media screen and (max-width: 960px) {
-  .practice-sets-list {
-    max-height: 240px;
+  .official-library-scroll {
+    max-height: 360px;
   }
 }
 
@@ -1126,6 +1554,10 @@ html[data-theme="dark"] .palette-row {
   .header-menu-btn {
     min-width: 34px;
     padding: 0.36rem 0.5rem;
+  }
+
+  .deck-folder-grid {
+    grid-template-columns: 1fr;
   }
 }
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */

@@ -361,6 +361,10 @@ function exitPresentation() {
   el.setupView.classList.remove('hidden');
   el.jumperPopover.classList.add('hidden');
 
+  if (typeof window.renderOfficialDecksUI === 'function') {
+    window.renderOfficialDecksUI();
+  }
+
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
   }
@@ -478,6 +482,10 @@ function revealAnswer(forceState = null) {
     if (state.settings.autoShowExplanation) {
       state.showExplanation = true;
     }
+    const curQ = state.deck[state.currentIndex];
+    if (curQ && typeof window.recordOfficialDeckProgress === 'function') {
+      window.recordOfficialDeckProgress(curQ, state.currentIndex, state.deck.length);
+    }
   } else {
     state.pickedChoice = null;
     state.showExplanation = false;
@@ -492,6 +500,9 @@ function toggleExplanation() {
     state.isRevealed = true;
     state.showExplanation = true;
     stopTimer();
+    if (typeof window.recordOfficialDeckProgress === 'function') {
+      window.recordOfficialDeckProgress(q, state.currentIndex, state.deck.length);
+    }
   } else {
     state.showExplanation = !state.showExplanation;
   }
@@ -514,12 +525,19 @@ function ensureExplanationVisible() {
 
 function goToSlide(index) {
   if (index < 0 || index >= state.deck.length) return;
+  const prevQ = state.deck[state.currentIndex];
+  if (prevQ && !prevQ.answer && !prevQ.directAnswer && typeof window.recordOfficialDeckProgress === 'function') {
+    window.recordOfficialDeckProgress(prevQ, state.currentIndex, state.deck.length);
+  }
   state.currentIndex = index;
   state.isRevealed = false;
   state.showExplanation = false;
   state.pickedChoice = null;
   el.jumperPopover.classList.add('hidden');
   el.flashView.scrollTop = 0;
+  if (typeof window.recordOfficialDeckPosition === 'function') {
+    window.recordOfficialDeckPosition(index, state.deck.length);
+  }
   renderCurrentSlide();
   resetTimerForCurrentSlide();
 }
@@ -681,6 +699,7 @@ function insertTextAtCursor(textarea, snippet) {
 function insertImageFilesIntoEditor(imageFiles) {
   const imgs = Array.from(imageFiles || []).filter(isStandaloneImageFile);
   if (imgs.length === 0) return;
+  if (typeof window.switchSetupSourceMode === 'function') window.switchSetupSourceMode('custom');
   if (el.manualEditorDetails) el.manualEditorDetails.open = true;
 
   const tokens = imgs.map((file) => {
@@ -858,6 +877,9 @@ async function readTxtFiles(fileList) {
   const shouldAppend = Boolean(el.chkAppendFiles && el.chkAppendFiles.checked && el.rawInput.value.trim().length > 0);
   if (!shouldAppend) {
     mediaStore.clear();
+    if (!window.__flashdeckLoadingOfficial && typeof window.clearActivePracticeSet === 'function') {
+      window.clearActivePracticeSet();
+    }
   }
 
   // Register any accompanying image files dropped alongside .txt/.csv decks

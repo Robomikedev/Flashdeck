@@ -7,6 +7,7 @@
 el.rawInput.addEventListener('input', handleRawInputChange);
 
 el.btnLoadSample.addEventListener('click', () => {
+  if (typeof window.clearActivePracticeSet === 'function') window.clearActivePracticeSet();
   el.rawInput.value = SAMPLE_TEXT;
   handleRawInputChange();
   showToast('Sample refresher deck loaded!');
@@ -471,6 +472,8 @@ function closeGuideModal() {
 }
 
 function insertBlankTemplate() {
+  if (typeof window.clearActivePracticeSet === 'function') window.clearActivePracticeSet();
+  if (typeof window.switchSetupSourceMode === 'function') window.switchSetupSourceMode('custom');
   if (el.manualEditorDetails) el.manualEditorDetails.open = true;
   el.rawInput.value = BLANK_TEMPLATE_TEXT;
   handleRawInputChange();
