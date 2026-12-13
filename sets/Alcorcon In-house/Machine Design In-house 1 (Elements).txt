@@ -1,0 +1,402 @@
+Machine Design In-house 1 (Elements)
+MULTIPLE CHOICE
+
+1. The intensity of stress which causes unit strain is called:
+a. Unit stress
+b. Modulus of elasticity
+c. Bulk modulus
+d. Modulus of rigidity
+
+ANS: B
+
+2. Within the elastic limit, stress is:
+a. Inversely proportional to strain
+b. Directly proportional to strain
+c. Square root of strain
+d. Equal to strain
+
+ANS: B
+
+3. Principal planes are planes having:
+a. Maximum shear stress
+b. No shear stress
+c. Minimum shear stress
+d. None of the above
+
+ANS: A
+
+4. The total permissible variation in the size of a dimension; the difference between the limits of size.
+a. Allowance
+b. Tolerance
+c. Variance
+d. Interface
+
+ANS: B
+
+5. The shape of a cantilever for a uniformly distributed load will be:
+a. Straight line
+b. Parabolic
+c. Hyperbolic
+d. Elliptical
+
+ANS: D
+
+6. The lower critical point for all steels is:
+a. 600°C
+b. 723°C
+c. 900°C
+d. 914°C
+
+ANS: B
+
+7. Gamma iron exists in the temperature range of:
+a. 300°C to 600°C
+b. 600°C to 900°C
+c. 900°C to 1400°C
+d. 1400°C to 1530°C
+
+ANS: C
+
+8. Delta iron exists in the temperature range of:
+a. 0°C to 768°C
+b. 768°C to 900°C
+c. 900°C to 1400°C
+d. 1400°C to 1530°C
+
+ANS: D
+
+9. Which of the following is the major alloying element of Invar?
+a. Nickel
+b. Aluminum
+c. Copper
+d. Chromium
+
+ANS: A
+
+10. An amorphous solid made by fusing silica with a basic oxide.
+a. Pearlite
+b. Rock
+c. Silicon
+d. Glass
+
+ANS: D
+
+11. The total deformation measured in the direction of the line of stress.
+a. Axial deformation
+b. Elongation
+c. Strain
+d. Unit stress
+
+ANS: C
+
+12. The maximum stress to which a material can be subjected without a trace of any permanent set remaining upon complete withdrawal of the stress.
+a. Ultimate limit
+b. Proportional limit
+c. Endurance limit
+d. Elastic limit
+
+ANS: D
+
+13. Which of the following is a special type of nickel that is corrosion resistant and has high ductility and heat resistance?
+a. Duranickel
+b. High-carbon nickel
+c. Low-carbon nickel
+d. Nickel
+
+ANS: C
+
+14. Plastics are:
+a. Bad conductors of heat and electricity
+b. Good conductors of heat and electricity
+c. Good conductors of heat and bad conductors of electricity
+d. Bad conductors of heat and good conductors of electricity
+
+ANS: A
+
+15. Which of the following metals will respond to heat treatment?
+a. Cast iron
+b. Medium carbon steel
+c. Wrought iron
+d. Low carbon steel
+
+ANS: B
+
+16. A hard material ______.
+a. Exhibits a high modulus of elasticity
+b. Yields greatly before breaking
+c. Does not exhibit a high modulus of elasticity
+d. Does not yield greatly before breaking
+
+ANS: A
+
+17. What is No. 5 in the Mohs hardness scale?
+a. Fluorite
+b. Topaz
+c. Apatite
+d. Gypsum
+
+ANS: C
+
+18. The maximum stress induced in a material when subjected to alternating or repeated loading without causing failure.
+a. Yield point
+b. Ultimate point
+c. Endurance limit
+d. Proportional limit
+
+ANS: C
+
+19. ______ are also known as tube mills and are commonly used for wet grinding.
+a. Agitator ball mills
+b. Ring roller mills
+c. Mechanical impact mills
+d. Disk mills
+
+ANS: A
+
+20. The 0.2% parallel offset strength is also known as the:
+a. Proof stress
+b. Tensile stress
+c. Yield stress
+d. Compressive stress
+
+ANS: A
+
+21. The ability of a metal to withstand forces that follow a number of twists.
+a. Shear strength
+b. Bearing strength
+c. Endurance limit
+d. Deformation
+
+ANS: A
+
+22. What is a unique form of cast iron with worm-shaped graphite particles?
+a. Wrought iron
+b. Mottled cast iron
+c. Compacted graphitic iron
+d. Malleable cast iron
+
+ANS: C
+
+23. A property of a material which relates the lateral strain to the longitudinal strain.
+a. Stress
+b. Modulus of elasticity
+c. Poisson's ratio
+d. Deformation
+
+ANS: C
+
+24. The maximum stress to which a material may be subjected before failure occurs.
+a. Rupture strength
+b. Ultimate strength
+c. Yield strength
+d. Proportional strength
+
+ANS: B
+
+25. Which of the following is available in five slightly different nominal compositions for applications which require high strength, good fabricating and fusing qualities, immunity to rust, free machining, and corrosion resistance equivalent to copper?
+a. Everdur
+b. Silicon
+c. Dynavar
+d. Titanium
+
+ANS: A
+
+26. Which of the following is easy to chisel?
+a. Cast iron
+b. Alloy steel
+c. Cast steel
+d. Manganese steel
+
+ANS: D
+
+27. The ratio of stress to strain within the elastic limit.
+a. Creep
+b. Modulus of rigidity
+c. Modulus of elasticity
+d. Poisson's ratio
+
+ANS: C
+
+28. The property of steel which resists indentation or penetration.
+a. Hardness
+b. Elasticity
+c. Ductility
+d. None of these
+
+ANS: A
+
+29. The hardness of steel increases if it contains:
+a. Martensite
+b. Pearlite
+c. Austenite
+d. All of these
+
+ANS: A
+
+30. Fatigue failure occurs when a part is subjected to:
+a. Compressive stress
+b. Tensile stress
+c. Torsional stress
+d. Fluctuating stress
+
+ANS: D
+
+31. The shape of the bending moment diagram over the length of a beam carrying a uniformly distributed load is always:
+a. Linear
+b. Parabolic
+c. Cubical
+d. Circular
+
+ANS: B
+
+32. The shape of the bending moment diagram over the length of a beam carrying a uniformly increasing load is always:
+a. Linear
+b. Parabolic
+c. Cubical
+d. Circular
+
+ANS: C
+
+33. A reinforced concrete beam is assumed to be made of:
+a. Homogeneous material
+b. Heterogeneous material
+c. Isotropic material
+d. None of these
+
+ANS: B
+
+34. Which one of the following elements is an austenitic stabilizer?
+a. Chromium
+b. Tungsten
+c. Nickel
+d. Molybdenum
+
+ANS: C
+
+35. Which one of the following elements is a ferritic stabilizer?
+a. Nickel
+b. Manganese
+c. Copper
+d. Chromium
+
+ANS: D
+
+36. Which one of the following cast irons consists of carbon in rosette form?
+a. White cast iron
+b. Gray cast iron
+c. Malleable cast iron
+d. Nodular cast iron
+
+ANS: D
+
+37. In low carbon steels, the presence of small quantities of sulphur improves:
+a. Weldability
+b. Formability
+c. Machinability
+d. Hardenability
+
+ANS: C
+
+38. The phenomenon of slow growth of strain under a steady tensile stress is called:
+a. Yielding
+b. Creeping
+c. Breaking
+d. None of these
+
+ANS: B
+
+39. A member subjected to reversible tensile or compressive stress may fail at a stress lower than the ultimate stress of the material. This property of metal is called:
+a. Plasticity of the metal
+b. Elasticity of the metal
+c. Fatigue of the metal
+d. Workability of the metal
+
+ANS: C
+
+40. A member which does not regain its original shape after removal of the load producing deformation is said to be:
+a. Plastic
+b. Elastic
+c. Rigid
+d. None of these
+
+ANS: A
+
+41. The maximum twisting moment a shaft can resist is the product of the permissible shear stress and:
+a. Moment of inertia
+b. Polar moment of inertia
+c. Polar modulus
+d. Modulus of rigidity
+
+ANS: C
+
+42. Autofrettage is the method of:
+a. Joining thick cylinders
+b. Prestressing thick cylinders
+c. Calculating stresses in thick cylinders
+d. Increasing the life of thick cylinders
+
+ANS: B
+
+43. From a design point of view, spherical pressure vessels are preferred over cylindrical pressure vessels because they:
+a. Are cost effective in fabrication
+b. Have uniform higher circumferential stress
+c. Have uniform lower circumferential stress
+d. Have a larger volume for the same quantity of material used
+
+ANS: C
+
+44. In a thick cylinder pressurized from inside, the hoop stress is maximum at:
+a. The center of the wall thickness
+b. The outer radius
+c. The inner radius
+d. Both the inner and the outer radii
+
+ANS: C
+
+45. If a thick cylindrical shell is subjected to internal pressure, then the hoop stress, radial stress, and longitudinal stress at a point in the thickness will be:
+a. Tensile, compressive, and compressive respectively
+b. All compressive
+c. All tensile
+d. Tensile, compressive, and tensile respectively
+
+ANS: D
+
+46. Where does the maximum hoop stress in a thick cylinder under external pressure occur?
+a. At the outer surface
+b. At the inner surface
+c. At the mid-thickness
+d. At the 2/3rd outer radius
+
+ANS: B
+
+47. What are materials which show direction-dependent properties called?
+a. Homogeneous materials
+b. Viscoelastic materials
+c. Isotropic materials
+d. Anisotropic materials
+
+ANS: D
+
+48. Cleavage fracture is a form of:
+a. Brittle fracture
+b. Ductile fracture
+c. Elastic fracture
+d. Viscoelastic fracture
+
+ANS: A
+
+49. During tensile testing, it has been observed that for some materials, deformation is fully recoverable and time-independent, but does not obey Hooke's law. The material is:
+a. Elastomer
+b. Rubber
+c. Polymer
+d. Aluminum alloy
+
+ANS: A
+
+50. Teflon is a:
+a. Thermosetting fluorocarbon polymer
+b. Thermoplastic fluorocarbon polymer
+c. Inorganic compound of fluorine and carbon
+d. Laminated phenolic material
+
+ANS: B
