@@ -4,7 +4,16 @@
    12. EVENT LISTENERS
    ------------------------------------------------------------------- */
 // Setup view events
-el.rawInput.addEventListener('input', handleRawInputChange);
+el.rawInput.addEventListener('input', () => {
+  if (typeof window.detachOfficialDeckIfEdited === 'function') window.detachOfficialDeckIfEdited();
+  handleRawInputChange();
+});
+
+if (el.btnSaveLocalDeck) {
+  el.btnSaveLocalDeck.addEventListener('click', () => {
+    if (typeof window.openSaveLocalDeckModal === 'function') window.openSaveLocalDeckModal();
+  });
+}
 
 el.btnLoadSample.addEventListener('click', () => {
   if (typeof window.clearActivePracticeSet === 'function') window.clearActivePracticeSet();
@@ -309,10 +318,15 @@ document.addEventListener('keydown', (e) => {
   const drModalEl = document.getElementById('deckReportModal');
   const feedbackOpen = Boolean(fbModalEl && !fbModalEl.classList.contains('hidden'));
   const deckReportOpen = Boolean(drModalEl && !drModalEl.classList.contains('hidden'));
+  const localDeckOpen = Boolean(el.localDeckModal && !el.localDeckModal.classList.contains('hidden'));
   const activeEl = document.activeElement;
   const tag = activeEl?.tagName;
 
   if (e.key === 'Escape') {
+    if (localDeckOpen) {
+      if (typeof window.closeSaveLocalDeckModal === 'function') window.closeSaveLocalDeckModal();
+      return;
+    }
     if (deckReportOpen) {
       if (typeof window.closeDeckErrorReport === 'function') window.closeDeckErrorReport();
       return;
@@ -355,7 +369,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (!state.isPresenting || settingsOpen || exportOpen || guideOpen || lightboxOpen || feedbackOpen || deckReportOpen) return;
+  if (!state.isPresenting || settingsOpen || exportOpen || guideOpen || lightboxOpen || feedbackOpen || deckReportOpen || localDeckOpen) return;
 
   // Ignore single-key shortcuts while typing inside an input/textarea
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -608,7 +622,7 @@ if (el.imgLightbox) {
   ].join(', ');
 
   function isOverlayOpen() {
-    const modals = [el.settingsModal, el.exportModal, el.guideModal, el.imgLightbox, el.jumperPopover, document.getElementById('feedbackModal'), document.getElementById('deckReportModal')];
+    const modals = [el.settingsModal, el.exportModal, el.guideModal, el.imgLightbox, el.jumperPopover, document.getElementById('feedbackModal'), document.getElementById('deckReportModal'), el.localDeckModal];
     return modals.some((m) => m && !m.classList.contains('hidden'));
   }
 

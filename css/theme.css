@@ -996,7 +996,7 @@ html[data-theme="dark"] .palette-row {
 /* Source Mode Switcher (Official Decks | My Files / Paste) */
 .source-mode-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.4rem;
   padding: 0.28rem;
   background: var(--bg-subtle);
@@ -2172,6 +2172,86 @@ button,
   .source-tab-btn,
   .settings-tab-btn {
     min-height: 40px;
+  }
+}
+/* ==========================================================================
+   LOCAL SAVED DECKS (MY DECKS TAB & SAVE MODAL)
+   ========================================================================== */
+.source-tab-count-local {
+  background: var(--accent-mint);
+  color: var(--btn-mint-text);
+}
+
+.local-overview-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.local-device-tag {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-soft);
+}
+
+.deck-mini-danger:hover {
+  color: var(--accent-red);
+  border-color: var(--accent-red);
+}
+
+.local-deck-modal-card {
+  width: min(94vw, 440px);
+}
+
+.local-deck-meta-hint {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  padding: 0.5rem 0.68rem;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+}
+
+.local-deck-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.48rem;
+  flex-wrap: wrap;
+  margin-top: 0.2rem;
+}
+
+@media screen and (max-width: 480px) {
+  .source-mode-tabs {
+    gap: 0.22rem;
+    padding: 0.22rem;
+  }
+
+  .source-tab-btn {
+    padding: 0.44rem 0.22rem;
+    font-size: 0.69rem;
+    gap: 0.24rem;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  .source-tab-count {
+    font-size: 0.62rem;
+    padding: 0.06rem 0.34rem;
+  }
+
+  .local-device-tag {
+    display: none;
   }
 }
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */

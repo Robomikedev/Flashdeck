@@ -198,11 +198,58 @@ const mediaStore = (() => {
     lowerIndex.clear();
   }
 
+  async function getBlob(rawKey) {
+    const canonical = lookupKey(rawKey);
+    if (!canonical) return null;
+    const rec = entries.get(canonical);
+    if (!rec) return null;
+    if (rec.type === 'blob') {
+      return { key: canonical, blob: rec.blob, mime: rec.mime || rec.blob.type || detectImageMime(null, canonical) };
+    }
+    if (rec.type === 'zip') {
+      let bytes = await readZipEntryBytes({ file: rec.file }, rec.zipEntry);
+      if (typeof isZstdCompressed === 'function' && isZstdCompressed(bytes)) {
+        const zstd = await loadFzstd();
+        bytes = zstd.decompress(bytes);
+      }
+      const mime = detectImageMime(bytes, rec.fileName || canonical);
+      return { key: canonical, blob: new Blob([bytes], { type: mime }), mime };
+    }
+    return null;
+  }
+
+  async function exportReferencedMedia(rawText) {
+    if (!rawText || typeof parseRichTokens !== 'function') return [];
+    const tokens = parseRichTokens(rawText);
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      const keys = tok.type === 'img'
+        ? [tok.src]
+        : (tok.type === 'stack' ? [tok.base, tok.overlay] : []);
+      for (let j = 0; j < keys.length; j++) {
+        const k = String(keys[j] || '').trim();
+        if (!k || /^(https?:\/\/|data:image\/)/i.test(k)) continue;
+        const canonical = lookupKey(k);
+        if (!canonical || seen.has(canonical)) continue;
+        seen.add(canonical);
+        try {
+          const item = await getBlob(canonical);
+          if (item && item.blob) out.push(item);
+        } catch (e) { /* skip unreadable media */ }
+      }
+    }
+    return out;
+  }
+
   return {
     registerBlob,
     registerZipEntry,
     registerDataUrl,
     resolveUrl,
+    getBlob,
+    exportReferencedMedia,
     clear,
     has: (k) => Boolean(lookupKey(k)),
     size: () => entries.size

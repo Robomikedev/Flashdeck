@@ -54,11 +54,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=26.12.13.13" />
-  <link rel="stylesheet" href="css/presentation.css?v=26.12.13.13" />
-  <link rel="stylesheet" href="css/annotations.css?v=26.12.13.13" />
-  <link rel="stylesheet" href="css/dark.css?v=26.12.13.13" />
-  <link rel="stylesheet" href="css/theme.css?v=26.12.13.13" />
+  <link rel="stylesheet" href="css/base.css?v=26.12.13.14" />
+  <link rel="stylesheet" href="css/presentation.css?v=26.12.13.14" />
+  <link rel="stylesheet" href="css/annotations.css?v=26.12.13.14" />
+  <link rel="stylesheet" href="css/dark.css?v=26.12.13.14" />
+  <link rel="stylesheet" href="css/theme.css?v=26.12.13.14" />
 </head>
 <body>
 
@@ -84,7 +84,7 @@
             </div>
             <div class="header-menu-footer">
               <span>Build</span>
-              <span id="appVersion" class="version-tag" title="Build version">v26.12.13.13</span>
+              <span id="appVersion" class="version-tag" title="Build version">v26.12.13.14</span>
             </div>
           </div>
         </div>
@@ -92,7 +92,7 @@
     </header>
 
     <main class="setup-grid">
-      <!-- LEFT COLUMN: Step 1 - Official Decks Library & Custom Import -->
+      <!-- LEFT COLUMN: Step 1 - Official Decks, Local Saved Decks & Custom Import -->
       <section id="setupLeftPanel" class="nb-card panel">
         <div class="panel-header">
           <div class="panel-title-wrap">
@@ -100,6 +100,7 @@
             <h2 class="panel-title">Select Deck</h2>
           </div>
           <div class="panel-actions">
+            <button id="btnSaveLocalDeck" class="nb-btn nb-btn-xs nb-btn-yellow" type="button" disabled title="Save current unofficial deck locally on this device">Save</button>
             <button id="btnClearText" class="nb-btn nb-btn-xs nb-btn-subtle" type="button" disabled>Clear</button>
           </div>
         </div>
@@ -107,11 +108,15 @@
         <!-- Source Mode Tabs -->
         <div class="source-mode-tabs" role="tablist" aria-label="Deck source">
           <button type="button" id="tabSourceOfficial" class="source-tab-btn active" role="tab" aria-selected="true" aria-controls="paneSourceOfficial">
-            <span>Official Decks</span>
+            <span>Official</span>
             <span id="officialDecksTabCount" class="source-tab-count">0</span>
           </button>
-          <button type="button" id="tabSourceCustom" class="source-tab-btn" role="tab" aria-selected="false" aria-controls="paneSourceCustom">
-            <span>Upload Files / Paste</span>
+          <button type="button" id="tabSourceLocal" class="source-tab-btn" role="tab" aria-selected="false" aria-controls="paneSourceLocal">
+            <span>My Decks</span>
+            <span id="localDecksTabCount" class="source-tab-count source-tab-count-local">0</span>
+          </button>
+          <button type="button" id="tabSourceCustom" class="source-tab-btn" role="tab" aria-selected="false" aria-controls="paneSourceCustom" title="Upload files or paste questions">
+            <span>Add / Paste</span>
           </button>
         </div>
 
@@ -129,12 +134,34 @@
 
           <input id="practiceSetsSearch" type="search" class="nb-input nb-input-sm practice-sets-search hidden" placeholder="Search official decks or folders..." aria-label="Search official decks" />
 
-          <div id="officialBreadcrumbs" class="deck-breadcrumbs hidden" aria-label="Folder navigation"></div>
+          <div id="officialBreadcrumbs" class="deck-breadcrumbs hidden" aria-label="Official folder navigation"></div>
 
           <div id="practiceSetsList" class="official-library-scroll"></div>
         </div>
 
-        <!-- PANE 2: Upload Local Files or Paste/Type Manually -->
+        <!-- PANE 2: Saved Local Decks (Device-Only via IndexedDB) -->
+        <div id="paneSourceLocal" class="source-pane hidden" role="tabpanel" aria-labelledby="tabSourceLocal">
+          <div id="localOverviewBar" class="official-overview hidden">
+            <div class="official-overview-top">
+              <span id="localOverviewMeta" class="official-overview-meta">0 / 0 studied</span>
+              <span class="local-overview-right">
+                <span class="local-device-tag" title="Stored locally on this browser/device only">On this device</span>
+                <span id="localOverviewPct" class="official-overview-pct">0%</span>
+              </span>
+            </div>
+            <div class="deck-progress-track">
+              <div id="localOverviewFill" class="deck-progress-fill" style="width:0%;"></div>
+            </div>
+          </div>
+
+          <input id="localDecksSearch" type="search" class="nb-input nb-input-sm practice-sets-search hidden" placeholder="Search saved decks or folders..." aria-label="Search saved decks" />
+
+          <div id="localBreadcrumbs" class="deck-breadcrumbs hidden" aria-label="Saved folder navigation"></div>
+
+          <div id="localDecksList" class="official-library-scroll"></div>
+        </div>
+
+        <!-- PANE 3: Upload Local Files or Paste/Type Manually -->
         <div id="paneSourceCustom" class="source-pane hidden" role="tabpanel" aria-labelledby="tabSourceCustom">
           <!-- Drag & Drop Upload Box -->
           <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload .txt, .csv, Anki .apkg, or image files">
@@ -152,7 +179,7 @@
             <span>Append uploaded files to current deck</span>
           </label>
 
-          <!-- Paste / Type Questions Editor (Always Visible in Upload Files / Paste Tab) -->
+          <!-- Paste / Type Questions Editor (Always Visible in Add / Paste Tab) -->
           <div class="manual-editor-wrap">
             <div class="manual-editor-head">
               <span class="manual-editor-title">Paste / Type Questions</span>
@@ -186,7 +213,7 @@
         <div id="emptyOnboarding" class="onboarding-wrap">
           <div id="onboardingWelcome" class="onboarding-card onboarding-compact">
             <h3 class="onboarding-heading">Ready to study</h3>
-            <p class="onboarding-lead">Pick an official deck, or switch to <strong>Upload Files / Paste</strong> to load your own.</p>
+            <p class="onboarding-lead">Pick a deck from <strong>Official</strong> or <strong>My Decks</strong>, or use <strong>Add / Paste</strong> to load and save your own.</p>
             <div class="onboarding-actions">
               <button id="btnLoadSample" class="nb-btn nb-btn-yellow nb-btn-sm" type="button">Try Sample Deck</button>
               <button id="btnEmptyShowGuide" class="nb-btn nb-btn-sm" type="button">Format Guide</button>
@@ -744,6 +771,40 @@ The pump compresses saturated liquid to boiler pressure.</pre>
       </div>
     </div>
   </div>
+    <!-- =====================================================================
+       6. SAVE LOCAL DECK MODAL (DEVICE-ONLY STORAGE)
+       ===================================================================== -->
+  <div id="localDeckModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="localDeckModalTitle">
+    <div class="modal-card local-deck-modal-card">
+      <div class="modal-header">
+        <h3 id="localDeckModalTitle" class="modal-title">Save Deck to Device</h3>
+        <button id="btnCloseLocalDeckModal" class="nb-btn nb-btn-sm" type="button">&times; CLOSE</button>
+      </div>
+      <form id="localDeckForm" class="modal-body" novalidate>
+        <div class="setting-group">
+          <label for="localDeckTitleInput" class="field-label">Deck Name</label>
+          <input id="localDeckTitleInput" type="text" class="nb-input" maxlength="90" placeholder="e.g. Fluid Mechanics Quiz 1" required />
+        </div>
+
+        <div class="setting-group">
+          <label for="localDeckFolderInput" class="field-label">Folder (Optional)</label>
+          <input id="localDeckFolderInput" type="text" class="nb-input" list="localDeckFolderSuggestions" maxlength="80" placeholder="e.g. MESL or PIPE / Thermo (leave blank for root)" />
+          <datalist id="localDeckFolderSuggestions"></datalist>
+        </div>
+
+        <div id="localDeckMetaHint" class="local-deck-meta-hint">
+          Saved privately on this device only. Clearing browser site data removes saved decks.
+        </div>
+
+        <div class="local-deck-modal-actions">
+          <button id="btnCancelLocalDeck" type="button" class="nb-btn nb-btn-sm">Cancel</button>
+          <button id="btnSaveAsNewLocalDeck" type="button" class="nb-btn nb-btn-sm nb-btn-mint hidden">Save as New</button>
+          <button id="btnConfirmLocalDeck" type="submit" class="nb-btn nb-btn-orange">Save to Device</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Fullscreen Image Zoom Lightbox -->
   <div id="imgLightbox" class="img-lightbox hidden" role="dialog" aria-modal="true" aria-label="Zoomed slide image">
     <button id="btnCloseLightbox" class="nb-btn nb-btn-sm img-lightbox-close" type="button">&times; CLOSE</button>
@@ -752,16 +813,16 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/telemetry.js?v=26.12.13.13"></script>
-  <script defer src="js/state.js?v=26.12.13.13"></script>
-  <script defer src="js/media.js?v=26.12.13.13"></script>
-  <script defer src="js/anki.js?v=26.12.13.13"></script>
-  <script defer src="js/parser.js?v=26.12.13.13"></script>
-  <script defer src="js/player.js?v=26.12.13.13"></script>
-  <script defer src="js/annotations.js?v=26.12.13.13"></script>
-  <script defer src="sets/manifest.js?v=26.12.13.13"></script>
-  <script defer src="js/sets.js?v=26.12.13.13"></script>
-  <script defer src="js/app.js?v=26.12.13.13"></script>
+  <script defer src="js/telemetry.js?v=26.12.13.14"></script>
+  <script defer src="js/state.js?v=26.12.13.14"></script>
+  <script defer src="js/media.js?v=26.12.13.14"></script>
+  <script defer src="js/anki.js?v=26.12.13.14"></script>
+  <script defer src="js/parser.js?v=26.12.13.14"></script>
+  <script defer src="js/player.js?v=26.12.13.14"></script>
+  <script defer src="js/annotations.js?v=26.12.13.14"></script>
+  <script defer src="sets/manifest.js?v=26.12.13.14"></script>
+  <script defer src="js/sets.js?v=26.12.13.14"></script>
+  <script defer src="js/app.js?v=26.12.13.14"></script>
   <!-- Optional Voice Plugin: set false to disable without deleting, or delete plugins/voice/ -->
   <script>
     window.FLASHDECK_VOICE_ENABLED = true;

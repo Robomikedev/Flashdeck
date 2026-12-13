@@ -49,6 +49,7 @@ function renderSetupPreview() {
 
   // Contextual button states
   el.btnClearText.disabled = !hasRawText;
+  if (typeof window.syncSaveLocalDeckButton === 'function') window.syncSaveLocalDeckButton();
   if (el.btnExportPdfSetup) el.btnExportPdfSetup.disabled = count === 0;
   if (el.appendToggleWrap) el.appendToggleWrap.classList.toggle('hidden', !hasRawText);
   if (el.manualEditorBadge) {
@@ -903,7 +904,7 @@ async function readTxtFiles(fileList) {
   const shouldAppend = Boolean(el.chkAppendFiles && el.chkAppendFiles.checked && el.rawInput.value.trim().length > 0);
   if (!shouldAppend) {
     mediaStore.clear();
-    if (!window.__flashdeckLoadingOfficial && typeof window.clearActivePracticeSet === 'function') {
+    if (!window.__flashdeckLoadingOfficial && !window.__flashdeckLoadingLocal && typeof window.clearActivePracticeSet === 'function') {
       window.clearActivePracticeSet();
     }
   }

@@ -1,17 +1,28 @@
 'use strict';
 
 /* -------------------------------------------------------------------
-   OFFICIAL DECKS LIBRARY (FOLDER TREE, PROGRESS TRACKING & ZERO-FETCH)
+   OFFICIAL & LOCAL DEVICE-ONLY DECKS LIBRARY
+   (FOLDER TREES, PROGRESS TRACKING, ZERO-FETCH & INDEXEDDB MEDIA)
    ------------------------------------------------------------------- */
-(function initOfficialDecksLibrary() {
+(function initDecksLibrary() {
   const PROGRESS_KEY = 'flashdeck_deck_progress_v1';
   const ACTIVE_DECK_KEY = 'flashdeck_active_official_v1';
+  const LOCAL_FALLBACK_KEY = 'flashdeck_local_decks_fallback_v1';
+  const IDB_NAME = 'flashdeck_local_decks_db_v1';
+  const IDB_STORE = 'decks';
+  const IDB_VERSION = 1;
 
-  let currentFolderPath = '';
-  let searchQuery = '';
+  let currentOfficialFolder = '';
+  let currentLocalFolder = '';
+  let officialSearchQuery = '';
+  let localSearchQuery = '';
   let loadingDeckId = null;
+  let localDecksCache = [];
+  let usingFallbackStorage = false;
+  let idbPromise = null;
   let progressMap = loadProgressMap();
 
+  /* --- Storage Helpers (Progress + Active Pointer) --- */
   function loadProgressMap() {
     try {
       const raw = localStorage.getItem(PROGRESS_KEY);
@@ -28,7 +39,7 @@
     } catch (e) { /* ignore quota errors */ }
   }
 
-  function getSavedActivePath() {
+  function getSavedActiveKey() {
     try {
       return localStorage.getItem(ACTIVE_DECK_KEY) || '';
     } catch (e) {
@@ -36,22 +47,185 @@
     }
   }
 
-  function setActiveOfficialDeck(item) {
-    state.activeOfficialDeck = item ? { id: item.id, path: item.path, title: item.title } : null;
+  function saveActiveKey(key) {
     try {
-      if (item && item.path) localStorage.setItem(ACTIVE_DECK_KEY, item.path);
+      if (key) localStorage.setItem(ACTIVE_DECK_KEY, key);
       else localStorage.removeItem(ACTIVE_DECK_KEY);
     } catch (e) { /* ignore */ }
   }
 
-  function getSetsList() {
+  function getActiveProgressKey() {
+    if (state.activeOfficialDeck && state.activeOfficialDeck.path) {
+      return state.activeOfficialDeck.path;
+    }
+    if (state.activeLocalDeck && state.activeLocalDeck.id) {
+      return `local:${state.activeLocalDeck.id}`;
+    }
+    return '';
+  }
+
+  function setActiveOfficialDeck(item) {
+    state.activeOfficialDeck = item ? { id: item.id, path: item.path, title: item.title } : null;
+    if (item) state.activeLocalDeck = null;
+    saveActiveKey(item && item.path ? item.path : (state.activeLocalDeck ? `local:${state.activeLocalDeck.id}` : ''));
+  }
+
+  function setActiveLocalDeck(deck) {
+    state.activeLocalDeck = deck
+      ? { id: deck.id, title: deck.title, folder: deck.folder || '' }
+      : null;
+    if (deck) state.activeOfficialDeck = null;
+    saveActiveKey(deck && deck.id ? `local:${deck.id}` : (state.activeOfficialDeck ? state.activeOfficialDeck.path : ''));
+  }
+
+  /* --- IndexedDB Local Deck Store (with localStorage fallback) --- */
+  function openLocalDb() {
+    if (usingFallbackStorage) return Promise.resolve(null);
+    if (idbPromise) return idbPromise;
+    if (typeof indexedDB === 'undefined') {
+      usingFallbackStorage = true;
+      return Promise.resolve(null);
+    }
+    idbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => {
+          usingFallbackStorage = true;
+          resolve(null);
+        };
+      } catch (e) {
+        usingFallbackStorage = true;
+        resolve(null);
+      }
+    });
+    return idbPromise;
+  }
+
+  function readFallbackDecks() {
+    try {
+      const raw = localStorage.getItem(LOCAL_FALLBACK_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeFallbackDecks(list) {
+    try {
+      const stripped = list.map((d) => ({ ...d, media: [] }));
+      localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(stripped));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function dbGetAllLocalDecks() {
+    const db = await openLocalDb();
+    if (!db) return readFallbackDecks();
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve(readFallbackDecks());
+      } catch (e) {
+        resolve(readFallbackDecks());
+      }
+    });
+  }
+
+  async function dbPutLocalDeck(record) {
+    const db = await openLocalDb();
+    if (!db) {
+      const list = readFallbackDecks();
+      const idx = list.findIndex((d) => d.id === record.id);
+      if (idx >= 0) list[idx] = { ...record, media: [] };
+      else list.push({ ...record, media: [] });
+      if (!writeFallbackDecks(list)) throw new Error('Device storage quota exceeded.');
+      return { savedMediaCount: 0, fallback: true };
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(record);
+        tx.oncomplete = () => resolve({
+          savedMediaCount: Array.isArray(record.media) ? record.media.length : 0,
+          fallback: false
+        });
+        tx.onerror = () => reject(tx.error || new Error('Could not write deck to device storage.'));
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async function dbDeleteLocalDeck(id) {
+    const db = await openLocalDb();
+    if (!db) {
+      const list = readFallbackDecks().filter((d) => d.id !== id);
+      writeFallbackDecks(list);
+      return;
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('Could not delete local deck.'));
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  function normalizeFolderString(raw) {
+    return String(raw || '')
+      .split(/[\\/]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join('/');
+  }
+
+  function sortDecksNatural(list) {
+    return [...list].sort((a, b) =>
+      String(a.title || '').localeCompare(String(b.title || ''), undefined, { numeric: true, sensitivity: 'base' })
+    );
+  }
+
+  async function refreshLocalDecksCache() {
+    const rows = await dbGetAllLocalDecks();
+    localDecksCache = sortDecksNatural(rows.map((d) => {
+      const folderPath = normalizeFolderString(d.folder || d.folderPath || '');
+      return {
+        ...d,
+        folder: folderPath,
+        folderPath,
+        folders: folderPath ? folderPath.split('/') : [],
+        cards: Number(d.cards) || 0,
+        mediaCount: Array.isArray(d.media) ? d.media.length : (Number(d.mediaCount) || 0)
+      };
+    }));
+    return localDecksCache;
+  }
+
+  /* --- Shared Progress & Path Helpers --- */
+  function getOfficialSetsList() {
     return Array.isArray(window.FLASHDECK_SETS) ? window.FLASHDECK_SETS : [];
   }
 
-  function getDeckProgress(item) {
-    const rec = progressMap[item.path] || {};
+  function getProgressByKey(progressKey, fallbackCards) {
+    const rec = progressMap[progressKey] || {};
     const studiedList = Array.isArray(rec.studied) ? rec.studied : [];
-    const total = Number(rec.total) > 0 ? Number(rec.total) : (Number(item.cards) || 0);
+    const total = Number(rec.total) > 0 ? Number(rec.total) : (Number(fallbackCards) || 0);
     const studied = total > 0 ? Math.min(studiedList.length, total) : studiedList.length;
     const pct = total > 0 ? Math.min(100, Math.round((studied / total) * 100)) : 0;
     const lastIndex = Number.isInteger(rec.lastIndex) && rec.lastIndex >= 0 ? rec.lastIndex : 0;
@@ -81,7 +255,7 @@
     return bytes;
   }
 
-  async function buildFileFromDeck(item) {
+  async function buildFileFromOfficialDeck(item) {
     if (typeof item.content === 'string') {
       return new File([item.content], item.file, {
         type: getMimeForExt(item.ext),
@@ -108,11 +282,11 @@
   async function loadOfficialDeck(item, autoStart = false) {
     if (!item || loadingDeckId) return;
     loadingDeckId = item.id;
-    renderOfficialDecksUI();
+    renderAllDeckLibraries();
 
     const prevAppend = el.chkAppendFiles ? el.chkAppendFiles.checked : false;
     try {
-      const file = await buildFileFromDeck(item);
+      const file = await buildFileFromOfficialDeck(item);
       if (el.chkAppendFiles) el.chkAppendFiles.checked = false;
       window.__flashdeckLoadingOfficial = true;
       await readTxtFiles([file]);
@@ -130,7 +304,7 @@
       if (typeof renderSetupPreview === 'function') renderSetupPreview();
 
       if (autoStart && state.questions.length > 0) {
-        const prog = getDeckProgress(item);
+        const prog = getProgressByKey(item.path, item.cards);
         const startIdx = (!prog.done && prog.lastIndex > 0 && prog.lastIndex < state.questions.length)
           ? prog.lastIndex
           : 0;
@@ -143,24 +317,96 @@
       showToast(`Could not load "${item.title}".`);
     } finally {
       loadingDeckId = null;
-      renderOfficialDecksUI();
+      renderAllDeckLibraries();
     }
   }
 
-  function resetDeckProgress(item, e) {
-    if (e) e.stopPropagation();
-    if (!item || !item.path) return;
-    if (!window.confirm(`Reset study progress for "${item.title}"?`)) return;
-    delete progressMap[item.path];
-    saveProgressMap();
-    renderOfficialDecksUI();
-    showToast(`Progress reset for "${item.title}".`);
+  function restoreLocalDeckMedia(deck) {
+    mediaStore.clear();
+    if (deck && Array.isArray(deck.media)) {
+      deck.media.forEach((m) => {
+        if (m && m.key && m.blob) {
+          mediaStore.registerBlob(m.key, m.blob, false);
+        }
+      });
+    }
   }
 
-  function recordOfficialDeckProgress(q, slideIdx, deckLen) {
-    const active = state.activeOfficialDeck;
-    if (!active || !active.path || !q) return;
-    const key = active.path;
+  function loadLocalDeck(deck, autoStart = false, openEditor = false) {
+    if (!deck || loadingDeckId) return;
+    window.__flashdeckLoadingLocal = true;
+    try {
+      restoreLocalDeckMedia(deck);
+      el.rawInput.value = String(deck.content || '');
+      setActiveLocalDeck(deck);
+      handleRawInputChange();
+
+      const progKey = `local:${deck.id}`;
+      if (!progressMap[progKey]) {
+        progressMap[progKey] = { studied: [], total: state.questions.length, lastIndex: 0, updatedAt: Date.now() };
+      } else {
+        progressMap[progKey].total = state.questions.length;
+      }
+      saveProgressMap();
+    } finally {
+      window.__flashdeckLoadingLocal = false;
+    }
+
+    renderAllDeckLibraries();
+
+    if (openEditor) {
+      switchSourceMode('custom');
+      if (el.rawInput) el.rawInput.focus();
+      showToast(`Editing "${deck.title}" - click Save when done.`);
+      return;
+    }
+
+    if (autoStart && state.questions.length > 0) {
+      const prog = getProgressByKey(`local:${deck.id}`, deck.cards);
+      const startIdx = (!prog.done && prog.lastIndex > 0 && prog.lastIndex < state.questions.length)
+        ? prog.lastIndex
+        : 0;
+      startPresentation(startIdx);
+    } else {
+      const imgNote = deck.mediaCount > 0 ? ` (${deck.mediaCount} image${deck.mediaCount === 1 ? '' : 's'})` : '';
+      showToast(`Loaded "${deck.title}" - ${state.questions.length} questions${imgNote}`);
+    }
+  }
+
+  function resetDeckProgress(progressKey, title, e) {
+    if (e) e.stopPropagation();
+    if (!progressKey) return;
+    if (!window.confirm(`Reset study progress for "${title}"?`)) return;
+    delete progressMap[progressKey];
+    saveProgressMap();
+    renderAllDeckLibraries();
+    showToast(`Progress reset for "${title}".`);
+  }
+
+  async function deleteLocalDeck(deck, e) {
+    if (e) e.stopPropagation();
+    if (!deck || !deck.id) return;
+    if (!window.confirm(`Delete saved deck "${deck.title}" from this device?`)) return;
+
+    try {
+      await dbDeleteLocalDeck(deck.id);
+      delete progressMap[`local:${deck.id}`];
+      saveProgressMap();
+      if (state.activeLocalDeck && state.activeLocalDeck.id === deck.id) {
+        setActiveLocalDeck(null);
+      }
+      await refreshLocalDecksCache();
+      renderAllDeckLibraries();
+      syncSaveLocalDeckButton();
+      showToast(`Deleted "${deck.title}" from this device.`);
+    } catch (err) {
+      showToast('Could not delete deck.');
+    }
+  }
+
+  function recordDeckProgress(q, slideIdx, deckLen) {
+    const key = getActiveProgressKey();
+    if (!key || !q) return;
     if (!progressMap[key]) {
       progressMap[key] = { studied: [], total: deckLen || state.questions.length, lastIndex: 0, updatedAt: Date.now() };
     }
@@ -176,10 +422,9 @@
     saveProgressMap();
   }
 
-  function recordOfficialDeckPosition(slideIdx, deckLen) {
-    const active = state.activeOfficialDeck;
-    if (!active || !active.path) return;
-    const key = active.path;
+  function recordDeckPosition(slideIdx, deckLen) {
+    const key = getActiveProgressKey();
+    if (!key) return;
     if (!progressMap[key]) {
       progressMap[key] = { studied: [], total: deckLen || state.questions.length, lastIndex: 0, updatedAt: Date.now() };
     }
@@ -189,20 +434,187 @@
     saveProgressMap();
   }
 
-  function switchSourceMode(mode) {
-    const target = mode === 'custom' ? 'custom' : 'official';
-    if (el.tabSourceOfficial) {
-      el.tabSourceOfficial.classList.toggle('active', target === 'official');
-      el.tabSourceOfficial.setAttribute('aria-selected', String(target === 'official'));
-    }
-    if (el.tabSourceCustom) {
-      el.tabSourceCustom.classList.toggle('active', target === 'custom');
-      el.tabSourceCustom.setAttribute('aria-selected', String(target === 'custom'));
-    }
-    if (el.paneSourceOfficial) el.paneSourceOfficial.classList.toggle('hidden', target !== 'official');
-    if (el.paneSourceCustom) el.paneSourceCustom.classList.toggle('hidden', target !== 'custom');
+  /* --- Save Local Deck Modal --- */
+  function syncSaveLocalDeckButton() {
+    if (!el.btnSaveLocalDeck) return;
+    const count = state.questions.length;
+    const isOfficial = Boolean(state.activeOfficialDeck);
+    const isLocal = Boolean(state.activeLocalDeck);
+
+    el.btnSaveLocalDeck.disabled = count === 0 || isOfficial;
+    el.btnSaveLocalDeck.textContent = isLocal ? 'Update' : 'Save';
+    el.btnSaveLocalDeck.title = isOfficial
+      ? 'Official decks are already built in (edit text in Add / Paste to save a personal copy)'
+      : (isLocal ? 'Update this saved deck or save a copy on this device' : 'Save this unofficial deck locally on this device');
   }
 
+  function populateLocalFolderSuggestions() {
+    if (!el.localDeckFolderSuggestions) return;
+    const folders = Array.from(new Set(
+      localDecksCache.map((d) => d.folderPath).filter(Boolean)
+    )).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+
+    el.localDeckFolderSuggestions.innerHTML = '';
+    folders.forEach((f) => {
+      const opt = document.createElement('option');
+      opt.value = f;
+      el.localDeckFolderSuggestions.appendChild(opt);
+    });
+  }
+
+  function openSaveLocalDeckModal() {
+    if (!el.localDeckModal) return;
+    if (state.questions.length === 0) {
+      showToast('Add at least one question before saving.');
+      return;
+    }
+    if (state.activeOfficialDeck) {
+      showToast('Edit the deck in Add / Paste first if you want a personal copy.');
+      return;
+    }
+
+    const activeLocal = state.activeLocalDeck;
+    const isUpdating = Boolean(activeLocal && activeLocal.id);
+    const fallbackTitle = (state.settings.titleOverride || '').trim()
+      || (state.parsedTitle && state.parsedTitle !== 'REFRESHER PROBLEM' ? state.parsedTitle : '')
+      || 'My Deck';
+
+    if (el.localDeckModalTitle) {
+      el.localDeckModalTitle.textContent = isUpdating ? 'Update Saved Deck' : 'Save Deck to Device';
+    }
+    if (el.localDeckTitleInput) {
+      el.localDeckTitleInput.value = isUpdating ? activeLocal.title : fallbackTitle;
+    }
+    if (el.localDeckFolderInput) {
+      el.localDeckFolderInput.value = isUpdating ? (activeLocal.folder || '') : currentLocalFolder;
+    }
+    if (el.btnSaveAsNewLocalDeck) {
+      el.btnSaveAsNewLocalDeck.classList.toggle('hidden', !isUpdating);
+    }
+    if (el.btnConfirmLocalDeck) {
+      el.btnConfirmLocalDeck.disabled = false;
+      el.btnConfirmLocalDeck.textContent = isUpdating ? 'Save Changes' : 'Save to Device';
+    }
+    if (el.localDeckMetaHint) {
+      const count = state.questions.length;
+      const imgCount = typeof mediaStore.size === 'function' ? mediaStore.size() : 0;
+      const stats = imgCount > 0
+        ? `${count} card${count === 1 ? '' : 's'} \u00B7 includes local images`
+        : `${count} card${count === 1 ? '' : 's'}`;
+      el.localDeckMetaHint.textContent = `${stats} \u00B7 Stored privately on this device only.`;
+    }
+
+    populateLocalFolderSuggestions();
+    el.localDeckModal.classList.remove('hidden');
+    if (el.localDeckTitleInput) {
+      el.localDeckTitleInput.focus();
+      el.localDeckTitleInput.select();
+    }
+  }
+
+  function closeSaveLocalDeckModal() {
+    if (!el.localDeckModal) return;
+    el.localDeckModal.classList.add('hidden');
+  }
+
+  async function saveCurrentDeckLocally(forceNew = false) {
+    if (!el.localDeckTitleInput || !el.rawInput) return;
+    const title = el.localDeckTitleInput.value.trim();
+    if (!title) {
+      showToast('Please enter a deck name.');
+      el.localDeckTitleInput.focus();
+      return;
+    }
+
+    const rawText = el.rawInput.value;
+    if (!rawText.trim() || state.questions.length === 0) {
+      showToast('No valid questions to save.');
+      return;
+    }
+
+    const folderPath = normalizeFolderString(el.localDeckFolderInput ? el.localDeckFolderInput.value : '');
+    const isUpdating = !forceNew && Boolean(state.activeLocalDeck && state.activeLocalDeck.id);
+    const existing = isUpdating ? localDecksCache.find((d) => d.id === state.activeLocalDeck.id) : null;
+    const id = existing ? existing.id : `ld_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+    if (el.btnConfirmLocalDeck) {
+      el.btnConfirmLocalDeck.disabled = true;
+      el.btnConfirmLocalDeck.textContent = 'Saving...';
+    }
+    if (el.btnSaveAsNewLocalDeck) el.btnSaveAsNewLocalDeck.disabled = true;
+
+    try {
+      const mediaItems = typeof mediaStore.exportReferencedMedia === 'function'
+        ? await mediaStore.exportReferencedMedia(rawText)
+        : [];
+
+      const now = Date.now();
+      const record = {
+        id,
+        title,
+        folder: folderPath,
+        content: rawText,
+        cards: state.questions.length,
+        mediaCount: mediaItems.length,
+        media: mediaItems,
+        createdAt: existing ? (existing.createdAt || now) : now,
+        updatedAt: now
+      };
+
+      const res = await dbPutLocalDeck(record);
+
+      const progKey = `local:${id}`;
+      if (!progressMap[progKey]) {
+        progressMap[progKey] = { studied: [], total: state.questions.length, lastIndex: 0, updatedAt: now };
+      } else {
+        progressMap[progKey].total = state.questions.length;
+      }
+      saveProgressMap();
+
+      setActiveLocalDeck(record);
+      await refreshLocalDecksCache();
+      currentLocalFolder = folderPath;
+      closeSaveLocalDeckModal();
+      switchSourceMode('local');
+      renderAllDeckLibraries();
+      syncSaveLocalDeckButton();
+
+      if (res.fallback && mediaItems.length > 0) {
+        showToast(`Saved "${title}" (text only - browser blocked image DB).`);
+      } else {
+        const imgNote = mediaItems.length > 0 ? ` + ${mediaItems.length} image${mediaItems.length === 1 ? '' : 's'}` : '';
+        showToast(`${isUpdating ? 'Updated' : 'Saved'} "${title}" (${state.questions.length} cards${imgNote}) on this device.`);
+      }
+    } catch (err) {
+      showToast(err && err.message ? err.message : 'Could not save deck to device.');
+    } finally {
+      if (el.btnConfirmLocalDeck) {
+        el.btnConfirmLocalDeck.disabled = false;
+        el.btnConfirmLocalDeck.textContent = isUpdating ? 'Save Changes' : 'Save to Device';
+      }
+      if (el.btnSaveAsNewLocalDeck) el.btnSaveAsNewLocalDeck.disabled = false;
+    }
+  }
+
+  /* --- Source Tab Switcher --- */
+  function switchSourceMode(mode) {
+    const target = mode === 'custom' ? 'custom' : (mode === 'local' ? 'local' : 'official');
+    const tabs = [
+      { key: 'official', btn: el.tabSourceOfficial, pane: el.paneSourceOfficial },
+      { key: 'local', btn: el.tabSourceLocal, pane: el.paneSourceLocal },
+      { key: 'custom', btn: el.tabSourceCustom, pane: el.paneSourceCustom }
+    ];
+    tabs.forEach((t) => {
+      const active = t.key === target;
+      if (t.btn) {
+        t.btn.classList.toggle('active', active);
+        t.btn.setAttribute('aria-selected', String(active));
+      }
+      if (t.pane) t.pane.classList.toggle('hidden', !active);
+    });
+  }
+
+  /* --- Shared Rendering Primitives --- */
   function createFolderSvg() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -220,64 +632,59 @@
     return svg;
   }
 
-  function renderOverview(allSets) {
-    if (!el.officialOverviewBar) return;
-    if (allSets.length === 0) {
-      el.officialOverviewBar.classList.add('hidden');
+  function renderOverviewStrip(allItems, getProgKey, dom) {
+    if (!dom.bar) return;
+    if (allItems.length === 0) {
+      dom.bar.classList.add('hidden');
       return;
     }
-    el.officialOverviewBar.classList.remove('hidden');
+    dom.bar.classList.remove('hidden');
 
     let totalCards = 0;
     let totalStudied = 0;
     let completedDecks = 0;
-    allSets.forEach((item) => {
-      const p = getDeckProgress(item);
+    allItems.forEach((item) => {
+      const p = getProgressByKey(getProgKey(item), item.cards);
       totalCards += p.total;
       totalStudied += p.studied;
       if (p.done) completedDecks++;
     });
 
     const pct = totalCards > 0 ? Math.min(100, Math.round((totalStudied / totalCards) * 100)) : 0;
-
-    if (el.officialOverviewPct) el.officialOverviewPct.textContent = `${pct}%`;
-    if (el.officialOverviewMeta) {
+    if (dom.pct) dom.pct.textContent = `${pct}%`;
+    if (dom.meta) {
       if (totalCards > 0) {
-        el.officialOverviewMeta.textContent = completedDecks > 0
-          ? `${totalStudied} / ${totalCards} studied \u00B7 ${completedDecks}/${allSets.length} done`
+        dom.meta.textContent = completedDecks > 0
+          ? `${totalStudied} / ${totalCards} studied \u00B7 ${completedDecks}/${allItems.length} done`
           : `${totalStudied} / ${totalCards} studied`;
       } else {
-        el.officialOverviewMeta.textContent = `${allSets.length} deck${allSets.length === 1 ? '' : 's'}`;
+        dom.meta.textContent = `${allItems.length} deck${allItems.length === 1 ? '' : 's'}`;
       }
     }
-    if (el.officialOverviewFill) {
-      el.officialOverviewFill.style.width = `${pct}%`;
-      el.officialOverviewFill.classList.toggle('is-complete', pct === 100);
+    if (dom.fill) {
+      dom.fill.style.width = `${pct}%`;
+      dom.fill.classList.toggle('is-complete', pct === 100);
     }
   }
 
-  function renderBreadcrumbs() {
-    if (!el.officialBreadcrumbs) return;
-    const hasSearch = searchQuery.trim().length > 0;
-    if (!currentFolderPath || hasSearch) {
-      el.officialBreadcrumbs.classList.add('hidden');
-      el.officialBreadcrumbs.innerHTML = '';
+  function renderBreadcrumbsBar(container, folderPath, hasSearch, rootLabel, onNavigate) {
+    if (!container) return;
+    if (!folderPath || hasSearch) {
+      container.classList.add('hidden');
+      container.innerHTML = '';
       return;
     }
 
-    el.officialBreadcrumbs.classList.remove('hidden');
-    el.officialBreadcrumbs.innerHTML = '';
+    container.classList.remove('hidden');
+    container.innerHTML = '';
 
-    const parts = currentFolderPath.split('/').filter(Boolean);
+    const parts = folderPath.split('/').filter(Boolean);
     const backBtn = document.createElement('button');
     backBtn.type = 'button';
     backBtn.className = 'deck-crumb-back';
     backBtn.textContent = '\u2190 Back';
-    backBtn.addEventListener('click', () => {
-      currentFolderPath = parts.slice(0, -1).join('/');
-      renderOfficialDecksUI();
-    });
-    el.officialBreadcrumbs.appendChild(backBtn);
+    backBtn.addEventListener('click', () => onNavigate(parts.slice(0, -1).join('/')));
+    container.appendChild(backBtn);
 
     const trail = document.createElement('div');
     trail.className = 'deck-crumb-trail';
@@ -285,11 +692,8 @@
     const rootBtn = document.createElement('button');
     rootBtn.type = 'button';
     rootBtn.className = 'deck-crumb-link';
-    rootBtn.textContent = 'All Decks';
-    rootBtn.addEventListener('click', () => {
-      currentFolderPath = '';
-      renderOfficialDecksUI();
-    });
+    rootBtn.textContent = rootLabel;
+    rootBtn.addEventListener('click', () => onNavigate(''));
     trail.appendChild(rootBtn);
 
     parts.forEach((seg, idx) => {
@@ -309,22 +713,19 @@
         link.type = 'button';
         link.className = 'deck-crumb-link';
         link.textContent = seg;
-        link.addEventListener('click', () => {
-          currentFolderPath = segPath;
-          renderOfficialDecksUI();
-        });
+        link.addEventListener('click', () => onNavigate(segPath));
         trail.appendChild(link);
       }
     });
 
-    el.officialBreadcrumbs.appendChild(trail);
+    container.appendChild(trail);
   }
 
-  function buildFolderCard(folderName, folderFullPath, decksInside) {
+  function buildFolderCard(folderName, folderFullPath, decksInside, getProgKey, onOpenFolder) {
     let cardsSum = 0;
     let studiedSum = 0;
     decksInside.forEach((d) => {
-      const p = getDeckProgress(d);
+      const p = getProgressByKey(getProgKey(d), d.cards);
       cardsSum += p.total;
       studiedSum += p.studied;
     });
@@ -385,27 +786,33 @@
     card.appendChild(top);
     card.appendChild(track);
 
-    card.addEventListener('click', () => {
-      currentFolderPath = folderFullPath;
-      renderOfficialDecksUI();
-    });
-
+    card.addEventListener('click', () => onOpenFolder(folderFullPath));
     return card;
   }
 
-  function buildDeckCard(item, showFolderTag) {
-    const prog = getDeckProgress(item);
-    const isActive = Boolean(state.activeOfficialDeck && state.activeOfficialDeck.path === item.path);
-    const isLoading = loadingDeckId === item.id;
+  function buildDeckCard(item, opts) {
+    const {
+      isLocal,
+      isActive,
+      progKey,
+      showFolderTag,
+      onSelect,
+      onStart,
+      onEdit,
+      onDelete
+    } = opts;
+
+    const prog = getProgressByKey(progKey, item.cards);
+    const isLoading = !isLocal && loadingDeckId === item.id;
 
     const card = document.createElement('div');
     card.className = 'official-deck-card'
+      + (isLocal ? ' is-local-deck' : '')
       + (isActive ? ' is-selected' : '')
       + (prog.done ? ' is-complete' : (prog.studied > 0 ? ' is-started' : ''));
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
 
-    // Row 1: Title + Action buttons
     const top = document.createElement('div');
     top.className = 'deck-card-top';
 
@@ -414,27 +821,56 @@
 
     const titleEl = document.createElement('div');
     titleEl.className = 'deck-card-title';
-    titleEl.textContent = item.title || item.file;
+    titleEl.textContent = item.title || item.file || 'Untitled Deck';
     titleWrap.appendChild(titleEl);
 
-    if (showFolderTag && item.folderPath) {
+    const metaParts = [];
+    if (showFolderTag && item.folderPath) metaParts.push(item.folderPath.replace(/\//g, ' / '));
+    if (isLocal && item.mediaCount > 0) metaParts.push(`${item.mediaCount} img`);
+    if (metaParts.length > 0) {
       const metaRow = document.createElement('div');
       metaRow.className = 'deck-card-meta';
-      metaRow.textContent = item.folderPath.replace(/\//g, ' / ');
+      metaRow.textContent = metaParts.join(' \u00B7 ');
       titleWrap.appendChild(metaRow);
     }
 
     const actions = document.createElement('div');
     actions.className = 'deck-card-actions';
 
+    if (isLocal && typeof onEdit === 'function') {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'deck-mini-btn';
+      editBtn.title = 'Edit deck text or images';
+      editBtn.setAttribute('aria-label', `Edit ${item.title}`);
+      editBtn.textContent = '\u270E';
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onEdit(item);
+      });
+      actions.appendChild(editBtn);
+    }
+
     if (prog.studied > 0) {
       const resetBtn = document.createElement('button');
       resetBtn.type = 'button';
       resetBtn.className = 'deck-mini-btn';
       resetBtn.title = 'Reset progress';
+      resetBtn.setAttribute('aria-label', `Reset progress for ${item.title}`);
       resetBtn.textContent = '\u21BA';
-      resetBtn.addEventListener('click', (e) => resetDeckProgress(item, e));
+      resetBtn.addEventListener('click', (e) => resetDeckProgress(progKey, item.title, e));
       actions.appendChild(resetBtn);
+    }
+
+    if (isLocal && typeof onDelete === 'function') {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'deck-mini-btn deck-mini-danger';
+      delBtn.title = 'Delete from this device';
+      delBtn.setAttribute('aria-label', `Delete ${item.title}`);
+      delBtn.textContent = '\u00D7';
+      delBtn.addEventListener('click', (e) => onDelete(item, e));
+      actions.appendChild(delBtn);
     }
 
     const playBtn = document.createElement('button');
@@ -446,14 +882,13 @@
       : (prog.studied > 0 && !prog.done ? '\u25B6 Resume' : '\u25B6 Start');
     playBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      loadOfficialDeck(item, true);
+      onStart(item);
     });
     actions.appendChild(playBtn);
 
     top.appendChild(titleWrap);
     top.appendChild(actions);
 
-    // Row 2: Slim inline progress bar + clean count
     const progRow = document.createElement('div');
     progRow.className = 'deck-card-bar-row';
 
@@ -477,7 +912,7 @@
     card.appendChild(progRow);
 
     const handleSelect = () => {
-      if (!loadingDeckId) loadOfficialDeck(item, false);
+      if (!loadingDeckId) onSelect(item);
     };
     card.addEventListener('click', handleSelect);
     card.addEventListener('keydown', (e) => {
@@ -490,68 +925,50 @@
     return card;
   }
 
-  function renderOfficialDecksUI() {
-    if (!el.practiceSetsList) return;
-    const allSets = getSetsList();
+  function renderFolderTreeList(config) {
+    const {
+      allItems,
+      listEl,
+      currentPath,
+      searchText,
+      getProgKey,
+      setPath,
+      buildCard,
+      renderEmpty
+    } = config;
 
-    if (el.officialDecksTabCount) {
-      el.officialDecksTabCount.textContent = String(allSets.length);
-    }
-    if (el.practiceSetsSearch) {
-      el.practiceSetsSearch.classList.toggle('hidden', allSets.length < 6 && !searchQuery.trim());
-    }
+    listEl.innerHTML = '';
 
-    renderOverview(allSets);
-    renderBreadcrumbs();
-
-    el.practiceSetsList.innerHTML = '';
-
-    if (allSets.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'official-empty-state';
-      empty.innerHTML = `
-        <div class="official-empty-icon" aria-hidden="true"></div>
-        <div class="official-empty-title">No official decks yet</div>
-        <p class="official-empty-desc">
-          Add <code>.txt</code>, <code>.csv</code>, or <code>.apkg</code> files to <code>sets/</code> and run <code>sync-sets.bat</code>.
-        </p>
-        <div class="official-empty-actions">
-          <button type="button" class="nb-btn nb-btn-sm nb-btn-mint" data-switch-custom>Upload Files / Paste</button>
-        </div>
-      `;
-      const iconHost = empty.querySelector('.official-empty-icon');
-      if (iconHost) iconHost.appendChild(createFolderSvg());
-      const switchBtn = empty.querySelector('[data-switch-custom]');
-      if (switchBtn) switchBtn.addEventListener('click', () => switchSourceMode('custom'));
-      el.practiceSetsList.appendChild(empty);
+    if (allItems.length === 0) {
+      renderEmpty(listEl);
       return;
     }
 
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchText.trim().toLowerCase();
     if (q) {
-      const matches = allSets.filter((item) =>
+      const matches = allItems.filter((item) =>
         String(item.title || '').toLowerCase().includes(q) ||
         String(item.folderPath || '').toLowerCase().includes(q)
       );
       if (matches.length === 0) {
         const none = document.createElement('div');
         none.className = 'practice-sets-empty';
-        none.textContent = `No decks matching "${searchQuery.trim()}".`;
-        el.practiceSetsList.appendChild(none);
+        none.textContent = `No decks matching "${searchText.trim()}".`;
+        listEl.appendChild(none);
         return;
       }
-      const list = document.createElement('div');
-      list.className = 'deck-cards-stack';
-      matches.forEach((item) => list.appendChild(buildDeckCard(item, true)));
-      el.practiceSetsList.appendChild(list);
+      const stack = document.createElement('div');
+      stack.className = 'deck-cards-stack';
+      matches.forEach((item) => stack.appendChild(buildCard(item, true)));
+      listEl.appendChild(stack);
       return;
     }
 
-    const curParts = currentFolderPath ? currentFolderPath.split('/').filter(Boolean) : [];
+    const curParts = currentPath ? currentPath.split('/').filter(Boolean) : [];
     const folderBuckets = new Map();
     const directDecks = [];
 
-    allSets.forEach((item) => {
+    allItems.forEach((item) => {
       const itemFolders = Array.isArray(item.folders)
         ? item.folders
         : (item.folderPath ? item.folderPath.split('/').filter(Boolean) : []);
@@ -572,9 +989,8 @@
       }
     });
 
-    if (currentFolderPath && folderBuckets.size === 0 && directDecks.length === 0) {
-      currentFolderPath = '';
-      renderOfficialDecksUI();
+    if (currentPath && folderBuckets.size === 0 && directDecks.length === 0) {
+      setPath('');
       return;
     }
 
@@ -592,10 +1008,10 @@
       Array.from(folderBuckets.values())
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
         .forEach((bucket) => {
-          grid.appendChild(buildFolderCard(bucket.name, bucket.path, bucket.decks));
+          grid.appendChild(buildFolderCard(bucket.name, bucket.path, bucket.decks, getProgKey, setPath));
         });
       folderSec.appendChild(grid);
-      el.practiceSetsList.appendChild(folderSec);
+      listEl.appendChild(folderSec);
     }
 
     if (directDecks.length > 0) {
@@ -607,37 +1023,205 @@
         lbl.textContent = 'Decks';
         deckSec.appendChild(lbl);
       }
-      const list = document.createElement('div');
-      list.className = 'deck-cards-stack';
-      directDecks.forEach((item) => list.appendChild(buildDeckCard(item, false)));
-      deckSec.appendChild(list);
-      el.practiceSetsList.appendChild(deckSec);
+      const stack = document.createElement('div');
+      stack.className = 'deck-cards-stack';
+      directDecks.forEach((item) => stack.appendChild(buildCard(item, false)));
+      deckSec.appendChild(stack);
+      listEl.appendChild(deckSec);
     }
   }
 
-  function bootOfficialDecks() {
-    const savedPath = getSavedActivePath();
-    if (savedPath && el.rawInput && el.rawInput.value.trim().length > 0) {
-      const match = getSetsList().find((s) => s.path === savedPath);
-      if (match) {
-        state.activeOfficialDeck = { id: match.id, path: match.path, title: match.title };
-        if (typeof renderSetupPreview === 'function') renderSetupPreview();
-      }
+  /* --- Render Official Decks Pane --- */
+  function renderOfficialPane() {
+    if (!el.practiceSetsList) return;
+    const allSets = getOfficialSetsList();
+
+    if (el.officialDecksTabCount) {
+      el.officialDecksTabCount.textContent = String(allSets.length);
+    }
+    if (el.practiceSetsSearch) {
+      el.practiceSetsSearch.classList.toggle('hidden', allSets.length < 6 && !officialSearchQuery.trim());
     }
 
+    renderOverviewStrip(allSets, (it) => it.path, {
+      bar: el.officialOverviewBar,
+      meta: el.officialOverviewMeta,
+      pct: el.officialOverviewPct,
+      fill: el.officialOverviewFill
+    });
+
+    renderBreadcrumbsBar(
+      el.officialBreadcrumbs,
+      currentOfficialFolder,
+      officialSearchQuery.trim().length > 0,
+      'Official',
+      (p) => {
+        currentOfficialFolder = p;
+        renderOfficialPane();
+      }
+    );
+
+    renderFolderTreeList({
+      allItems: allSets,
+      listEl: el.practiceSetsList,
+      currentPath: currentOfficialFolder,
+      searchText: officialSearchQuery,
+      getProgKey: (it) => it.path,
+      setPath: (p) => {
+        currentOfficialFolder = p;
+        renderOfficialPane();
+      },
+      buildCard: (item, showFolderTag) => buildDeckCard(item, {
+        isLocal: false,
+        isActive: Boolean(state.activeOfficialDeck && state.activeOfficialDeck.path === item.path),
+        progKey: item.path,
+        showFolderTag,
+        onSelect: (it) => loadOfficialDeck(it, false),
+        onStart: (it) => loadOfficialDeck(it, true)
+      }),
+      renderEmpty: (host) => {
+        const empty = document.createElement('div');
+        empty.className = 'official-empty-state';
+        empty.innerHTML = `
+          <div class="official-empty-icon" aria-hidden="true"></div>
+          <div class="official-empty-title">No official decks yet</div>
+          <p class="official-empty-desc">
+            Add <code>.txt</code>, <code>.csv</code>, or <code>.apkg</code> files to <code>sets/</code> and run <code>sync-sets.bat</code>.
+          </p>
+          <div class="official-empty-actions">
+            <button type="button" class="nb-btn nb-btn-sm nb-btn-mint" data-switch-custom>Add / Paste</button>
+          </div>
+        `;
+        const iconHost = empty.querySelector('.official-empty-icon');
+        if (iconHost) iconHost.appendChild(createFolderSvg());
+        const switchBtn = empty.querySelector('[data-switch-custom]');
+        if (switchBtn) switchBtn.addEventListener('click', () => switchSourceMode('custom'));
+        host.appendChild(empty);
+      }
+    });
+  }
+
+  /* --- Render My Decks (Local Device-Only) Pane --- */
+  function renderLocalPane() {
+    if (!el.localDecksList) return;
+    const allLocal = localDecksCache;
+
+    if (el.localDecksTabCount) {
+      el.localDecksTabCount.textContent = String(allLocal.length);
+    }
+    if (el.localDecksSearch) {
+      el.localDecksSearch.classList.toggle('hidden', allLocal.length < 6 && !localSearchQuery.trim());
+    }
+
+    renderOverviewStrip(allLocal, (d) => `local:${d.id}`, {
+      bar: el.localOverviewBar,
+      meta: el.localOverviewMeta,
+      pct: el.localOverviewPct,
+      fill: el.localOverviewFill
+    });
+
+    renderBreadcrumbsBar(
+      el.localBreadcrumbs,
+      currentLocalFolder,
+      localSearchQuery.trim().length > 0,
+      'My Decks',
+      (p) => {
+        currentLocalFolder = p;
+        renderLocalPane();
+      }
+    );
+
+    renderFolderTreeList({
+      allItems: allLocal,
+      listEl: el.localDecksList,
+      currentPath: currentLocalFolder,
+      searchText: localSearchQuery,
+      getProgKey: (d) => `local:${d.id}`,
+      setPath: (p) => {
+        currentLocalFolder = p;
+        renderLocalPane();
+      },
+      buildCard: (deck, showFolderTag) => buildDeckCard(deck, {
+        isLocal: true,
+        isActive: Boolean(state.activeLocalDeck && state.activeLocalDeck.id === deck.id),
+        progKey: `local:${deck.id}`,
+        showFolderTag,
+        onSelect: (d) => loadLocalDeck(d, false, false),
+        onStart: (d) => loadLocalDeck(d, true, false),
+        onEdit: (d) => loadLocalDeck(d, false, true),
+        onDelete: (d, ev) => deleteLocalDeck(d, ev)
+      }),
+      renderEmpty: (host) => {
+        const empty = document.createElement('div');
+        empty.className = 'official-empty-state';
+        empty.innerHTML = `
+          <div class="official-empty-icon" aria-hidden="true"></div>
+          <div class="official-empty-title">No saved decks on this device</div>
+          <p class="official-empty-desc">
+            Upload a file or paste questions in <strong>Add / Paste</strong>, then click <strong>Save</strong> to keep it privately on this device.
+          </p>
+          <div class="official-empty-actions">
+            <button type="button" class="nb-btn nb-btn-sm nb-btn-mint" data-switch-custom>Add / Paste Deck</button>
+          </div>
+        `;
+        const iconHost = empty.querySelector('.official-empty-icon');
+        if (iconHost) iconHost.appendChild(createFolderSvg());
+        const switchBtn = empty.querySelector('[data-switch-custom]');
+        if (switchBtn) switchBtn.addEventListener('click', () => switchSourceMode('custom'));
+        host.appendChild(empty);
+      }
+    });
+  }
+
+  function renderAllDeckLibraries() {
+    renderOfficialPane();
+    renderLocalPane();
+  }
+
+  /* --- Boot & Event Wiring --- */
+  async function bootDecksLibrary() {
     if (el.tabSourceOfficial) {
       el.tabSourceOfficial.addEventListener('click', () => switchSourceMode('official'));
+    }
+    if (el.tabSourceLocal) {
+      el.tabSourceLocal.addEventListener('click', () => switchSourceMode('local'));
     }
     if (el.tabSourceCustom) {
       el.tabSourceCustom.addEventListener('click', () => switchSourceMode('custom'));
     }
+
     if (el.practiceSetsSearch) {
       el.practiceSetsSearch.addEventListener('input', (e) => {
-        searchQuery = e.target.value || '';
-        renderOfficialDecksUI();
+        officialSearchQuery = e.target.value || '';
+        renderOfficialPane();
+      });
+    }
+    if (el.localDecksSearch) {
+      el.localDecksSearch.addEventListener('input', (e) => {
+        localSearchQuery = e.target.value || '';
+        renderLocalPane();
       });
     }
 
+    // Modal listeners
+    if (el.btnCloseLocalDeckModal) el.btnCloseLocalDeckModal.addEventListener('click', closeSaveLocalDeckModal);
+    if (el.btnCancelLocalDeck) el.btnCancelLocalDeck.addEventListener('click', closeSaveLocalDeckModal);
+    if (el.localDeckModal) {
+      el.localDeckModal.addEventListener('click', (e) => {
+        if (e.target === el.localDeckModal) closeSaveLocalDeckModal();
+      });
+    }
+    if (el.localDeckForm) {
+      el.localDeckForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        saveCurrentDeckLocally(false);
+      });
+    }
+    if (el.btnSaveAsNewLocalDeck) {
+      el.btnSaveAsNewLocalDeck.addEventListener('click', () => saveCurrentDeckLocally(true));
+    }
+
+    // Allow drag-and-drop anywhere on Step 1 panel
     if (el.setupLeftPanel) {
       el.setupLeftPanel.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -652,17 +1236,56 @@
       });
     }
 
+    // Initial render of Official Decks immediately
     switchSourceMode('official');
-    renderOfficialDecksUI();
+    renderOfficialPane();
+
+    // Load saved local decks from IndexedDB & restore active pointer
+    await refreshLocalDecksCache();
+
+    const savedKey = getSavedActiveKey();
+    if (savedKey && el.rawInput && el.rawInput.value.trim().length > 0) {
+      if (savedKey.startsWith('local:')) {
+        const localId = savedKey.slice(6);
+        const match = localDecksCache.find((d) => d.id === localId);
+        if (match) {
+          state.activeLocalDeck = { id: match.id, title: match.title, folder: match.folder || '' };
+          if (match.mediaCount > 0) restoreLocalDeckMedia(match);
+          if (typeof renderSetupPreview === 'function') renderSetupPreview();
+        }
+      } else {
+        const match = getOfficialSetsList().find((s) => s.path === savedKey);
+        if (match) {
+          state.activeOfficialDeck = { id: match.id, path: match.path, title: match.title };
+          if (typeof renderSetupPreview === 'function') renderSetupPreview();
+        }
+      }
+    }
+
+    renderAllDeckLibraries();
+    syncSaveLocalDeckButton();
   }
 
-  window.initPracticeSetsUI = bootOfficialDecks;
-  window.renderOfficialDecksUI = renderOfficialDecksUI;
+  window.initPracticeSetsUI = bootDecksLibrary;
+  window.renderOfficialDecksUI = renderAllDeckLibraries;
   window.switchSetupSourceMode = switchSourceMode;
-  window.recordOfficialDeckProgress = recordOfficialDeckProgress;
-  window.recordOfficialDeckPosition = recordOfficialDeckPosition;
+  window.recordOfficialDeckProgress = recordDeckProgress;
+  window.recordOfficialDeckPosition = recordDeckPosition;
+  window.openSaveLocalDeckModal = openSaveLocalDeckModal;
+  window.closeSaveLocalDeckModal = closeSaveLocalDeckModal;
+  window.syncSaveLocalDeckButton = syncSaveLocalDeckButton;
+  window.detachOfficialDeckIfEdited = () => {
+    if (state.activeOfficialDeck) {
+      setActiveOfficialDeck(null);
+      renderOfficialPane();
+      syncSaveLocalDeckButton();
+    }
+  };
   window.clearActivePracticeSet = () => {
-    setActiveOfficialDeck(null);
-    renderOfficialDecksUI();
+    state.activeOfficialDeck = null;
+    state.activeLocalDeck = null;
+    saveActiveKey('');
+    renderAllDeckLibraries();
+    syncSaveLocalDeckButton();
   };
 })();
