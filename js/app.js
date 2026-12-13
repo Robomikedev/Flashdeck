@@ -94,6 +94,14 @@ el.btnFullscreen.addEventListener('click', toggleFullscreen);
 el.btnHideUi.addEventListener('click', toggleUiVisibility);
 el.showUiTrigger.addEventListener('click', toggleUiVisibility);
 el.btnExitFlash.addEventListener('click', exitPresentation);
+if (el.btnReportQuestion) {
+  el.btnReportQuestion.addEventListener('click', () => {
+    const q = state.deck[state.currentIndex];
+    if (q && state.activeOfficialDeck && typeof window.openDeckErrorReport === 'function') {
+      window.openDeckErrorReport(q, state.activeOfficialDeck);
+    }
+  });
+}
 
 el.btnTimerToggle.addEventListener('click', () => {
   state.timer.paused = !state.timer.paused;
@@ -297,10 +305,22 @@ document.addEventListener('keydown', (e) => {
   const exportOpen = !el.exportModal.classList.contains('hidden');
   const guideOpen = Boolean(el.guideModal && !el.guideModal.classList.contains('hidden'));
   const lightboxOpen = Boolean(el.imgLightbox && !el.imgLightbox.classList.contains('hidden'));
+  const fbModalEl = document.getElementById('feedbackModal');
+  const drModalEl = document.getElementById('deckReportModal');
+  const feedbackOpen = Boolean(fbModalEl && !fbModalEl.classList.contains('hidden'));
+  const deckReportOpen = Boolean(drModalEl && !drModalEl.classList.contains('hidden'));
   const activeEl = document.activeElement;
   const tag = activeEl?.tagName;
 
   if (e.key === 'Escape') {
+    if (deckReportOpen) {
+      if (typeof window.closeDeckErrorReport === 'function') window.closeDeckErrorReport();
+      return;
+    }
+    if (feedbackOpen) {
+      if (typeof window.closeFlashdeckFeedback === 'function') window.closeFlashdeckFeedback();
+      return;
+    }
     if (lightboxOpen) {
       closeImageLightbox();
       return;
@@ -335,7 +355,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (!state.isPresenting || settingsOpen || exportOpen || guideOpen || lightboxOpen) return;
+  if (!state.isPresenting || settingsOpen || exportOpen || guideOpen || lightboxOpen || feedbackOpen || deckReportOpen) return;
 
   // Ignore single-key shortcuts while typing inside an input/textarea
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -588,7 +608,7 @@ if (el.imgLightbox) {
   ].join(', ');
 
   function isOverlayOpen() {
-    const modals = [el.settingsModal, el.exportModal, el.guideModal, el.imgLightbox, el.jumperPopover];
+    const modals = [el.settingsModal, el.exportModal, el.guideModal, el.imgLightbox, el.jumperPopover, document.getElementById('feedbackModal'), document.getElementById('deckReportModal')];
     return modals.some((m) => m && !m.classList.contains('hidden'));
   }
 

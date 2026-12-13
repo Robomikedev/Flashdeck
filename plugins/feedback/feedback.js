@@ -569,11 +569,344 @@
     }
   }
 
+    /* --- OFFICIAL DECK ERROR REPORTER (SENDS TO DISCORD FEEDBACK CHANNEL) --- */
+  const REPORT_COOLDOWN_KEY = 'flashdeck_deck_report_last_sent_v1';
+  const REPORT_COOLDOWN_MS = 15 * 1000;
+  const MAX_REASON_LEN = 480;
+
+  let activeReportCtx = null;
+  let selectedReportIssue = 'Wrong Answer';
+  let isSendingReport = false;
+
+  const dr = {
+    backdrop: null,
+    deckMeta: null,
+    qPreview: null,
+    ansPreview: null,
+    issueBtns: [],
+    reasonInput: null,
+    reasonCount: null,
+    nameInput: null,
+    hpInput: null,
+    statusBox: null,
+    submitBtn: null,
+    formWrap: null,
+    thanksWrap: null
+  };
+
+  function cleanReportText(str) {
+    return String(str || '')
+      .replace(/\[\[IMG:[^\]]+\]\]/g, '[image]')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function injectDeckReportStyles() {
+    if (document.getElementById('flashdeckDeckReportStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'flashdeckDeckReportStyles';
+    style.textContent = `
+      .dr-preview-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.65rem 0.78rem;
+        border: var(--line-width-sm, 1.5px) solid var(--border-color, #C4C4BE);
+        border-radius: 6px;
+        background: var(--bg-subtle, #EDEDEA);
+      }
+      .dr-preview-meta {
+        font-family: var(--font-mono, monospace);
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: var(--ink-muted, #62625E);
+      }
+      .dr-preview-q {
+        font-family: var(--font-slide, sans-serif);
+        font-size: 0.84rem;
+        font-weight: 600;
+        line-height: 1.4;
+        color: var(--ink-black, #1F1F1E);
+        max-height: 6.2em;
+        overflow-y: auto;
+      }
+      .dr-preview-ans {
+        font-family: var(--font-mono, monospace);
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent-orange, #D9602B);
+      }
+      .dr-issue-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.4rem;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function buildDeckReportModal() {
+    if (document.getElementById('deckReportModal')) return;
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'deckReportModal';
+    backdrop.className = 'fb-backdrop hidden';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'drModalTitle');
+
+    backdrop.innerHTML = `
+      <div class="modal-card fb-card">
+        <div class="modal-header">
+          <h3 id="drModalTitle" class="modal-title">&#9873; Report Deck Error</h3>
+          <button id="btnCloseDeckReport" type="button" class="nb-btn nb-btn-sm">&times; CLOSE</button>
+        </div>
+        <div class="modal-body">
+          <form id="drForm" class="fb-form" novalidate style="display:flex;flex-direction:column;gap:0.85rem;">
+            <div class="dr-preview-card">
+              <div id="drDeckMeta" class="dr-preview-meta">Official Deck</div>
+              <div id="drQPreview" class="dr-preview-q"></div>
+              <div id="drAnsPreview" class="dr-preview-ans"></div>
+            </div>
+
+            <div class="setting-group">
+              <label class="field-label">What is wrong?</label>
+              <div class="dr-issue-grid">
+                <button type="button" class="seg-btn active" data-dr-issue="Wrong Answer">Wrong Answer</button>
+                <button type="button" class="seg-btn" data-dr-issue="Typo / Wording">Typo / Wording</button>
+                <button type="button" class="seg-btn" data-dr-issue="Duplicate Question">Duplicate</button>
+                <button type="button" class="seg-btn" data-dr-issue="Missing / Other">Missing / Other</button>
+              </div>
+            </div>
+
+            <div class="setting-group">
+              <div class="fb-meta-row">
+                <label class="field-label" for="drReasonInput">Reason / Suggested Fix (Required)</label>
+                <span id="drReasonCount">0 / ${MAX_REASON_LEN}</span>
+              </div>
+              <textarea id="drReasonInput" class="nb-input fb-textarea" maxlength="${MAX_REASON_LEN}" placeholder="Explain what needs to be changed and what the correct answer or wording should be..."></textarea>
+            </div>
+
+            <div class="setting-group">
+              <label class="field-label" for="drNameInput">Name or Handle (Optional)</label>
+              <input id="drNameInput" type="text" class="nb-input" maxlength="60" placeholder="Leave blank to stay anonymous" />
+            </div>
+
+            <input id="drWebsiteHp" type="text" class="fb-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+            <div id="drStatusBox" class="fb-status" role="alert"></div>
+
+            <div class="fb-actions">
+              <button id="btnCancelDeckReport" type="button" class="nb-btn nb-btn-sm">Cancel</button>
+              <button id="btnSubmitDeckReport" type="submit" class="nb-btn nb-btn-orange">Send Report</button>
+            </div>
+          </form>
+
+          <div id="drThanks" class="fb-thanks hidden">
+            <div class="fb-thanks-stars">&#10003;</div>
+            <div class="fb-thanks-title">Error report sent!</div>
+            <div class="fb-thanks-sub">Thanks for helping keep the official decks accurate.</div>
+            <button id="btnDoneDeckReport" type="button" class="nb-btn nb-btn-mint" style="margin-top:0.35rem;">Done</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(backdrop);
+
+    dr.backdrop = backdrop;
+    dr.deckMeta = backdrop.querySelector('#drDeckMeta');
+    dr.qPreview = backdrop.querySelector('#drQPreview');
+    dr.ansPreview = backdrop.querySelector('#drAnsPreview');
+    dr.issueBtns = Array.from(backdrop.querySelectorAll('[data-dr-issue]'));
+    dr.reasonInput = backdrop.querySelector('#drReasonInput');
+    dr.reasonCount = backdrop.querySelector('#drReasonCount');
+    dr.nameInput = backdrop.querySelector('#drNameInput');
+    dr.hpInput = backdrop.querySelector('#drWebsiteHp');
+    dr.statusBox = backdrop.querySelector('#drStatusBox');
+    dr.submitBtn = backdrop.querySelector('#btnSubmitDeckReport');
+    dr.formWrap = backdrop.querySelector('#drForm');
+    dr.thanksWrap = backdrop.querySelector('#drThanks');
+
+    backdrop.querySelector('#btnCloseDeckReport').addEventListener('click', closeDeckReportModal);
+    backdrop.querySelector('#btnCancelDeckReport').addEventListener('click', closeDeckReportModal);
+    backdrop.querySelector('#btnDoneDeckReport').addEventListener('click', closeDeckReportModal);
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeDeckReportModal();
+    });
+
+    dr.issueBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedReportIssue = btn.dataset.drIssue || 'Wrong Answer';
+        dr.issueBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    dr.reasonInput.addEventListener('input', () => {
+      dr.reasonCount.textContent = `${dr.reasonInput.value.length} / ${MAX_REASON_LEN}`;
+      clearDeckReportError();
+    });
+
+    dr.formWrap.addEventListener('submit', handleDeckReportSubmit);
+  }
+
+  function showDeckReportError(msg) {
+    dr.statusBox.textContent = msg;
+    dr.statusBox.className = 'fb-status show error';
+  }
+
+  function clearDeckReportError() {
+    dr.statusBox.textContent = '';
+    dr.statusBox.className = 'fb-status';
+  }
+
+  function formatCurrentAnswer(q) {
+    if (!q) return 'None';
+    if (q.answer) {
+      const matched = Array.isArray(q.choices)
+        ? q.choices.find((c) => c.letter === q.answer)
+        : null;
+      const choiceText = matched ? cleanReportText(matched.text).slice(0, 70) : '';
+      return choiceText ? `${q.answer}. ${choiceText}` : q.answer;
+    }
+    if (q.directAnswer) return cleanReportText(q.directAnswer).slice(0, 90);
+    return 'No answer key';
+  }
+
+  function openDeckErrorReport(q, deckMeta) {
+    if (!q || !deckMeta) return;
+    if (!dr.backdrop) buildDeckReportModal();
+
+    const qNum = q.originalNumber != null ? q.originalNumber : '?';
+    const qText = cleanReportText(q.question);
+    const ansText = formatCurrentAnswer(q);
+
+    activeReportCtx = {
+      deckTitle: deckMeta.title || 'Official Deck',
+      deckPath: deckMeta.path || '',
+      qNum: String(qNum),
+      qText,
+      ansText
+    };
+
+    selectedReportIssue = 'Wrong Answer';
+    dr.issueBtns.forEach((b) => b.classList.toggle('active', b.dataset.drIssue === 'Wrong Answer'));
+    dr.deckMeta.textContent = `${activeReportCtx.deckTitle} \u00B7 Q#${activeReportCtx.qNum}`;
+    dr.qPreview.textContent = `${activeReportCtx.qNum}. ${activeReportCtx.qText}`;
+    dr.ansPreview.textContent = `Current Answer: ${activeReportCtx.ansText}`;
+    dr.reasonInput.value = '';
+    dr.reasonCount.textContent = `0 / ${MAX_REASON_LEN}`;
+    dr.nameInput.value = '';
+    dr.hpInput.value = '';
+    clearDeckReportError();
+
+    dr.formWrap.classList.remove('hidden');
+    dr.thanksWrap.classList.add('hidden');
+    dr.submitBtn.disabled = false;
+    dr.submitBtn.textContent = 'Send Report';
+
+    dr.backdrop.classList.remove('hidden');
+    dr.reasonInput.focus();
+  }
+
+  function closeDeckReportModal() {
+    if (!dr.backdrop) return;
+    dr.backdrop.classList.add('hidden');
+  }
+
+  async function handleDeckReportSubmit(e) {
+    e.preventDefault();
+    if (isSendingReport || !activeReportCtx) return;
+    clearDeckReportError();
+
+    const reason = dr.reasonInput.value.trim().slice(0, MAX_REASON_LEN);
+    if (reason.length < 4) {
+      showDeckReportError('Please describe what is wrong or what should be changed.');
+      dr.reasonInput.focus();
+      return;
+    }
+
+    try {
+      const lastSent = Number(localStorage.getItem(REPORT_COOLDOWN_KEY) || 0);
+      const remaining = REPORT_COOLDOWN_MS - (Date.now() - lastSent);
+      if (remaining > 0) {
+        const secs = Math.ceil(remaining / 1000);
+        showDeckReportError(`Please wait ${secs}s before sending another deck report.`);
+        return;
+      }
+    } catch (_) {}
+
+    isSendingReport = true;
+    dr.submitBtn.disabled = true;
+    dr.submitBtn.textContent = 'Sending...';
+
+    const deckTag = activeReportCtx.deckPath
+      ? `${activeReportCtx.deckTitle} (sets/${activeReportCtx.deckPath})`
+      : activeReportCtx.deckTitle;
+
+    const headerPart = `[DECK ERROR] ${deckTag}\nIssue: ${selectedReportIssue}\n`;
+    const ansPart = `\nCurrent ANS: ${activeReportCtx.ansText}`;
+    const reasonPart = `\nReason: ${reason}`;
+    const qPrefix = `Q#${activeReportCtx.qNum}: `;
+    const qBudget = Math.max(80, MAX_MESSAGE_LEN - headerPart.length - ansPart.length - reasonPart.length - qPrefix.length - 4);
+    const qTrimmed = activeReportCtx.qText.length > qBudget
+      ? activeReportCtx.qText.slice(0, qBudget - 3) + '...'
+      : activeReportCtx.qText;
+
+    const fullMessage = `${headerPart}${qPrefix}${qTrimmed}${ansPart}${reasonPart}`.slice(0, MAX_MESSAGE_LEN);
+
+    const payload = {
+      type: 'feedback',
+      rating: 1,
+      category: 'Bug / Issue',
+      message: fullMessage,
+      name: dr.nameInput.value.trim().slice(0, 60),
+      hp: dr.hpInput.value || '',
+      version: getAppVersion(),
+      env: {
+        ua: navigator.userAgent || 'Unknown',
+        viewport: `${window.innerWidth || 0}x${window.innerHeight || 0}`,
+        theme: document.documentElement.getAttribute('data-theme') || 'light'
+      }
+    };
+
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      try { localStorage.setItem(REPORT_COOLDOWN_KEY, String(Date.now())); } catch (_) {}
+
+      dr.formWrap.classList.add('hidden');
+      dr.thanksWrap.classList.remove('hidden');
+      notify('Deck error report sent - thank you!');
+    } catch (_) {
+      showDeckReportError('Could not send report right now. Check your internet connection and try again.');
+      dr.submitBtn.disabled = false;
+      dr.submitBtn.textContent = 'Send Report';
+    } finally {
+      isSendingReport = false;
+    }
+  }
+
   function boot() {
     injectStyles();
+    injectDeckReportStyles();
     buildModal();
+    buildDeckReportModal();
     injectTriggers();
     window.openFlashdeckFeedback = openModal;
+    window.closeFlashdeckFeedback = closeModal;
+    window.openDeckErrorReport = openDeckErrorReport;
+    window.closeDeckErrorReport = closeDeckReportModal;
+    if (typeof window.renderSetupPreview === 'function') window.renderSetupPreview();
+    if (typeof window.syncReportQuestionButton === 'function') window.syncReportQuestionButton();
   }
 
   if (document.readyState === 'loading') {

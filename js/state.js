@@ -199,6 +199,7 @@ const el = {
   // Presentation view
   slideCanvas: document.getElementById('slideCanvas'),
   slideBanner: document.getElementById('slideBanner'),
+  btnReportQuestion: document.getElementById('btnReportQuestion'),
   slideTimerPill: document.getElementById('slideTimerPill'),
   timerText: document.getElementById('timerText'),
   btnTimerToggle: document.getElementById('btnTimerToggle'),

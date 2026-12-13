@@ -1639,6 +1639,65 @@ html[data-theme="dark"] .official-deck-card.is-selected {
     grid-template-columns: 1fr;
   }
 }
+/* Official Deck Question Report Triggers */
+.slide-banner-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.slide-report-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.62rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  border: var(--line-width-sm) solid var(--border-soft);
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 0.12s ease, border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+}
+
+.slide-report-btn:hover {
+  opacity: 1;
+  color: var(--accent-red);
+  border-color: var(--accent-red);
+  background: var(--bg-surface);
+}
+
+.preview-report-btn {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  line-height: 1;
+  background: transparent;
+  color: var(--ink-muted);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.preview-report-btn:hover {
+  opacity: 1;
+  color: var(--accent-red);
+  border-color: var(--accent-red);
+  background: var(--bg-subtle);
+}
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */
 .print-stage .explanation-box {
   background: #FFFFFF;

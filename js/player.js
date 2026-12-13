@@ -111,6 +111,20 @@ function renderSetupPreview() {
     item.appendChild(qText);
     item.appendChild(ansTag);
 
+    if (state.activeOfficialDeck && typeof window.openDeckErrorReport === 'function') {
+      const repBtn = document.createElement('button');
+      repBtn.type = 'button';
+      repBtn.className = 'preview-report-btn';
+      repBtn.title = 'Report an error in this question';
+      repBtn.setAttribute('aria-label', `Report error in question ${numLabel}`);
+      repBtn.textContent = '\u2691';
+      repBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.openDeckErrorReport(q, state.activeOfficialDeck);
+      });
+      item.appendChild(repBtn);
+    }
+
     item.addEventListener('click', () => {
       startPresentation(idx);
     });
@@ -380,6 +394,7 @@ function renderCurrentSlide() {
 
   // Banner
   el.slideBanner.textContent = getEffectiveBannerTitle(q);
+  syncReportQuestionButton();
 
   // Question text + inline images
   const displayNum = state.settings.numberingMode === 'sequential'
@@ -624,13 +639,24 @@ function toggleJumper() {
   el.jumperPopover.classList.remove('hidden');
 }
 
+function syncReportQuestionButton() {
+  if (!el.btnReportQuestion) return;
+  const canReport = Boolean(
+    state.isPresenting &&
+    state.activeOfficialDeck &&
+    !state.uiHidden &&
+    typeof window.openDeckErrorReport === 'function'
+  );
+  el.btnReportQuestion.classList.toggle('hidden', !canReport);
+}
+
 function toggleUiVisibility() {
   state.uiHidden = !state.uiHidden;
   el.controlDockWrap.classList.toggle('hidden', state.uiHidden);
   el.showUiTrigger.classList.toggle('hidden', !state.uiHidden);
-  el.jumperPopover.classList.add('hidden');
+  // Also hide annotation bar if UI is hidden
   el.annotateBar.classList.toggle('hidden', state.uiHidden || !state.annotate.open);
-  updatePdfGuideBox();
+  syncReportQuestionButton();
 }
 
 function toggleFullscreen() {

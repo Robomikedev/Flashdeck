@@ -128,6 +128,7 @@
         progressMap[item.path].total = state.questions.length;
       }
       saveProgressMap();
+      if (typeof renderSetupPreview === 'function') renderSetupPreview();
 
       if (autoStart && state.questions.length > 0) {
         const prog = getDeckProgress(item);
@@ -635,6 +636,7 @@
       const match = getSetsList().find((s) => s.path === savedPath);
       if (match) {
         state.activeOfficialDeck = { id: match.id, path: match.path, title: match.title };
+        if (typeof renderSetupPreview === 'function') renderSetupPreview();
       }
     }
 
