@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=4" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=4" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <title>FLASHDECK</title>
+  <title>Flashdeck</title>
   <script>
     try {
       var s = JSON.parse(localStorage.getItem('flashdeck_settings_v1') || '{}');
@@ -54,11 +54,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=26.12.06.3" />
-  <link rel="stylesheet" href="css/presentation.css?v=26.12.06.3" />
-  <link rel="stylesheet" href="css/annotations.css?v=26.12.06.3" />
-  <link rel="stylesheet" href="css/dark.css?v=26.12.06.3" />
-  <link rel="stylesheet" href="css/theme.css?v=26.12.06.3" />
+  <link rel="stylesheet" href="css/base.css?v=26.12.13.1" />
+  <link rel="stylesheet" href="css/presentation.css?v=26.12.13.1" />
+  <link rel="stylesheet" href="css/annotations.css?v=26.12.13.1" />
+  <link rel="stylesheet" href="css/dark.css?v=26.12.13.1" />
+  <link rel="stylesheet" href="css/theme.css?v=26.12.13.1" />
 </head>
 <body>
 
@@ -79,15 +79,25 @@
         </div>
       </div>
       <div class="header-actions">
-        <span id="appVersion" class="version-tag" title="Build version">v26.12.06.3</span>
-        <button id="btnOpenGuide" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">? How to Use</button>
-        <button id="btnExportPdfSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button" disabled>Export PDF</button>
         <button id="btnOpenSettingsSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">&#9881; Settings</button>
+        <div id="headerMenuWrap" class="header-menu-wrap">
+          <button id="btnHeaderMenu" class="nb-btn nb-btn-sm nb-btn-subtle header-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="headerMenuPopover" title="More options">&ctdot;</button>
+          <div id="headerMenuPopover" class="header-menu-popover hidden" role="menu" aria-label="More options">
+            <div id="headerMenuList" class="header-menu-list">
+              <button id="btnExportPdfSetup" class="header-menu-item" type="button" role="menuitem" disabled>Export PDF</button>
+              <button id="btnOpenGuide" class="header-menu-item" type="button" role="menuitem">? How to Use</button>
+            </div>
+            <div class="header-menu-footer">
+              <span>Build</span>
+              <span id="appVersion" class="version-tag" title="Build version">v26.12.13.1</span>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
     <main class="setup-grid">
-      <!-- LEFT COLUMN: Step 1 - Upload or Paste Questions -->
+      <!-- LEFT COLUMN: Step 1 - Upload, Practice Sets & Secondary Manual Editor -->
       <section class="nb-card panel">
         <div class="panel-header">
           <div class="panel-title-wrap">
@@ -95,9 +105,6 @@
             <h2 class="panel-title">Add Questions</h2>
           </div>
           <div class="panel-actions">
-            <button id="btnInsertImage" class="nb-btn nb-btn-xs nb-btn-mint" type="button" title="Insert image(s) at cursor (or press Ctrl+V to paste)">+ Image</button>
-            <input id="imageInput" type="file" accept="image/*" multiple class="hidden" />
-            <button id="btnOpenGuideInline" class="nb-btn nb-btn-xs nb-btn-subtle" type="button">Format Guide</button>
             <button id="btnClearText" class="nb-btn nb-btn-xs nb-btn-subtle" type="button" disabled>Clear</button>
           </div>
         </div>
@@ -106,27 +113,49 @@
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload .txt, .csv, Anki .apkg, or image files">
           <div class="dropzone-copy">
             <div class="dropzone-text">Upload <strong>Anki .apkg</strong>, <strong>.csv</strong>, <strong>.txt</strong>, or <strong>images</strong></div>
-            <div class="dropzone-sub">Anki decks (including images &amp; image occlusion), Flashcards World .csv, .txt, or .png/.jpg</div>
+            <div class="dropzone-sub">Anki decks (with images &amp; occlusion), Flashcards World .csv, .txt, or .png/.jpg</div>
           </div>
           <button id="btnPickFile" class="nb-btn nb-btn-mint nb-btn-sm" type="button">Choose File(s)</button>
           <input id="fileInput" type="file" multiple class="hidden" />
         </div>
 
-        <!-- Append toggle (shown only when editor already has content) -->
-        <label id="appendToggleWrap" class="append-row hidden" title="Add newly uploaded files below your current questions instead of replacing them">
+        <!-- Append toggle (shown only when a deck is already loaded) -->
+        <label id="appendToggleWrap" class="append-row hidden" title="Add newly uploaded or selected sets below your current questions instead of replacing them">
           <input id="chkAppendFiles" type="checkbox" class="nb-checkbox nb-checkbox-sm" />
-          <span>Append uploaded files to current deck</span>
+          <span>Append files &amp; practice sets to current deck</span>
         </label>
 
-        <div class="input-divider" aria-hidden="true"><span>or paste / type below</span></div>
+        <!-- Built-in Practice Sets Library (from sets/ folder) -->
+        <div id="practiceSetsSection" class="practice-sets-wrap">
+          <div class="practice-sets-head">
+            <span class="field-label" style="margin:0;">Practice Sets</span>
+            <span id="practiceSetsCount" class="practice-sets-count">0</span>
+          </div>
+          <input id="practiceSetsSearch" type="search" class="nb-input nb-input-sm practice-sets-search hidden" placeholder="Filter sets..." aria-label="Filter practice sets" />
+          <div id="practiceSetsCats" class="practice-sets-cats hidden" role="group" aria-label="Practice set categories"></div>
+          <div id="practiceSetsList" class="practice-sets-list"></div>
+        </div>
 
-        <!-- Raw Textarea -->
-        <textarea
-          id="rawInput"
-          class="raw-textarea"
-          spellcheck="false"
-          placeholder="DECK TITLE&#10;&#10;1. Write your question here?&#10;a. First choice&#10;b. Second choice&#10;c. Third choice&#10;d. Fourth choice&#10;&#10;ANS: B&#10;Optional explanation..."
-        ></textarea>
+        <!-- Secondary Option: Collapsible Paste / Type Editor (Hidden by Default) -->
+        <details id="manualEditorDetails" class="manual-editor-details">
+          <summary class="manual-editor-summary">
+            <span class="manual-editor-title">Paste / Type Questions</span>
+            <span id="manualEditorBadge" class="manual-editor-badge">Editor</span>
+          </summary>
+          <div class="manual-editor-body">
+            <div class="manual-editor-toolbar">
+              <button id="btnInsertImage" class="nb-btn nb-btn-xs nb-btn-mint" type="button" title="Insert image(s) at cursor (or press Ctrl+V to paste)">+ Image</button>
+              <input id="imageInput" type="file" accept="image/*" multiple class="hidden" />
+              <button id="btnOpenGuideInline" class="nb-btn nb-btn-xs nb-btn-subtle" type="button">Format Guide</button>
+            </div>
+            <textarea
+              id="rawInput"
+              class="raw-textarea"
+              spellcheck="false"
+              placeholder="DECK TITLE&#10;&#10;1. Write your question here?&#10;a. First choice&#10;b. Second choice&#10;c. Third choice&#10;d. Fourth choice&#10;&#10;ANS: B&#10;Optional explanation..."
+            ></textarea>
+          </div>
+        </details>
       </section>
 
       <!-- RIGHT COLUMN: Step 2 - Onboarding Empty State OR Ready Preview & Launch -->
@@ -737,14 +766,16 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/telemetry.js?v=26.12.06.3"></script>
-  <script defer src="js/state.js?v=26.12.06.3"></script>
-  <script defer src="js/media.js?v=26.12.06.3"></script>
-  <script defer src="js/anki.js?v=26.12.06.3"></script>
-  <script defer src="js/parser.js?v=26.12.06.3"></script>
-  <script defer src="js/player.js?v=26.12.06.3"></script>
-  <script defer src="js/annotations.js?v=26.12.06.3"></script>
-  <script defer src="js/app.js?v=26.12.06.3"></script>
+  <script defer src="js/telemetry.js?v=26.12.13.1"></script>
+  <script defer src="js/state.js?v=26.12.13.1"></script>
+  <script defer src="js/media.js?v=26.12.13.1"></script>
+  <script defer src="js/anki.js?v=26.12.13.1"></script>
+  <script defer src="js/parser.js?v=26.12.13.1"></script>
+  <script defer src="js/player.js?v=26.12.13.1"></script>
+  <script defer src="js/annotations.js?v=26.12.13.1"></script>
+  <script defer src="sets/manifest.js?v=26.12.13.1"></script>
+  <script defer src="js/sets.js?v=26.12.13.1"></script>
+  <script defer src="js/app.js?v=26.12.13.1"></script>
   <!-- Optional Voice Plugin: set false to disable without deleting, or delete plugins/voice/ -->
   <script>
     window.FLASHDECK_VOICE_ENABLED = true;

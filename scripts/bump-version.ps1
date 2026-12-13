@@ -3,6 +3,11 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $indexPath = Join-Path $repoRoot 'index.html'
 if (-not (Test-Path $indexPath)) { exit 0 }
 
+$syncSetsPath = Join-Path $PSScriptRoot 'sync-sets.ps1'
+if (Test-Path $syncSetsPath) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $syncSetsPath
+}
+
 $now = Get-Date
 $todayIso = $now.ToString('yyyy-MM-dd')
 $todayShort = $now.ToString('yy.MM.dd')
@@ -35,7 +40,7 @@ if ($verRe.IsMatch($html)) {
     $html = $verRe.Replace($html, "`${1}$ver`${2}", 1)
 }
 
-$html = [regex]::Replace($html, '((?:href|src)="(?:css|js)/[^"?]+)(?:\?v=[^"]*)?"', "`${1}?v=$assetVer`"")
+$html = [regex]::Replace($html, '((?:href|src)="(?:css|js|sets)/[^"?]+)(?:\?v=[^"]*)?"', "`${1}?v=$assetVer`"")
 
 [System.IO.File]::WriteAllText($indexPath, $html, $utf8NoBom)
 Write-Host "Stamped Flashdeck version $ver" -ForegroundColor Cyan

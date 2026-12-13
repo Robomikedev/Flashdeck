@@ -51,6 +51,11 @@ function renderSetupPreview() {
   el.btnClearText.disabled = !hasRawText;
   if (el.btnExportPdfSetup) el.btnExportPdfSetup.disabled = count === 0;
   if (el.appendToggleWrap) el.appendToggleWrap.classList.toggle('hidden', !hasRawText);
+  if (el.manualEditorBadge) {
+    el.manualEditorBadge.textContent = count > 0
+      ? `Edit (${count})`
+      : (hasRawText ? 'Has text' : 'Hidden');
+  }
 
   el.btnStartFlash.disabled = count === 0;
   el.btnStartFlash.textContent = count > 0
@@ -676,6 +681,7 @@ function insertTextAtCursor(textarea, snippet) {
 function insertImageFilesIntoEditor(imageFiles) {
   const imgs = Array.from(imageFiles || []).filter(isStandaloneImageFile);
   if (imgs.length === 0) return;
+  if (el.manualEditorDetails) el.manualEditorDetails.open = true;
 
   const tokens = imgs.map((file) => {
     const key = mediaStore.registerBlob(file.name || 'image.png', file, true);

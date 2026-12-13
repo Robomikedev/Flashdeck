@@ -15,6 +15,7 @@ el.btnLoadSample.addEventListener('click', () => {
 el.btnClearText.addEventListener('click', () => {
   el.rawInput.value = '';
   mediaStore.clear();
+  if (typeof window.clearActivePracticeSet === 'function') window.clearActivePracticeSet();
   handleRawInputChange();
   showToast('Editor cleared.');
 });
@@ -402,10 +403,45 @@ document.addEventListener('keydown', (e) => {
 /* -------------------------------------------------------------------
    13. INITIALIZATION
    ------------------------------------------------------------------- */
+function closeHeaderMenu() {
+  if (el.headerMenuPopover) el.headerMenuPopover.classList.add('hidden');
+  if (el.btnHeaderMenu) el.btnHeaderMenu.setAttribute('aria-expanded', 'false');
+}
+
+function toggleHeaderMenu(e) {
+  if (e) e.stopPropagation();
+  if (!el.headerMenuPopover) return;
+  const willOpen = el.headerMenuPopover.classList.contains('hidden');
+  el.headerMenuPopover.classList.toggle('hidden', !willOpen);
+  if (el.btnHeaderMenu) el.btnHeaderMenu.setAttribute('aria-expanded', String(willOpen));
+}
+
+window.closeFlashdeckHeaderMenu = closeHeaderMenu;
+
+if (el.btnHeaderMenu) {
+  el.btnHeaderMenu.addEventListener('click', toggleHeaderMenu);
+}
+if (el.headerMenuPopover) {
+  el.headerMenuPopover.addEventListener('click', (e) => {
+    if (e.target && e.target.closest('button')) closeHeaderMenu();
+  });
+}
+document.addEventListener('click', (e) => {
+  if (el.headerMenuWrap && el.headerMenuPopover && !el.headerMenuPopover.classList.contains('hidden')) {
+    if (!el.headerMenuWrap.contains(e.target)) closeHeaderMenu();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && el.headerMenuPopover && !el.headerMenuPopover.classList.contains('hidden')) {
+    closeHeaderMenu();
+  }
+});
+
 loadSavedState();
 handleRawInputChange();
 applySettingsToUI();
 initAnnotationsAndExport();
+if (typeof window.initPracticeSetsUI === 'function') window.initPracticeSetsUI();
 
 const BLANK_TEMPLATE_TEXT = `MY DECK TITLE
 
@@ -435,6 +471,7 @@ function closeGuideModal() {
 }
 
 function insertBlankTemplate() {
+  if (el.manualEditorDetails) el.manualEditorDetails.open = true;
   el.rawInput.value = BLANK_TEMPLATE_TEXT;
   handleRawInputChange();
   closeGuideModal();

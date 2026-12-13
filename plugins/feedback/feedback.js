@@ -522,21 +522,37 @@
   }
 
   function injectTriggers() {
-    const header = document.querySelector('.setup-header');
-    if (header && !document.getElementById('btnOpenFeedbackHeader')) {
-      const btn = document.createElement('button');
-      btn.id = 'btnOpenFeedbackHeader';
-      btn.type = 'button';
-      btn.className = 'nb-btn nb-btn-sm';
-      btn.textContent = '★ Feedback';
-      btn.title = 'Rate Flashdeck or send a suggestion';
-      btn.addEventListener('click', openModal);
+    const menuList = document.getElementById('headerMenuList');
+    if (menuList && !document.getElementById('btnOpenFeedbackHeader')) {
+      const item = document.createElement('button');
+      item.id = 'btnOpenFeedbackHeader';
+      item.type = 'button';
+      item.className = 'header-menu-item';
+      item.setAttribute('role', 'menuitem');
+      item.textContent = '★ Send Feedback';
+      item.title = 'Rate Flashdeck or send a suggestion';
+      item.addEventListener('click', () => {
+        if (typeof window.closeFlashdeckHeaderMenu === 'function') window.closeFlashdeckHeaderMenu();
+        openModal();
+      });
+      menuList.appendChild(item);
+    } else {
+      const header = document.querySelector('.setup-header');
+      if (header && !document.getElementById('btnOpenFeedbackHeader')) {
+        const btn = document.createElement('button');
+        btn.id = 'btnOpenFeedbackHeader';
+        btn.type = 'button';
+        btn.className = 'nb-btn nb-btn-sm';
+        btn.textContent = '★ Feedback';
+        btn.title = 'Rate Flashdeck or send a suggestion';
+        btn.addEventListener('click', openModal);
 
-      const refBtn = header.querySelector('button[id*="setting" i], button[id*="guide" i], button');
-      if (refBtn && refBtn.parentElement && refBtn.parentElement !== header) {
-        refBtn.parentElement.insertBefore(btn, refBtn);
-      } else {
-        header.appendChild(btn);
+        const refBtn = header.querySelector('button[id*="setting" i], button[id*="guide" i], button');
+        if (refBtn && refBtn.parentElement && refBtn.parentElement !== header) {
+          refBtn.parentElement.insertBefore(btn, refBtn);
+        } else {
+          header.appendChild(btn);
+        }
       }
     }
 
