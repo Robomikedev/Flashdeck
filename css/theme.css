@@ -1877,6 +1877,303 @@ html:not([data-theme="dark"]) .deck-progress-count.is-done {
   justify-content: center;
   margin-top: 0.25rem;
 }
+/* ==========================================================================
+   FULL MOBILE, TABLET & TOUCH POLISH
+   ========================================================================== */
+
+/* Prevent accidental double-tap zoom & harsh blue tap flashes on touch */
+button,
+.nb-btn,
+.choice-row,
+.official-deck-card,
+.deck-folder-card,
+.preview-item,
+.source-tab-btn,
+.settings-tab-btn,
+.export-method-card,
+.deck-crumb-back,
+.deck-crumb-link,
+.slide-report-btn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tablet Landscape (961px - 1180px) */
+@media screen and (min-width: 961px) and (max-width: 1180px) {
+  .setup-grid {
+    padding: 0.8rem 0.95rem;
+    gap: 0.85rem;
+  }
+
+  .deck-folder-grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}
+
+/* Portrait Tablets & Mobile (<= 960px) */
+@media screen and (max-width: 960px) {
+  #setupView {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .setup-header {
+    padding-top: max(0.55rem, env(safe-area-inset-top));
+    padding-left: max(0.85rem, env(safe-area-inset-left));
+    padding-right: max(0.85rem, env(safe-area-inset-right));
+  }
+
+  /* Allow tinted panel headers to span flush edge-to-edge despite .panel > * max-width */
+  .panel > .panel-header {
+    max-width: none;
+    width: auto;
+  }
+
+  /* Override hardcoded 3px black shadow on portrait tablets (769px - 960px) */
+  .nb-card {
+    box-shadow: var(--shadow-md);
+  }
+
+  .official-library-scroll {
+    max-height: min(46dvh, 390px);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .preview-list {
+    max-height: min(38dvh, 320px);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .deck-breadcrumbs {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .deck-breadcrumbs::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Phones & Compact Tablets (<= 768px) */
+@media screen and (max-width: 768px) {
+  .setup-header {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .header-menu-popover {
+    max-width: calc(100vw - 1.5rem);
+  }
+
+  /* Keep slide banner right controls (timer + Report) cleanly right-aligned on wrap */
+  .slide-banner-right {
+    margin-left: auto;
+    padding-left: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+
+  .slide-banner-right .slide-timer-pill {
+    margin-left: 0;
+  }
+
+  /* Safe-area modal framing */
+  .modal-backdrop,
+  html .fb-backdrop {
+    padding:
+      max(0.65rem, env(safe-area-inset-top))
+      max(0.65rem, env(safe-area-inset-right))
+      max(0.65rem, env(safe-area-inset-bottom))
+      max(0.65rem, env(safe-area-inset-left));
+  }
+
+  .modal-card,
+  html .fb-card {
+    width: 100%;
+    max-width: 520px;
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  /* Keep Presentation Dock clean & thumb-friendly */
+  .control-dock-wrap {
+    bottom: max(0.55rem, env(safe-area-inset-bottom));
+    width: calc(100% - 0.9rem);
+  }
+
+  .control-dock {
+    padding: 0.45rem 0.45rem;
+    gap: 0.35rem;
+  }
+}
+
+/* Narrow Phones (<= 480px) */
+@media screen and (max-width: 480px) {
+  .setup-header {
+    padding:
+      max(0.5rem, env(safe-area-inset-top))
+      max(0.65rem, env(safe-area-inset-right))
+      0.5rem
+      max(0.65rem, env(safe-area-inset-left));
+  }
+
+  .source-mode-tabs {
+    gap: 0.28rem;
+    padding: 0.24rem;
+  }
+
+  .source-tab-btn {
+    padding: 0.46rem 0.35rem;
+    font-size: 0.72rem;
+    gap: 0.3rem;
+    letter-spacing: 0.015em;
+  }
+
+  /* Allow long official deck titles to wrap cleanly to 2 lines instead of clipping */
+  .deck-card-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /* Let merged Deck Title + Options strip wrap cleanly on narrow screens */
+  .deck-top-strip .quick-options-summary {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .deck-strip-title {
+    flex: 1 1 100%;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  .deck-strip-opt-pill {
+    margin-left: auto;
+  }
+
+  .official-library-scroll {
+    padding: 0.45rem;
+    gap: 0.55rem;
+  }
+
+  .preview-list {
+    padding: 0.42rem;
+  }
+
+  .export-method-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .palette-row {
+    gap: 0.5rem;
+  }
+
+  .palette-hex {
+    display: none;
+  }
+
+  .settings-tab-btn {
+    font-size: 0.76rem;
+    padding: 0.48rem 0.45rem;
+  }
+
+  .control-dock .nb-btn-sm {
+    padding: 0.44rem 0.52rem;
+    font-size: 0.72rem;
+  }
+}
+
+/* Landscape Phones (Short Viewport Height <= 500px) */
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  .slide-banner-row {
+    margin-top: 8px;
+  }
+
+  .slide-banner {
+    font-size: 0.92rem;
+    padding: 0.3rem 1.15rem 0.3rem 0.9rem;
+  }
+
+  .slide-content {
+    padding: 0.65rem 1rem 0.75rem 1rem;
+  }
+
+  .slide-canvas {
+    padding-bottom: calc(5.2rem + env(safe-area-inset-bottom));
+  }
+
+  .control-dock-wrap {
+    bottom: max(0.35rem, env(safe-area-inset-bottom));
+  }
+
+  .control-dock {
+    padding: 0.32rem 0.45rem;
+    gap: 0.28rem;
+  }
+}
+
+/* Coarse Touch Devices (Phones & Tablets): Prevent iOS Zoom & Enlarge Small Tap Targets */
+@media screen and (hover: none) and (pointer: coarse) {
+  .nb-input,
+  .raw-textarea,
+  .slide-note-input,
+  .practice-sets-search,
+  html .fb-textarea,
+  html .voice-select {
+    font-size: 16px;
+  }
+
+  .preview-report-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.92rem;
+    opacity: 0.85;
+  }
+
+  .deck-mini-btn {
+    min-width: 34px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .deck-play-btn {
+    min-height: 34px;
+    padding: 0.34rem 0.74rem;
+    font-size: 0.75rem;
+  }
+
+  .slide-report-btn {
+    min-height: 34px;
+    padding: 0.34rem 0.7rem;
+    opacity: 0.9;
+  }
+
+  .header-menu-item {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+  }
+
+  .deck-crumb-back {
+    min-height: 32px;
+    padding: 0.26rem 0.62rem;
+  }
+
+  .source-tab-btn,
+  .settings-tab-btn {
+    min-height: 40px;
+  }
+}
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */
 .print-stage .explanation-box {
   background: #FFFFFF;
