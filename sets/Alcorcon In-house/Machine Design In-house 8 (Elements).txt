@@ -1,0 +1,322 @@
+Machine Design In-house 8 (Elements)
+MULTIPLE CHOICE
+
+1. Which one of the following is a finishing process?
+a. Rolling
+b. Forging
+c. Sintering
+d. Engraving
+
+ANS: C
+
+2. Which of the following devices is used for transmitting energy in CNC machine tools?
+a. Recirculating ball screw and nut assembly
+b. Screw and nut assembly
+c. Pulley and belt
+d. Gears
+
+ANS: A
+
+3. ______ is a polymer of chloroprene of the monovinyl acetylene type.
+a. Butadiene styrene
+b. Butyl
+c. Natural
+d. Neoprene
+
+ANS: D
+
+4. Why are plasticizers added to plastics?
+a. To increase flexibility of materials
+b. To enhance cross linking
+c. To increase ductility of materials
+d. To increase melting point
+
+ANS: A
+
+5. A place in which metal parts are cut to the size required and put together to form mechanical units of machines, the machine so made to be used directly or indirectly in the production of the necessities and luxuries of civilization.
+a. Welding shop
+b. Junk shop
+c. Machine shop
+d. Flower shop
+
+ANS: C
+
+6. One of the three basic ways of using a file, which is performed by grasping the file at each end and pushing and drawing it across the workpiece.
+a. Draw filing
+b. Lathe filing
+c. Straight filing
+d. None of the above
+
+ANS: A
+
+7. A hand tool which is commonly used for cutting or twisting wire and chipping small parts, and not to be used for tightening or loosening bolts and nuts.
+a. Screwdriver
+b. Wrench
+c. Pliers
+d. None of the above
+
+ANS: C
+
+8. A type of pliers which is used for cutting wires and holding flat or round stock.
+a. Long-nose pliers
+b. Side-cutting pliers
+c. Slip joint combination pliers or mechanical pliers
+d. Square pliers
+
+ANS: C
+
+9. Along with chromium and vanadium, the main constituent of high speed steel is which of the following?
+a. Manganese
+b. Nickel
+c. Tungsten
+d. Vanadium
+
+ANS: C
+
+10. Y-alloy is an alloy of aluminum and which of the following metals?
+a. Manganese
+b. Iron
+c. Tin
+d. Copper
+
+ANS: D
+
+11. The commonly used gases in tungsten arc welding are
+a. Hydrogen and oxygen
+b. Hydrogen and argon
+c. Hydrogen and helium
+d. Helium and argon
+
+ANS: D
+
+12. It is a process of welding by local fusion with or without the use of a filler. It is the further developed way of welding and was used in building ships in World War I.
+a. Fusion welding
+b. Oxyacetylene welding
+c. Resistance welding
+d. Shielded metal arc welding
+
+ANS: A
+
+13. An arc welding process which produces a uniting of metals by heating them with an arc between a tungsten (non-consumable) electrode and the workpiece. Shielding of the weld area is obtained from a gas, usually argon or helium.
+a. Oxyacetylene welding
+b. Gas tungsten arc welding
+c. Gas metal arc welding
+d. Shielded metal arc welding
+
+ANS: B
+
+14. A milling machine operation which machines two opposite sides of the material at the same time.
+a. Straddle milling
+b. Face milling
+c. Side milling
+d. End milling
+
+ANS: A
+
+15. Forging possesses the following disadvantage:
+a. Steel components can easily be forged
+b. Copper and brass are forgeable
+c. Cast iron components can be forged
+d. Components can be produced to close sizes
+
+ANS: C
+
+16. Flux is used in soldering to
+a. Prevent formation of oxides
+b. Increase fluidity of solder metal
+c. Fill up the gaps between the joints
+d. Remove the impurities present in solder
+
+ANS: A
+
+17. The working temperature range for the soldering process is
+a. 60 °C to 120 °C
+b. 180 °C to 250 °C
+c. 220 °C to 300 °C
+d. 350 °C to 480 °C
+
+ANS: B
+
+18. In arc welding, the temperature of the arc is
+a. 1100 °C to 1500 °C
+b. 1800 °C to 2400 °C
+c. 2500 °C to 3000 °C
+d. Above 3500 °C
+
+ANS: D
+
+19. Before starting the brazing process, cleaning of parts is necessary to avoid which of the following?
+a. Scale formation
+b. Oxidation
+c. Corrosion
+d. Slag formation
+
+ANS: C
+
+20. Spelter is another name for which of the following?
+a. Lead
+b. Tin
+c. Silver
+d. Zinc
+
+ANS: D
+
+21. Borax is applied to parts to be brazed in order to
+a. Avoid the use of flux
+b. Prevent the spelter from melting quickly
+c. Dissolve oxides and form a strong joint when work is heated
+d. Increase fluidity of material used for brazing
+
+ANS: C
+
+22. In welding, weld spelter means
+a. Electrode coating
+b. Electrode thickness
+c. Electrode length
+d. Electrode current
+
+ANS: A
+
+23. Mechanical impact devices that accept material smaller than approximately 4 inches.
+a. Agitator ball mills
+b. Mechanical impact mills
+c. Fine impact mills
+d. Ring roller mills
+
+ANS: C
+
+24. Which of the following is the ratio of the fatigue strength without a stress concentration to the fatigue stress with a stress concentration?
+a. Wahl factor
+b. Fatigue stress concentration factor
+c. Reliability factor
+d. Factor of safety
+
+ANS: B
+
+25. When a column is subjected to an eccentric load, the stress induced in the column will be ______.
+a. both direct and bending stress
+b. shearing stress only
+c. bending stress only
+d. direct stress only
+
+ANS: A
+
+26. It is an age hardenable wrought alloy which has mechanical properties comparable to those of heat-treated alloy steel of the same order of hardness, and resistance to corrosion similar to that of Monel. What is this alloy of nickel?
+a. R Monel
+b. S Monel
+c. KR Monel
+d. K Monel
+
+ANS: D
+
+27. Which of the following is suitable for handling sulfuric acid in concentrations up to 50% and at a temperature including the boiling point?
+a. Hastelloy B
+b. Inconel X
+c. Inconel
+d. Hastelloy A
+
+ANS: A
+
+28. Which of the following consists of a number of parallel strands of fiber, the strands being side by side (not interwoven or twisted together), forming a flat ribbon?
+a. Butyl
+b. Glass
+c. Roving
+d. Whisker
+
+ANS: C
+
+29. Which of the following is recovered by the simple process of heating highly crushed ore?
+a. Brass
+b. Copper
+c. Molten copper
+d. Native copper
+
+ANS: D
+
+30. In steels that have been deoxidized with aluminum (e.g., medium-carbon and alloy steels), no grain growth occurs until the ______ is reached, which is well above the critical temperature.
+a. Coarsening temperature
+b. Critical temperature
+c. Low temperature
+d. Recrystallization temperature
+
+ANS: A
+
+31. It is an acceleration parameter (with units of gravities) that depends on the natural frequency and the change in velocity due to shock.
+a. Shock
+b. Shock impulse
+c. Shock pulse
+d. Shock transmission
+
+ANS: D
+
+32. It is a device that opposes motion and dissipates energy. An example of which is an automobile shock absorber.
+a. Cam
+b. Dashpot
+c. Dwell
+d. Jump
+
+ANS: B
+
+33. Which of the following is a unique form of cast iron with worm-shaped graphite particles?
+a. Cast iron
+b. Compacted graphite iron
+c. Mottled cast iron
+d. Wrought iron
+
+ANS: B
+
+34. Most of the non-recycled aluminum produced today is produced electrochemically. What do you call this process?
+a. Smelting
+b. Puddling process
+c. Byers-Aston process
+d. Bayer process
+
+ANS: D
+
+35. Electrical conductor grade aluminum consists of approximately what percent of aluminum?
+a. 99.45%
+b. 98.45%
+c. 97.45%
+d. 88.45%
+
+ANS: A
+
+36. Which of the following is an example of accelerated strain aging in steel?
+a. Blue brittleness
+b. Transition aging
+c. Brittle fracture
+d. Corrosion cracking
+
+ANS: A
+
+37. What is number 5 on the Mohs scale?
+a. Fluorspar
+b. Apatite
+c. Quartz
+d. Gypsum
+
+ANS: B
+
+38. An overload condition that occurs near large concentrated loads.
+a. Local buckling
+b. Vertical buckling
+c. Lateral buckling
+d. Elastic failure
+
+ANS: A
+
+39. Which of the following has 40% to 60% copper, the rest nickel, with high electrical resistance, and is used in thermocouples?
+a. Constantan
+b. Alnico
+c. K-Monel
+d. Nichrome
+
+ANS: A
+
+40. Degrees of polymerization for commercial plastics are usually less than
+a. 100
+b. 500
+c. 1000
+d. 2000
+
+ANS: C

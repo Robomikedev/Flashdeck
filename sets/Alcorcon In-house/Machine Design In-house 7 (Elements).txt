@@ -1,0 +1,402 @@
+Machine Design In-house 7 (Elements)
+MULTIPLE CHOICE
+
+1. Which of the following statements is correct for an oilless bearing?
+a. The oil film is maintained by supplying oil under pressure
+b. The oil film pressure is produced only by rotation of the journal
+c. Does not need an external supply of lubricant
+d. Grease needs to be applied after some intervals
+
+ANS: C
+
+2. It is the ability to deform plastically to compensate for irregularities in bearing assembly. What do you call this?
+a. Plasticity
+b. Conformability
+c. Embeddability
+d. Elasticity
+
+ANS: B
+
+3. To avoid scoring in the bearing surface and the shaft due to contamination or absorption of fine dirt in the bearing during operation/lubrication, the bearing material to apply should have good ______ properties.
+a. Anti-scoring
+b. Embeddability
+c. Corrosion resistance
+d. Corrosion resistance conformability
+
+ANS: B
+
+4. Cast iron flywheels are commonly designed with a factor of safety of ______.
+a. 14 to 15
+b. 8 to 9
+c. 10 to 13
+d. 6 to 12
+
+ANS: C
+
+5. Which of the following wires has good quality and is used for impact loading?
+a. Hard drawn wire
+b. Cold drawn wire
+c. Helical spring wire
+d. Chromium-silicon wire
+
+ANS: D
+
+6. Cut pieces from flat plates, strips and coil stock.
+a. Shearing
+b. Bend allowance
+c. Forming dies
+d. Spring back
+
+ANS: A
+
+7. It is a lubrication for roller chains wherein the lubricant is supplied by a circulating pump capable of supplying the chain drive with a continuous flow of oil inside the chain loop, evenly across the chain width and directly at the slack strand.
+a. Oil stream lubrication
+b. Bath lubrication
+c. Drip lubrication
+d. Recirculated lubrication
+
+ANS: A
+
+8. The working load P for a chain for crane applications, expressed in terms of the diameter of the link "d" in cm, is as follows.
+a. P = 1.5d^2
+b. P = 25d^2
+c. P = 50d^2
+d. P = 500d^2
+
+ANS: D
+
+9. Spring back in metal forming depends on ______.
+a. strain rate
+b. modulus of elasticity
+c. load applied
+d. none of these
+
+ANS: B
+
+10. What is the best method for increasing a spring's fatigue life?
+a. Bombarding
+b. Stress relieving
+c. Shot peening
+d. Shot relieving
+
+ANS: C
+
+11. The maximum shear stress occurs on the outermost fiber of a circular shaft under torsion. In a close-coiled helical spring, the maximum shear stress occurs on the
+a. outermost fiber
+b. fiber at mean diameter
+c. innermost fiber
+d. end coils
+
+ANS: C
+
+12. The compliance of a spring is the
+a. Reciprocal of the spring constant
+b. Deflection of the spring under compressive load
+c. Force required to produce a unit elongation of the spring
+d. Square of the stiffness of the spring
+
+ANS: A
+
+13. There are two basic types of torsion springs, one of which is the flat coil spring, also known as a power spring or
+a. Clock spring
+b. Helical spring
+c. Leaf spring
+d. Time spring
+
+ANS: A
+
+14. For rotating elements like flywheels and blowers, the analysis of stresses will be based on which of the following theories?
+a. thin-walled cylinder
+b. thick-walled cylinder
+c. radial ball bearing
+d. rotating shaft member
+
+ANS: B
+
+15. What is the recommended coefficient of fluctuation of flywheels for punching, shearing and pressing machines?
+a. 0.005 - 0.1
+b. 0.007 - 0.01
+c. 0.03 - 0.05
+d. 0.01 - 0.03
+
+ANS: A
+
+16. Cast iron flywheels are commonly designed with a factor of safety of ______.
+a. 14 to 15
+b. 8 to 9
+c. 10 to 13
+d. 6 to 12
+
+ANS: C
+
+17. A general rule of thumb for cast-iron rim flywheels of average size is that the mean velocity should not exceed
+a. 3000 fpm
+b. 4000 fpm
+c. 5000 fpm
+d. 6000 fpm
+
+ANS: D
+
+18. In radial bearings, the load acts
+a. along the axis of rotation
+b. perpendicular to the axis of rotation
+c. parallel to the axis of rotation
+d. A and C
+
+ANS: B
+
+19. Rolling contact bearings, as compared to sliding contact bearings, have
+a. lower starting torque
+b. require considerable axial space
+c. generate less noise
+d. costly
+
+ANS: A
+
+20. A bearing is designated by the number 410. It means that it is a bearing of
+a. light series with bore diameter of 10 mm
+b. heavy series with bore diameter of 50 mm
+c. medium series with bore diameter of 50 mm
+d. light series with bore diameter of 50 mm
+
+ANS: B
+
+21. In an application, the bearing is subjected to radial as well as axial loads. Which type of rolling contact bearing would you suggest?
+a. cylindrical roller bearing
+b. needle roller bearing
+c. thrust ball bearing
+d. taper roller bearing
+
+ANS: D
+
+22. In the case of a full journal bearing, the angle of contact of the bushing with the journal is
+a. 60 deg
+b. 90 deg
+c. 180 deg
+d. 360 deg
+
+ANS: D
+
+23. A thin film bearing is a bearing
+a. where the surfaces of the journal and the bearing are completely separated by a film of lubricant
+b. where the surfaces of the journal and the bearing are partially separated by a film of lubricant and there is partial metal to metal contact
+c. where the surfaces of the journal and the bearing are separated by a film created by elastic deflection of parts
+d. where there is no lubricant
+
+ANS: B
+
+24. For hydrodynamic lubrication,
+a. there should be relative motion between the surfaces of the journal and the bearing and a wedge-shaped clearance space
+b. there should be an external source like a pump to supply lubricant under pressure
+c. there should be elastic deformation of the parts in contact
+d. there should be metal to metal contact
+
+ANS: A
+
+25. In most internal combustion engines, the crankshaft bearing is a
+a. hydrodynamic journal bearing
+b. hydrostatic journal bearing
+c. ball bearing
+d. roller bearing
+
+ANS: A
+
+26. The property of the bearing material to yield and adapt its shape to that of the journal is called
+a. embeddability
+b. conformability
+c. viscosity
+d. endurance limit stress
+
+ANS: B
+
+27. It is a type of spring where a thin flat strip is wound up on itself as a plane spiral, usually anchored at the inside end.
+a. Motor spring
+b. Garter spring
+c. Volute spring
+d. Helical spring
+
+ANS: A
+
+28. Which of the following alloying elements is used in springs to make them more resilient?
+a. Silicon
+b. Tungsten
+c. Hardness and resistance
+d. Nickel
+
+ANS: A
+
+29. The property of the bearing material to allow dust and abrasive particles to get absorbed on the surface of the lining is called
+a. embeddability
+b. conformability
+c. viscosity
+d. endurance limit stress
+
+ANS: A
+
+30. The maximum fluctuation of energy of a flywheel is the
+a. difference between maximum and minimum kinetic energy during the cycle
+b. difference between maximum and mean kinetic energy during the cycle
+c. difference between mean and minimum kinetic energy during the cycle
+d. mean of maximum and minimum kinetic energy during the cycle
+
+ANS: A
+
+31. The rim of the flywheel is subjected to
+a. direct tensile stress and bending stress
+b. torsional shear stress and bending stress
+c. direct shear stress and bending stress
+d. compressive stress and bending stress
+
+ANS: A
+
+32. The cross-section of the flywheel arm is
+a. I section
+b. rectangular
+c. elliptical
+d. circular
+
+ANS: C
+
+33. For finding out the bending moment for the arm (spoke) of a flywheel, the arm is assumed as
+a. a cantilever beam fixed at the rim and subjected to tangential force at the hub
+b. a simply supported beam fixed at hub and rim and carrying uniformly distributed load
+c. a cantilever beam fixed at the hub and subjected to tangential force at the rim
+d. a fixed beam fixed at hub and rim and carrying uniformly distributed load
+
+ANS: C
+
+34. Which of the following types of spring is used to absorb and release energy in mechanical watches?
+a. helical extension spring
+b. multi-leaf spring
+c. spiral spring
+d. helical torsion spring
+
+ANS: C
+
+35. Which of the following types of spring is used in vehicle clutches?
+a. helical compression spring
+b. Belleville spring
+c. A and B
+d. helical torsion spring
+
+ANS: C
+
+36. When a helical compression spring is subjected to axial compressive force, the type of stress induced in the spring wire is
+a. tensile stress
+b. compressive stress
+c. bending stress
+d. torsional shear stress
+
+ANS: D
+
+37. When a helical spring is cut into two halves, the stiffness of each half spring will be
+a. same as original spring
+b. double of original spring
+c. half of original spring
+d. one fourth of original spring
+
+ANS: B
+
+38. Concentric springs are used
+a. to achieve greater load carrying capacity within a given space
+b. to achieve a fail-safe system
+c. to eliminate surge
+d. All of these
+
+ANS: D
+
+39. Wire ropes are used in applications with
+a. low speed and low tension
+b. low speed and high tension
+c. high speed and high tension
+d. high speed and low tension
+
+ANS: B
+
+40. When a wire rope passes around the sheave or drum, the stress is maximum
+a. in outer wires
+b. in inner wires
+c. in central wires
+d. none of the above
+
+ANS: A
+
+41. The wires in a wire rope are subjected to
+a. tensile stress
+b. tensile and bending stress
+c. shear stress
+d. crushing stress
+
+ANS: B
+
+42. Based on experience, what is the most economical design belt speed?
+a. 6000 to 7500 fpm
+b. 3500 to 4700 fpm
+c. 3000 to 5000 fpm
+d. 5000 to 1000 fpm
+
+ANS: A
+
+43. The tension in the belt due to centrifugal force increases rapidly above about
+a. 1500 fpm
+b. 3500 fpm
+c. 3000 fpm
+d. 2500 fpm
+
+ANS: D
+
+44. What is the recommended speed for fabric belts?
+a. 4000 to 5000 fpm
+b. 2000 to 3000 fpm
+c. 3000 to 4000 fpm
+d. 2000 and more fpm
+
+ANS: A
+
+45. The effective stress in wire ropes during normal working is equal to the stress due to
+a. axial load plus stress due to bending
+b. acceleration/retardation of masses plus stress due to bending
+c. axial load plus stress due to acceleration/retardation
+d. bending plus stress due to acceleration/retardation
+
+ANS: A
+
+46. In an oil-lubricated journal bearing, the coefficient of friction between the journal and the bearing
+a. remains constant at all speeds
+b. is minimum at zero speed and increases monotonically with increase in speed
+c. is maximum at zero speed and decreases monotonically with increase in speed
+d. becomes minimum at an optimum speed and then increases with further increase in speed
+
+ANS: D
+
+47. Removal of metal particles from the raceway of a rolling contact bearing is a kind of bearing failure known as
+a. pitting
+b. wearing
+c. spalling
+d. scuffing
+
+ANS: A
+
+48. The bearing characteristic number in a hydrodynamic bearing depends upon
+a. length, width and load
+b. length, width and speed
+c. viscosity, speed and load
+d. viscosity, speed and bearing pressure
+
+ANS: D
+
+49. While calculating the stress induced in a closed coil helical spring, the Wahl factor must be considered to account for
+a. the curvature and stress augmentation effect
+b. shock loading
+c. poor service conditions
+d. fatigue loading
+
+ANS: A
+
+50. Under axial load, each section of a close-coiled helical spring is subjected to
+a. tensile stress and shear stress due to load
+b. compressive stress and shear stress due to torque
+c. tensile stress and shear stress due to torque
+d. torsional and direct shear stresses
+
+ANS: D

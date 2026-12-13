@@ -1,0 +1,402 @@
+Machine Design In-house 6 (Elements)
+MULTIPLE CHOICE
+
+1. How are gears for watches generally manufactured?
+a. Die casting
+b. Machining on hobber
+c. Powder metallurgy process
+d. Stamping
+
+ANS: D
+
+2. A gear tooth vernier is used to measure which of the following?
+a. Module
+b. Gear tooth profile
+c. Gear tooth thickness of gear tooth
+d. Pitch line thickness of gear tooth
+
+ANS: B
+
+3. When the velocity ratio is high and space is limited, use
+a. spur gear
+b. bevel gear
+c. worm gear
+d. helical gear
+
+ANS: C
+
+4. Which of the following types of gears are used for noiseless operation?
+a. spur gears
+b. bevel gears
+c. worm gears
+d. helical gears
+
+ANS: D
+
+5. Compared with spur gears, helical gears
+a. run more smoothly
+b. run with noise and vibrations
+c. consume less power
+d. run exactly alike
+
+ANS: A
+
+6. The main function of an automobile gearbox is
+a. to reduce speed
+b. to increase speed
+c. to provide variable speeds
+d. to increase power
+
+ANS: C
+
+7. For transmitting power, a simple gear train consisting of 11 gears is used. The driver and driven shafts will be rotating in
+a. same direction
+b. opposite direction
+c. same or opposite direction
+d. none of the above
+
+ANS: A
+
+8. The thickness of a gear tooth is measured
+a. along the pitch circle
+b. along the base circle
+c. along the addendum circle
+d. along the root circle
+
+ANS: A
+
+9. The whole depth for a pair of gears is given by
+a. addendum plus dedendum
+b. twice the addendum
+c. twice the dedendum
+d. dedendum minus addendum
+
+ANS: A
+
+10. The curves that satisfy the fundamental law of gearing are
+a. cycloid
+b. spiral
+c. involute
+d. A and C
+
+ANS: A & C
+
+11. Which of the following types of gear is free from interference?
+a. cycloidal gears
+b. spiral gears
+c. involute gears
+d. stub gears
+
+ANS: A
+
+12. Spur gears used for machine tool gearboxes must have a contact ratio
+a. equal to 1
+b. less than 1
+c. more than 1.4
+d. equal to 2
+
+ANS: C
+
+13. Reducing the pressure angle on gears results in
+a. weaker teeth
+b. stronger teeth
+c. high velocity ratio
+d. high efficiency
+
+ANS: A
+
+14. In the Lewis equation, a gear tooth is considered as
+a. simply supported beam
+b. cantilever beam
+c. curved beam
+d. none of the above
+
+ANS: B
+
+15. Permissible bending stress for a gear tooth is usually taken as
+a. one third of ultimate strength
+b. one half of ultimate tensile strength
+c. one third of tensile yield strength
+d. one third of surface endurance strength
+
+ANS: A
+
+16. Static force on a gear tooth is due to
+a. power transmitted by gears
+b. misalignment in bearings
+c. acceleration of gears
+d. bearing reactions
+
+ANS: A
+
+17. Non-metallic gears have
+a. low noise and low load carrying capacity
+b. low noise and high load carrying capacity
+c. high noise and high load carrying capacity
+d. high noise and low load carrying capacity
+
+ANS: A
+
+18. When two bevel gears having equal teeth and equal pitch angles are used to transmit power between shafts intersecting at a right angle, they are called
+a. spiral bevel gears
+b. miter gears
+c. straight bevel gears
+d. hypoid gears
+
+ANS: B
+
+19. In the case of zerol gears, the axes of the shafts are
+a. intersecting and the teeth are straight
+b. intersecting and the teeth are curved
+c. non-parallel and non-intersecting and the teeth are straight
+d. non-parallel and non-intersecting and the teeth are curved
+
+ANS: B
+
+20. In a concrete mixer, the bevel gears for rotating the drum are generally made by
+a. casting
+b. forging
+c. hobbing
+d. shaping
+
+ANS: A
+
+21. Which type of gears are used for shaft axes having an offset?
+a. Hypoid gear
+b. Spiral bevel gear
+c. Zerol gear
+d. Miter gear
+
+ANS: A
+
+22. The angle at the base cylinder of an involute gear that the tooth makes with the gear axis.
+a. Base helix angle
+b. Pressure angle
+c. Arc of recess
+d. Arc of approach
+
+ANS: A
+
+23. An imaginary circle passing through the points at which the teeth of the meshing gears contact each other.
+a. Pitch circle
+b. Addendum circle
+c. Dedendum circle
+d. Base circle
+
+ANS: A
+
+24. When meshed with a gear, it is used to change rotary motion to reciprocating motion.
+a. Gear shaft
+b. Gear tooth
+c. Gear rack
+d. Gear motor
+
+ANS: C
+
+25. The clearance between the tooth profiles of a gear tooth.
+a. Tooth space
+b. Backlash
+c. Flank
+d. Width
+
+ANS: B
+
+26. In gear design, the total work load must be equally shared by its arms. The rim must be rigid to support these arms, and a bead is recommended for its stiffening value. The assumption in the detailed design of rim thickness and depth of bead is ______ circular pitch (PC).
+a. 0.65
+b. 0.50
+c. 0.56
+d. 0.44
+
+ANS: C
+
+27. Gear used to transmit power at high velocity ratios between non-intersecting shafts that are usually, but not necessarily, at right angles.
+a. Helical gear
+b. Bevel gear
+c. Worm gear
+d. Spiral gear
+
+ANS: C
+
+28. For evenly distributed and uniform wear on each meshing gear tooth, the ideal design practice is to consider a
+a. Wear resistance alloy addition to tooth gear
+b. Heat treatment of the gears
+c. Hardening of each tooth
+d. Hunting tooth addition
+
+ANS: D
+
+29. What will be the effect of bushing gears without backlash?
+a. Jamming
+b. Overheating
+c. Overload
+d. All of these
+
+ANS: D
+
+30. The train value of a gear train is ______.
+a. equal to the speed ratio
+b. double the speed ratio
+c. half of the speed ratio
+d. reciprocal of the speed ratio
+
+ANS: D
+
+31. A reverted gear train is one in which the output shaft and input shaft
+a. rotate in opposite directions
+b. are coaxial
+c. are at right angles to each other
+d. are at an angle to each other
+
+ANS: B
+
+32. When two shafts are neither parallel nor intersecting, power can be transmitted by using
+a. a pair of spur gears
+b. a pair of helical gears
+c. an Oldham's coupling
+d. a pair of spiral gears
+
+ANS: D
+
+33. In a simple gear train, if the number of idler gears is odd, then the direction of motion of the driven gear will
+a. be the same as that of the driving gear
+b. be opposite to that of the driving gear
+c. depend upon the number of teeth on the driving gear
+d. depend upon the total number of teeth on all gears of the train
+
+ANS: A
+
+34. Which type of gear is used to have minimum axial thrust?
+a. Helical gears
+b. Herringbone gears
+c. Hypoid gears
+d. Worm gears
+
+ANS: B
+
+35. Spiral gears are suitable for transmitting
+a. Small power
+b. Huge power
+c. No power but motion only
+d. Any power
+
+ANS: A
+
+36. Spring driven watches and clocks utilize
+a. Involute gears
+b. Cycloid gears
+c. Epicycloid gears
+d. Straight rack gears
+
+ANS: B
+
+37. Backlash in spur gears is the
+a. Difference between the dedendum of one gear and the addendum of the mating gear
+b. Difference between the tooth space of one gear and the tooth thickness of the mating gear measured on the pitch circle
+c. Intentional extension of center distance between two gears
+d. Does not exist
+
+ANS: B
+
+38. The surface endurance limit of a gear material is dependent on its
+a. Coefficient of elasticity
+b. Elastic strength
+c. Brinell hardness number
+d. Yield strength
+
+ANS: C
+
+39. Tumbler gears are the gears used in
+a. Milling machine to change direction of rotation by 90°
+b. Lathe for reversing direction of rotation
+c. Lathe for increasing/decreasing cutting speed
+d. Lathe for cutting threads
+
+ANS: B
+
+40. Automobile steering gear is an example of
+a. Higher pair
+b. Lower pair
+c. Turning pair
+d. Rotary pair
+
+ANS: B
+
+41. Davis steering gear consists of
+a. Sliding pairs
+b. Turning pairs
+c. Rolling pairs
+d. Higher pairs
+
+ANS: A
+
+42. Ackermann steering gear consists of
+a. Sliding pairs
+b. Turning pairs
+c. Rolling pairs
+d. Higher pairs
+
+ANS: B
+
+43. To obviate axial thrust, the following gear drive is used
+a. Double helical gears having opposite teeth
+b. Double helical gears having identical teeth
+c. Single helical gear in which one of the teeth of helix angle is more
+d. Miter gears
+
+ANS: A
+
+44. The pitch circle diameter of an involute gear is
+a. Independent of any other element
+b. Dependent on pressure angle
+c. Constant for a set of meshing gears
+d. Proportional to base diameter
+
+ANS: B
+
+45. In an involute gear, the normal to the involute is tangent to the
+a. Pitch circle
+b. Base circle
+c. Addendum circle
+d. Dedendum circle
+
+ANS: B
+
+46. Gears are considered to be of medium velocity type if their peripheral velocity lies in the range of
+a. 1-3 m/s
+b. 3-15 m/s
+c. 15-25 m/s
+d. 25-50 m/s
+
+ANS: B
+
+47. The gear train in which the first and last gears are on the same axis is known as
+a. Uniaxial gear train
+b. Reverted gear train
+c. Compound gear train
+d. Epicyclic gear train
+
+ANS: B
+
+48. The path of contact in involute gears is
+a. A straight line
+b. Involute path
+c. Curved line
+d. Circle
+
+ANS: A
+
+49. Which is a false statement about involute gears?
+a. Pressure angle varies from zero at pitch to maximum at commencement and end of engagement
+b. Slight variation in center distance can be tolerated
+c. Simple tools required for manufacture
+d. Smooth running
+
+ANS: A
+
+50. The gearbox in automobiles is placed between
+a. The clutch and differential
+b. The steering and engine
+c. The engine and clutch
+d. The differential and Hooke's joint
+
+ANS: C

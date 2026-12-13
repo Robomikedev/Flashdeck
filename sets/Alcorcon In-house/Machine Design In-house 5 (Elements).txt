@@ -1,0 +1,402 @@
+Machine Design In-house 5 (Elements)
+MULTIPLE CHOICE
+
+1. In order to obtain a bolt of uniform strength,
+a. Increase shank diameter
+b. Increase its length
+c. Drill an axial hole through the head up to the threaded portion so that the shank area is equal to the root area of the thread
+d. Tighten the bolt properly
+
+ANS: C
+
+2. Eye bolts are used for
+a. Foundation purposes
+b. Transmission of power
+c. Absorbing shock and vibrations
+d. Lifting and transportation of machines and cubicles
+
+ANS: D
+
+3. Elastic nut is a locking device in which
+a. One small nut is tightened over the main nut and the main nut is tightened against the smaller one by loosening, creating friction jamming
+b. A slot is cut partly in the middle of the nut and then the slot is reduced by tightening a screw
+c. A hard fiber or nylon cotter is recessed in the nut and becomes threaded as the nut is screwed on the bolt, causing a tight grip
+d. Through slots are made at the top and a cotter pin is passed through these and a hole in the bolt, and the cotter pin is split and bent in the reverse direction at the other end
+
+ANS: C
+
+4. A turnbuckle has
+a. Right-hand threads on both ends
+b. Left-hand threads on both ends
+c. Left-hand threads on one end and right-hand threads on the other end
+d. No threads
+
+ANS: C
+
+5. Applications in which stresses are encountered in one direction only use the following type of threads
+a. Metric
+b. Buttress
+c. Acme
+d. Square
+
+ANS: B
+
+6. Standard coarse threads are equally strong in failure by shear and failure by tension if the height of the nut is
+a. h = 0.4d
+b. h = 0.6d
+c. h = 0.5d
+d. h = d
+
+ANS: A
+
+7. The shock absorbing capacity of a bolt can be increased by
+a. Increasing shank diameter
+b. Making the shank diameter equal to the core diameter of the threads
+c. Using a castle nut in place of an ordinary hexagonal nut
+d. Using a washer
+
+ANS: B
+
+8. The connecting rod bolts are tightened up so that the initial tightening stress
+a. approaches yield point
+b. approaches endurance limit
+c. approaches (yield point stress/factor of safety)
+d. approaches (endurance limit stress/factor of safety)
+
+ANS: A
+
+9. In drum brakes, as the temperature increases, the coefficient of friction ______
+a. increases
+b. decreases
+c. remains the same
+d. can't be determined
+
+ANS: D
+
+10. Loss of torque transmitting capacity at high temperatures is called
+a. Fading
+b. Rolling
+c. Drifting
+d. Planking
+
+ANS: A
+
+11. In bolt design, the quotient of the proof load and the tensile-stress area is called
+a. proof strength
+b. yield strength
+c. section modulus
+d. modulus of resilience
+
+ANS: A
+
+12. Clutch and coupling perform the same action.
+a. Both being permanent joints
+b. No, they are different types of joints
+c. Both being temporary joints
+d. None of the listed
+
+ANS: B
+
+13. In positive contact clutches, power transmission is achieved by means of friction.
+a. Yes
+b. It is achieved by shear contact
+c. Major part is achieved by friction
+d. None of the listed
+
+ANS: B
+
+14. In a centrifugal clutch, when the centrifugal force is slightly more than the spring force, the shoe begins to move in a radially inward direction.
+a. Radially outwards
+b. Radially upwards
+c. Radially downwards
+d. Radially inwards
+
+ANS: A
+
+15. Which of the following clutches includes shoes and a spider inside the rim of the pulley?
+a. Centrifugal clutch
+b. Cone clutch
+c. Multi-plate clutch
+d. Single plate clutch
+
+ANS: A
+
+16. The energy absorbed by a brake is always kinetic.
+a. No, potential
+b. Kinetic or potential
+c. Potential
+d. Strain energy
+
+ANS: B
+
+17. To avoid self-engagement in a cone clutch, its semi-cone angle is always kept
+a. smaller than the angle of static friction
+b. equal to the angle of static friction
+c. greater than the angle of static friction
+d. half of the angle of static friction
+
+ANS: C
+
+18. Clutch slippage while the clutch is engaged is especially noticeable
+a. During idling
+b. At low speed
+c. During acceleration
+d. During braking
+
+ANS: C
+
+19. The shoe is constrained to move towards the drum to compensate for the moment acting.
+a. Yes
+b. It compensates for wear
+c. It compensates for both wear and moment
+d. None of the listed
+
+ANS: B
+
+20. Band brakes require ______ maintenance.
+a. Little
+b. Zero
+c. Much
+d. None of the listed
+
+ANS: A
+
+21. The crest diameter of a screw thread is the same as the
+a. Pitch diameter
+b. Minor diameter
+c. Major diameter
+d. Base diameter
+
+ANS: C
+
+22. Disk brakes can be used for opposite rotation of the disk also.
+a. No, they are effective for one direction of motion only
+b. They can be used
+c. Poor efficiency in opposite direction
+d. None of the listed
+
+ANS: B
+
+23. A tool bit for cutting an American National thread should be ground with an angle of
+a. 45 deg
+b. 90 deg
+c. 60 deg
+d. 30 deg
+
+ANS: C
+
+24. Which of the following types of fastener has a trilobe thread structure?
+a. Huckbolt fastener
+b. Taptite thread rolling screw
+c. Nylok fastener
+d. Pushnut fastener
+
+ANS: B
+
+25. Which of the following is an effective method of reducing the alternating stress in bolted tension connections?
+a. Preloading
+b. Loading
+c. Bolting
+d. Precising
+
+ANS: A
+
+26. Which of the following keys is preferred when a large amount of impact type torque is to be transmitted in both directions of rotation?
+a. Woodruff key
+b. Feather key
+c. Gib-head key
+d. Tangent key
+
+ANS: D
+
+27. The torque coefficient for lubricated bolts generally varies from
+a. 0.15 to 0.20
+b. 0.10 to 0.15
+c. 0.20 to 0.30
+d. 0.15 to 0.18
+
+ANS: A
+
+28. Which of the following screw threads is adopted for power transmission in either direction?
+a. Acme thread
+b. Square thread
+c. Buttress thread
+d. Multiple thread
+
+ANS: A
+
+29. Type of setscrew that is used where frequent adjustment is necessary between the two parts that are secured.
+a. Cone-pointed
+b. Cup-pointed
+c. Flat-pointed
+d. Dog-pointed
+
+ANS: C
+
+30. These clutches produce positive coupling between the two shafts, regardless of direction of rotation.
+a. Rigid couplings
+b. Jaw clutches
+c. Friction clutches
+d. Uniform disk clutches
+
+ANS: B
+
+31. The friction material of the clutch should have
+a. high coefficient of friction
+b. low coefficient of friction
+c. high surface hardness
+d. high endurance limit strength
+
+ANS: A
+
+32. In a multi-plate clutch, if n1 is the number of disks on the driving shaft and n2 is the number of disks on the driven shaft, then the number of pairs of contacting surfaces is given by
+a. n1 + n2
+b. n1 + n2 + 1
+c. n1 + n2 - 1
+d. n1 + n2 - 2
+
+ANS: C
+
+33. Cone clutches have become obsolete because of
+a. strict requirement of co-axiality of the two shafts
+b. difficulty to disengage
+c. difficult construction
+d. none of the above
+
+ANS: A
+
+34. Torque transmitting capacity of a clutch depends upon
+a. coefficient of friction
+b. dimensions of friction lining
+c. axial force provided to engage the clutch
+d. all the above three factors
+
+ANS: D
+
+35. The commonly used angle between the leather or asbestos friction lining surface and the axis of a cone clutch is
+a. 14.5 deg
+b. 20 deg
+c. 12.5 deg
+d. 45 deg
+
+ANS: C
+
+36. On motors with low starting torque, the type of clutch to be used is
+a. Multiple-plate clutch
+b. Cone clutch
+c. Centrifugal clutch
+d. Single plate clutch
+
+ANS: C
+
+37. Which one of the following is a positive clutch?
+a. Disc or plate clutch
+b. Cone clutch
+c. Centrifugal clutch
+d. Jaw clutch
+
+ANS: D
+
+38. In order to prevent the brake arm from grabbing, the moment of friction force about the brake arm pivot should be
+a. less than the total required braking effort
+b. more than the total required braking effort
+c. equal to the total required braking effort
+d. none of the above
+
+ANS: A
+
+39. Which of the following screw threads is used for jacks, vises and clamps?
+a. square threads
+b. buttress threads
+c. trapezoidal threads
+d. acme threads
+
+ANS: A
+
+40. Which of the following screw threads is used for transmitting power in either direction?
+a. square threads
+b. buttress threads
+c. trapezoidal threads
+d. both A and B
+
+ANS: A & B
+
+41. Which of the following screw threads is used for transmitting force in one direction?
+a. square threads
+b. buttress threads
+c. trapezoidal threads
+d. V threads
+
+ANS: B
+
+42. Which of the following screw threads is adaptable to a split type nut?
+a. square threads
+b. buttress threads
+c. trapezoidal threads
+d. V threads
+
+ANS: C
+
+43. Which of the following screw threads is stronger than other threads?
+a. square threads
+b. buttress threads
+c. trapezoidal threads
+d. V threads
+
+ANS: B
+
+44. Which of the following screw threads is used for the lead screw of a lathe?
+a. square threads
+b. buttress threads
+c. trapezoidal threads
+d. V threads
+
+ANS: A
+
+45. Multiple threads are used for
+a. high efficiency
+b. low efficiency for self-locking
+c. high mechanical advantage
+d. high load carrying capacity
+
+ANS: A
+
+46. Power screws for transmission of power should have
+a. high efficiency
+b. self-locking characteristic
+c. low efficiency
+d. overhauling characteristic
+
+ANS: A
+
+47. In the design of a screw jack from buckling considerations, the end conditions are assumed as
+a. both ends are hinged
+b. one end fixed and other hinged
+c. both ends are fixed
+d. one end fixed and other free
+
+ANS: D
+
+48. A cup is provided in a screw jack
+a. to reduce the friction
+b. to increase load capacity
+c. to prevent rotation of load
+d. to increase efficiency
+
+ANS: C
+
+49. The effect of increasing the stiffness of the springs of a centrifugal clutch is
+a. the decrease of engagement speed
+b. the increase of engagement speed
+c. the increase of frictional force at maximum speed
+d. none of the above
+
+ANS: B
+
+50. The function of a clutch in machine tools is
+a. Lowering the drive
+b. Alignment of drive shaft
+c. To disconnect or connect the drive at will
+d. To ensure that two shafts line up at high speed
+
+ANS: C

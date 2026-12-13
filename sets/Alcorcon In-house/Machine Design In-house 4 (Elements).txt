@@ -1,0 +1,402 @@
+Machine Design In-house 4 (Elements)
+MULTIPLE CHOICE
+
+1. Which of the following can be calculated indirectly using the properties of density and velocity of sound in the material?
+a. Shear modulus
+b. Modulus of elasticity
+c. Modulus of rigidity
+d. Bulk modulus
+
+ANS: B
+
+2. A thin homogeneous metallic plate containing a hole is heated sufficiently to cause expansion. If the coefficient of surface expansion is linear, the area of the hole will
+a. increase at twice the rate the area of the metal increases
+b. increase at the same rate as the area of the metal increases
+c. decrease at twice the rate as the area of the metal increases
+d. decrease at the same rate as the area of the metal increases
+
+ANS: B
+
+3. What do you call the speed at which a rotating shaft becomes dynamically unstable?
+a. Normal speed
+b. Variable speed
+c. Critical speed
+d. Average speed
+
+ANS: C
+
+4. A type of key in which width and thickness are equal is called
+a. Flat key
+b. Square key
+c. Pin key
+d. Barth key
+
+ANS: B
+
+5. What do you call the ratio of lateral strain to longitudinal strain?
+a. Poisson's ratio
+b. Modulus of resilience
+c. Modulus of rigidity
+d. Offset ratio
+
+ANS: A
+
+6. A universal coupling is
+a. Flexible coupling
+b. Rigid coupling
+c. used to connect perfectly aligned shafts
+d. None of these
+
+ANS: A
+
+7. A feather key is usually
+a. tight in shaft and loose in hub
+b. loose in shaft and tight in hub
+c. loose in shaft and loose in hub
+d. tight in shaft and tight in hub
+
+ANS: A
+
+8. A key that transmits power through frictional resistance only is
+a. sunk key
+b. saddle key
+c. tangent key
+d. round key
+
+ANS: B
+
+9. The number of critical speeds for any shaft is
+a. one
+b. two
+c. infinite
+d. dependent on size and load
+
+ANS: C
+
+10. A piece of mild steel inserted between the shaft and hub to connect them together is known as
+a. rivet
+b. bolt
+c. key
+d. none of these
+
+ANS: C
+
+11. A transmission shaft subjected to bending loads must be designed on the basis of
+a. maximum normal stress theory
+b. maximum shear stress theory
+c. maximum normal stress and maximum shear stress theories
+d. fatigue strength
+
+ANS: C
+
+12. Which sunk key, made in the form of a segment of a circular disc of uniform thickness, is this?
+a. Feather key
+b. Kennedy key
+c. Woodruff key
+d. Saddle key
+
+ANS: C
+
+13. An axle is a machine part that is subjected to
+a. Transverse loads and bending moment
+b. Twisting moment only
+c. Twisting moment and axial load
+d. Bending moment and axial load
+
+ANS: A
+
+14. What type of key allows the hub to move along the shaft but prevents the rotation of the shaft?
+a. Woodruff key
+b. Feather key
+c. Gib key
+d. Square key
+
+ANS: B
+
+15. A sunk key is provided with a gib head
+a. to fit easily
+b. to remove easily
+c. to transmit shock
+d. all of these
+
+ANS: B
+
+16. In designing a shaft, hub and key for a system, the weakest member taken is
+a. Shaft
+b. Hub
+c. Key
+d. All are equally strong
+
+ANS: C
+
+17. What is the other name for Kennedy key?
+a. Tangential key
+b. Woodruff key
+c. Saddle key
+d. Roll pin
+
+ANS: A
+
+18. The holding power of a sunk key is due to the resistance which it offers in
+a. shear
+b. shear and crushing
+c. crushing
+d. tension and shear
+
+ANS: B
+
+19. A flange coupling is
+a. Used for collinear shafts
+b. Used for non-collinear shafts
+c. Rigid coupling
+d. Flexible
+
+ANS: A
+
+20. A coupling used for absorbing some shock and vibration that may appear on one shaft, and for preventing the occurrence of reversed stresses caused by the shaft deflecting at the coupling.
+a. Rigid coupling
+b. Flange coupling
+c. Flexible coupling
+d. None of these
+
+ANS: C
+
+21. The speed at which the center of mass will be equal to the deflecting forces on the shaft; the shaft with its attached bodies will then vibrate violently since the centrifugal force changes its direction as the shaft turns.
+a. Nominal speed
+b. Critical speed
+c. Relative speed
+d. Mean speed
+
+ANS: B
+
+22. Which type of key is used for mounting shifting gears in gear boxes?
+a. Splines
+b. Saddle
+c. Square
+d. Flat
+
+ANS: A
+
+23. Splines are used when
+a. The power transmitted is low
+b. The power to be transmitted is high
+c. Axial relative motion between shaft and hub is necessary
+d. Flame hardening
+
+ANS: C
+
+24. Which of the following will best describe a sunk key?
+a. The key is helical along the shaft
+b. The keyway is cut in the hub only
+c. The keyway is cut in the shaft only
+d. The key is cut in both shaft and hub
+
+ANS: D
+
+25. Commonly utilized/cheapest shaft material available in the market with a carbon content of 0.28 to 0.34%.
+a. SAE 4132
+b. SAE 4320
+c. SAE 1030
+d. SAE 4130
+
+ANS: C
+
+26. When the hole is smaller than the shaft, it will take pressure to put the parts together. The allowance is said to be negative and is termed
+a. Negative tolerance
+b. Negative allowance
+c. Negative fits
+d. Interference of metal
+
+ANS: D
+
+27. Axially located rectangular groove in a hub and shaft.
+a. Keyseat
+b. Cotter pin set
+c. Flute
+d. Setscrew point
+
+ANS: A
+
+28. What is the rotating member used in transmitting power?
+a. Shaft
+b. Counter shaft
+c. Axle
+d. Washer
+
+ANS: A
+
+29. For machinery shafts, the permissible deflection is approximately
+a. 0.02 in./ft
+b. 0.03 in./ft
+c. 0.01 in./ft
+d. 0.05 in./ft
+
+ANS: A
+
+30. For shafts, the shear due to bending is a maximum at the neutral plane where the normal stress is
+a. Minimum
+b. Constant
+c. Maximum also
+d. Zero
+
+ANS: D
+
+31. Stress concentration is caused due to
+a. Variation in properties of material from point to point in a member
+b. Pitting at points or areas at which loads on a member are applied
+c. Abrupt change of section
+d. All of the above
+
+ANS: D
+
+32. Which of the following is not a correct procedure to increase the fatigue limit?
+a. Cold working
+b. Shot peening
+c. Surface decarburisation
+d. Under-stressing
+
+ANS: C
+
+33. A key capable of tilting in a recess milled out in a shaft is known as
+a. Woodruff key
+b. Feather key
+c. Flat saddle key
+d. Gib head key
+
+ANS: A
+
+34. A key made from a cylindrical disc having a segmental cross-section is known as
+a. Woodruff key
+b. Feather key
+c. Flat saddle key
+d. Gib head key
+
+ANS: A
+
+35. A tapered key which fits in a keyway in the hub and is flat on the shaft is known as
+a. Woodruff key
+b. Feather key
+c. Flat saddle key
+d. Gib head key
+
+ANS: C
+
+36. Which of the following keys is preferred when a large amount of impact type torque is to be transmitted in both directions of rotation?
+a. Woodruff key
+b. Feather key
+c. Gib-head key
+d. Tangent key
+
+ANS: D
+
+37. The maximum strain energy that can be stored in a body is known as
+a. Impact energy
+b. Resilience
+c. Proof resilience
+d. Modulus of resilience
+
+ANS: C
+
+38. Feather keys are generally
+a. Tight in shaft and loose in hub
+b. Loose in shaft and tight in hub
+c. Tight in both shaft and hub
+d. Loose in both shaft and hub
+
+ANS: A
+
+39. The distribution of stress along the length of a key fitted in a shaft
+a. is uniformly constant
+b. varies linearly
+c. is of exponential shape, being more at the torque input end
+d. is of exponential shape, being less at the torque input end
+
+ANS: C
+
+40. Which of the following steel keys is usually strong in failure by shear and crushing?
+a. Rectangular
+b. Flat
+c. Square
+d. Circular
+
+ANS: C
+
+41. A saddle key
+a. is provided in the hub only and hollowed to fit the shaft
+b. has a flat surface and the shaft is planed off to accommodate the key
+c. is fitted such that each withstands torsion in one direction only
+d. is designed to fit in a sunk keyway whose bed is parallel to the axis of the shaft
+
+ANS: A
+
+42. Stress concentration in cyclic loading is more serious in
+a. Ductile materials
+b. Brittle materials
+c. Equally serious in both cases
+d. Depends on other factors
+
+ANS: A
+
+43. While transmitting the same power by a shaft, if its speed is doubled, what should be its new diameter if the maximum shear stress induced in the shaft remains the same?
+a. 1/2 of the original diameter
+b. 1/sqrt(2) of the original diameter
+c. sqrt(2) of the original diameter
+d. 1/cube root(2) of the original diameter
+
+ANS: D
+
+44. Two shafts, one of solid section and the other of hollow section, of the same material and weight and having the same length, are subjected to equal torsional force. What is the torsional stiffness of the hollow shaft?
+a. Equal to that of the solid shaft
+b. Less than that of the solid shaft
+c. More than that of the solid shaft
+d. Exactly half of that of the solid shaft
+
+ANS: C
+
+45. The speed rating for turbine rotors is invariably more than sqrt(2) times its natural frequency to
+a. increase stability under heavy load and high speed
+b. isolate vibration of the system from the surroundings
+c. minimize deflection under dynamic loading as well as to reduce transmissibility of force to the surroundings
+d. none of the above
+
+ANS: B
+
+46. The accurate method of finding the natural frequency of transverse vibrations of a system of several loads attached to a shaft is
+a. Dunkerley method
+b. Energy method
+c. Stodola method
+d. Dunkerley and energy method
+
+ANS: D
+
+47. Rayleigh's method of computing the fundamental natural frequency is based on
+a. Conservation of energy
+b. Conservation of momentum
+c. Conservation of masses
+d. Laws of statics
+
+ANS: A
+
+48. Which one of the following causes whirling of shafts?
+a. Non-homogeneity of shaft material
+b. Misalignment of bearings
+c. Fluctuation of speed
+d. Internal damping
+
+ANS: A
+
+49. During torsional vibration of a shaft, the node is characterized by the
+a. maximum angular velocity
+b. maximum angular displacement
+c. maximum angular acceleration
+d. zero angular displacement
+
+ANS: D
+
+50. Which is the correct statement about stress concentration in static loading?
+a. Very serious in brittle materials and less serious in ductile materials
+b. Very serious in ductile materials and less serious in brittle materials
+c. Equally serious in both types of materials
+d. None of the above
+
+ANS: A
