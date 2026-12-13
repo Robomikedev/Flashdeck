@@ -2,7 +2,8 @@
 
 /* ==========================================================================
    FLASHDECK ENGLISH AI VOICE PLUGIN (plugins/voice/voice.js)
-   Kokoro-82M Neural English (Web Worker, cached offline) + Strict English Fallback
+   Gapless Kokoro-82M Neural English (Web Worker, silence-trimmed, 3-chunk
+   prefetch, Web Audio timeline) + Strict English-Only Browser Fallback
    Self-contained: set window.FLASHDECK_VOICE_ENABLED = false or delete plugins/voice/
    ========================================================================== */
 (function initFlashdeckVoicePlugin() {
@@ -13,7 +14,8 @@
   const STORAGE_KEY = 'flashdeck_voice_settings_v2';
   const LEGACY_KEY = 'flashdeck_voice_settings_v1';
   const DEFAULT_LANG = 'en-US';
-  const AI_CACHE_LIMIT = 24;
+  const AI_CACHE_LIMIT = 48;
+  const PREFETCH_AHEAD = 3;
   const IS_FILE_PROTO = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
 
   // Curated English-only Kokoro-82M studio voices (zero non-English bloat)
@@ -173,7 +175,7 @@
   let currentUtterance = null;
   let activeAudio = null;
   let audioCtx = null;
-  let activeSourceNode = null;
+  const scheduledSources = new Set();
   let isSpeaking = false;
   let lastSlideSig = '';
   let lastRevealed = false;
@@ -224,7 +226,7 @@
       if (!['off', 'question', 'qa'].includes(merged.autoReadMode)) merged.autoReadMode = 'off';
       if (!['ai', 'browser'].includes(merged.engine)) merged.engine = 'ai';
       if (!AI_VOICES.some((v) => v.id === merged.aiVoice)) merged.aiVoice = 'af_heart';
-      if (!v2) merged.voiceURI = ''; // Reset legacy browser voice URI so non-English choices never carry over
+      if (!v2) merged.voiceURI = '';
       return merged;
     } catch (_) {
       return Object.assign({}, DEFAULT_SETTINGS);
@@ -252,8 +254,12 @@
     }
   }
 
+  function isAIActive() {
+    return settings.engine === 'ai' && canUseAI;
+  }
+
   /* ------------------------------------------------------------------------
-     KOKORO-82M ENGLISH AI ENGINE (MODULE WEB WORKER + WEB AUDIO API)
+     KOKORO-82M ENGLISH AI ENGINE (MODULE WEB WORKER + GAPLESS WEB AUDIO)
      ------------------------------------------------------------------------ */
   function ensureAudioContext() {
     if (!hasAudioCtx) return null;
@@ -359,6 +365,12 @@
         p.resolve(msg.wavBuffer);
         return;
       }
+      if (msg.type === 'cancelled' && aiPending.has(msg.id)) {
+        const p = aiPending.get(msg.id);
+        aiPending.delete(msg.id);
+        p.resolve(null);
+        return;
+      }
       if (msg.type === 'gen_error' && aiPending.has(msg.id)) {
         const p = aiPending.get(msg.id);
         aiPending.delete(msg.id);
@@ -414,7 +426,8 @@
     }
   }
 
-  async function synthesizeAIChunk(text, voiceId, speed) {
+  async function synthesizeAIChunk(text, voiceId, speed, token) {
+    if (token !== runToken) return null;
     const cacheKey = `${voiceId}|${speed.toFixed(2)}|${text}`;
     if (aiAudioCache.has(cacheKey)) {
       const hit = aiAudioCache.get(cacheKey);
@@ -423,13 +436,17 @@
     }
 
     await loadAIModel();
+    if (token !== runToken) return null;
+
     const w = ensureAIWorker();
     const id = aiReqSeq++;
 
     const wavBuffer = await new Promise((resolve, reject) => {
-      aiPending.set(id, { resolve, reject });
-      w.postMessage({ type: 'generate', id, text, voice: voiceId, speed });
+      aiPending.set(id, { resolve, reject, token });
+      w.postMessage({ type: 'generate', id, token, text, voice: voiceId, speed });
     });
+
+    if (!wavBuffer || token !== runToken) return null;
 
     const ctx = ensureAudioContext();
     if (!ctx) throw new Error('AudioContext unavailable.');
@@ -438,26 +455,11 @@
     return decoded;
   }
 
-  function playDecodedBuffer(audioBuffer, token) {
-    return new Promise((resolve) => {
-      if (token !== runToken) { resolve(); return; }
-      const ctx = ensureAudioContext();
-      if (!ctx) { resolve(); return; }
-
-      try {
-        const src = ctx.createBufferSource();
-        src.buffer = audioBuffer;
-        src.connect(ctx.destination);
-        activeSourceNode = src;
-        src.onended = () => {
-          if (activeSourceNode === src) activeSourceNode = null;
-          resolve();
-        };
-        src.start(0);
-      } catch (_) {
-        resolve();
-      }
+  function stopScheduledSources() {
+    scheduledSources.forEach((src) => {
+      try { src.onended = null; src.stop(); } catch (_) {}
     });
+    scheduledSources.clear();
   }
 
   /* ------------------------------------------------------------------------
@@ -575,7 +577,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     FLUENT ENGLISH + STEM NORMALIZER & NATURAL CLAUSE CHUNKER
+     FLUENT ENGLISH + STEM NORMALIZER & SMART MERGED CHUNKER
      ------------------------------------------------------------------------ */
   function extractCleanText(node) {
     if (!node) return '';
@@ -599,32 +601,53 @@
     return !text ? '' : (/[.!?]$/.test(text) ? text : `${text}.`);
   }
 
-  function splitIntoFluentChunks(text, maxChars) {
+  // Fast first chunk (~150 chars at sentence boundary) for low time-to-first-audio,
+  // then larger packed passes (~360 chars for AI) so Kokoro flows across sentences continuously.
+  function splitIntoFluentChunks(text, isFirstBlock) {
     if (!text) return [];
-    const limit = maxChars || 190;
-    if (text.length <= limit) return [text];
+    const aiMode = isAIActive();
+    const firstMax = aiMode ? (isFirstBlock ? 150 : 350) : 185;
+    const nextMax = aiMode ? 360 : 195;
+    const intactSentenceMax = aiMode ? 235 : 195;
 
-    const sentences = text.replace(/([.!?]+)\s+/g, '$1\n').split('\n').map((s) => s.trim()).filter(Boolean);
+    if (text.length <= firstMax) return [text];
+
+    const sentences = text
+      .replace(/([.!?]+)\s+/g, '$1\n')
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     const out = [];
     let current = '';
+    const getLim = () => (out.length === 0 ? firstMax : nextMax);
 
     for (let i = 0; i < sentences.length; i++) {
       const piece = sentences[i];
-      if (current && (current.length + piece.length + 1) <= limit) {
+      const lim = getLim();
+
+      if (current && (current.length + piece.length + 1) <= lim) {
         current = `${current} ${piece}`;
         continue;
       }
-      if (current) out.push(current);
-      if (piece.length <= limit) {
+      if (current) {
+        out.push(current);
+        current = '';
+      }
+
+      const nextLim = getLim();
+      if (piece.length <= Math.max(nextLim, intactSentenceMax)) {
         current = piece;
         continue;
       }
+
       const clauses = piece.replace(/([;:,])\s+/g, '$1\n').split('\n');
       let buf = '';
       for (let j = 0; j < clauses.length; j++) {
         const c = clauses[j].trim();
         if (!c) continue;
-        if (buf && (buf.length + c.length + 1) > limit) {
+        const cLim = Math.max(getLim(), 160);
+        if (buf && (buf.length + c.length + 1) > cLim) {
           out.push(buf);
           buf = c;
         } else {
@@ -633,6 +656,7 @@
       }
       current = buf;
     }
+
     if (current) out.push(current);
     return out;
   }
@@ -640,11 +664,41 @@
   function appendBlock(queue, rawText, opts) {
     const clean = normalizeForSpeech(rawText, Boolean(opts && opts.stripLeadingNum));
     if (!clean) return;
-    const chunks = splitIntoFluentChunks(ensurePeriod(clean), 185);
-    const endPause = (opts && typeof opts.pauseAfterMs === 'number') ? opts.pauseAfterMs : 80;
+    const chunks = splitIntoFluentChunks(ensurePeriod(clean), Boolean(opts && opts.isFirstBlock));
+    const endPause = (opts && typeof opts.pauseAfterMs === 'number') ? opts.pauseAfterMs : 0;
     chunks.forEach((chunk, i) => {
       queue.push({ text: chunk, pauseAfterMs: i < chunks.length - 1 ? 0 : endPause });
     });
+  }
+
+  function packChoicesIntoQueue(queue, phrases) {
+    const aiMode = isAIActive();
+    const packMax = aiMode ? 350 : 190;
+    const chunkGap = aiMode ? 40 : 45;
+    let buf = '';
+
+    for (let i = 0; i < phrases.length; i++) {
+      const p = phrases[i];
+      if (!p) continue;
+      if (buf && (buf.length + p.length + 1) <= packMax) {
+        buf = `${buf} ${p}`;
+      } else {
+        if (buf) {
+          queue.push({ text: buf, pauseAfterMs: chunkGap });
+          buf = '';
+        }
+        if (p.length <= packMax) {
+          buf = p;
+        } else {
+          const sub = splitIntoFluentChunks(p, false);
+          for (let j = 0; j < sub.length - 1; j++) {
+            queue.push({ text: sub[j], pauseAfterMs: 0 });
+          }
+          buf = sub[sub.length - 1] || '';
+        }
+      }
+    }
+    if (buf) queue.push({ text: buf, pauseAfterMs: 0 });
   }
 
   function extractChoiceParts(row) {
@@ -665,20 +719,26 @@
   function buildQuestionQueue(flashView) {
     const queue = [];
     const qText = extractCleanText(flashView.querySelector('.slide-question'));
-    if (qText) appendBlock(queue, qText, { stripLeadingNum: true, pauseAfterMs: 170 });
+    const hasChoices = settings.readChoices && flashView.querySelectorAll('.choice-row').length > 0;
+    if (qText) {
+      appendBlock(queue, qText, {
+        stripLeadingNum: true,
+        isFirstBlock: true,
+        pauseAfterMs: hasChoices ? (isAIActive() ? 80 : 90) : 0
+      });
+    }
 
-    if (settings.readChoices) {
+    if (hasChoices) {
       const rows = Array.from(flashView.querySelectorAll('.choice-row'));
-      rows.forEach((row, idx) => {
+      const phrases = [];
+      rows.forEach((row) => {
         const parts = extractChoiceParts(row);
         if (!parts || !parts.body) return;
         const spoken = normalizeForSpeech(parts.body, false);
         if (!spoken) return;
-        const phrase = parts.letter ? `${parts.letter}: ${ensurePeriod(spoken)}` : ensurePeriod(spoken);
-        const chunks = splitIntoFluentChunks(phrase, 185);
-        const gap = idx < rows.length - 1 ? 75 : 0;
-        chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : gap }));
+        phrases.push(parts.letter ? `${parts.letter}: ${ensurePeriod(spoken)}` : ensurePeriod(spoken));
       });
+      packChoicesIntoQueue(queue, phrases);
     }
     return queue;
   }
@@ -686,8 +746,10 @@
   function buildAnswerQueue(flashView) {
     const queue = [];
     const correctRows = Array.from(flashView.querySelectorAll('.choice-row.is-correct'));
+    const ansGap = isAIActive() ? 90 : 100;
 
     if (correctRows.length > 0) {
+      const ansPhrases = [];
       correctRows.forEach((row, idx) => {
         const parts = extractChoiceParts(row);
         if (!parts || !parts.body) return;
@@ -696,17 +758,21 @@
         const prefix = idx === 0
           ? (parts.letter ? `The answer is ${parts.letter}: ` : 'The answer is: ')
           : (parts.letter ? `And ${parts.letter}: ` : '');
-        const chunks = splitIntoFluentChunks(ensurePeriod(`${prefix}${spoken}`), 185);
-        chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : 170 }));
+        ansPhrases.push(ensurePeriod(`${prefix}${spoken}`));
       });
+      if (ansPhrases.length > 0) {
+        const joined = ansPhrases.join(' ');
+        const chunks = splitIntoFluentChunks(joined, true);
+        chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : ansGap }));
+      }
     } else {
       const directBox = flashView.querySelector('.direct-answer-box');
       if (directBox && isElemVisible(directBox)) {
         const directText = extractCleanText(directBox.querySelector('.direct-answer-text') || directBox);
         const spoken = normalizeForSpeech(directText, false);
         if (spoken) {
-          const chunks = splitIntoFluentChunks(ensurePeriod(`Answer: ${spoken}`), 185);
-          chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : 170 }));
+          const chunks = splitIntoFluentChunks(ensurePeriod(`Answer: ${spoken}`), true);
+          chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : ansGap }));
         }
       }
     }
@@ -715,8 +781,10 @@
       const expBox = flashView.querySelector('.explanation-box');
       if (expBox && isElemVisible(expBox)) {
         const expText = extractCleanText(expBox.querySelector('.explanation-text') || expBox);
-        if (expText) appendBlock(queue, expText, { stripLeadingNum: false, pauseAfterMs: 0 });
+        if (expText) appendBlock(queue, expText, { stripLeadingNum: false, isFirstBlock: false, pauseAfterMs: 0 });
       }
+    } else if (queue.length > 0) {
+      queue[queue.length - 1].pauseAfterMs = 0;
     }
     return queue;
   }
@@ -761,7 +829,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     SPEECH RUNNER (PIPELINED KOKORO AI + STRICT ENGLISH BROWSER FALLBACK)
+     GAPLESS SPEECH RUNNER (3-CHUNK PREFETCH + WEB AUDIO TIMELINE)
      ------------------------------------------------------------------------ */
   function clearTimers() {
     if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
@@ -786,10 +854,18 @@
     runToken++;
     clearTimers();
     currentUtterance = null;
-    if (activeSourceNode) {
-      try { activeSourceNode.onended = null; activeSourceNode.stop(); } catch (_) {}
-      activeSourceNode = null;
+    stopScheduledSources();
+
+    if (aiWorker) {
+      try { aiWorker.postMessage({ type: 'cancel', minToken: runToken }); } catch (_) {}
     }
+    aiPending.forEach((p, id) => {
+      if (p.token < runToken) {
+        aiPending.delete(id);
+        p.resolve(null);
+      }
+    });
+
     if (activeAudio) {
       try { activeAudio.pause(); activeAudio.src = ''; } catch (_) {}
       activeAudio = null;
@@ -798,13 +874,6 @@
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
     setSpeakingState(false);
-  }
-
-  function waitMs(ms, token) {
-    return new Promise((resolve) => {
-      if (ms <= 0 || token !== runToken) { resolve(); return; }
-      pauseTimer = setTimeout(resolve, ms);
-    });
   }
 
   function runBrowserQueue(queue, token) {
@@ -916,33 +985,69 @@
         if (token !== runToken) return;
       }
 
+      const ctx = ensureAudioContext();
+      if (!ctx) throw new Error('AudioContext unavailable.');
+      if (ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (_) {}
+      }
+
       setSpeakingState(true, '\u23F9 Stop');
 
-      // Look-ahead pipelining: synthesize chunk i+1 while chunk i is playing
-      let nextPromise = synthesizeAIChunk(queue[0].text, voiceId, speed);
+      // 3-chunk look-ahead prefetch window (keeps Kokoro worker ahead of playback)
+      const synthPromises = new Array(queue.length);
+      let prefetchedUpTo = -1;
+      const topUpPrefetch = (fromIdx) => {
+        const target = Math.min(queue.length - 1, fromIdx + PREFETCH_AHEAD);
+        while (prefetchedUpTo < target) {
+          prefetchedUpTo++;
+          synthPromises[prefetchedUpTo] = synthesizeAIChunk(
+            queue[prefetchedUpTo].text,
+            voiceId,
+            speed,
+            token
+          );
+        }
+      };
+
+      topUpPrefetch(0);
+
+      // Gapless Web Audio timeline scheduling (sample-accurate transitions)
+      let nextStartTime = 0;
+      let lastSourceDone = null;
 
       for (let i = 0; i < queue.length; i++) {
         if (token !== runToken) return;
-        const audioBuf = await nextPromise;
-        if (token !== runToken) return;
+        topUpPrefetch(i);
 
-        if (i + 1 < queue.length) {
-          nextPromise = synthesizeAIChunk(queue[i + 1].text, voiceId, speed);
-        }
+        const audioBuf = await synthPromises[i];
+        if (!audioBuf || token !== runToken) return;
 
-        await playDecodedBuffer(audioBuf, token);
-        if (token !== runToken) return;
+        const now = ctx.currentTime;
+        const startAt = nextStartTime > now + 0.01 ? nextStartTime : now + 0.015;
+        const gapSec = i < queue.length - 1 ? ((queue[i].pauseAfterMs || 0) / 1000) : 0;
 
-        if (i + 1 < queue.length && queue[i].pauseAfterMs > 0) {
-          await waitMs(queue[i].pauseAfterMs, token);
-        }
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(ctx.destination);
+        scheduledSources.add(src);
+
+        const donePromise = new Promise((resolve) => {
+          src.onended = () => {
+            scheduledSources.delete(src);
+            resolve();
+          };
+        });
+
+        src.start(startAt);
+        nextStartTime = startAt + audioBuf.duration + gapSec;
+        lastSourceDone = donePromise;
       }
 
-      if (token === runToken) {
-        setSpeakingState(false);
-      }
+      if (lastSourceDone) await lastSourceDone;
+      if (token === runToken) setSpeakingState(false);
     } catch (err) {
       if (token !== runToken) return;
+      stopScheduledSources();
       notify('AI Voice unavailable right now - using English Browser Voice.');
       if (hasBrowserTTS) {
         setSpeakingState(true, '\u23F9 Stop');
@@ -958,7 +1063,7 @@
     stopSpeech();
     if ((!queue || queue.length === 0) && sounds.length === 0) return;
 
-    const useAI = settings.engine === 'ai' && canUseAI;
+    const useAI = isAIActive();
     if (useAI) ensureAudioContext();
 
     const token = runToken;
@@ -984,7 +1089,7 @@
     const flashView = document.getElementById('flashView');
     if (!flashView || !isElemVisible(flashView)) return;
     if (isSpeaking) { stopSpeech(); return; }
-    if (settings.engine === 'ai' && canUseAI) ensureAudioContext();
+    if (isAIActive()) ensureAudioContext();
     const revealed = isSlideRevealed(flashView);
     const queue = revealed ? buildAnswerQueue(flashView) : buildQuestionQueue(flashView);
     const sounds = revealed ? [] : await findSlideSoundUrls();
@@ -1313,10 +1418,10 @@
 
     ui.btnTest.addEventListener('click', () => {
       if (isSpeaking) { stopSpeech(); return; }
-      if (settings.engine === 'ai' && canUseAI) ensureAudioContext();
+      if (isAIActive()) ensureAudioContext();
       const sample = [];
-      appendBlock(sample, 'Which of the following is the standard acceleration due to gravity in English units?', { pauseAfterMs: 160 });
-      appendBlock(sample, 'The answer is B: 32.2 fps\u00B2.', { pauseAfterMs: 0 });
+      appendBlock(sample, 'Which of the following is the standard acceleration due to gravity in English units?', { isFirstBlock: true, pauseAfterMs: 80 });
+      appendBlock(sample, 'The answer is B: 32.2 fps\u00B2.', { isFirstBlock: false, pauseAfterMs: 0 });
       speakQueue(sample);
     });
 
