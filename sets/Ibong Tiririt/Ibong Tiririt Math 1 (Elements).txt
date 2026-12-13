@@ -504,7 +504,7 @@ b. Check-in pay
 c. Featherbedding
 d. Moonlighting
 
-ANS: C
+ANS: A
 
 63. The difference between what a negotiable paper is worth in the future and its present worth is known as:
 a. Book value
@@ -702,7 +702,7 @@ b. The activation energy is less
 c. The molecules collide more frequently
 d. Both b) and c) above
 
-ANS: C
+ANS: D
 
 87. Which one of the following statements regarding organic substances is false?
 a. Organic matter is generally stable at very high temperatures
@@ -805,7 +805,7 @@ b. Return on investment
 c. Breakeven
 d. Capital recovery
 
-ANS: D
+ANS: A
 
 99. If f″(x₁) = 0, then the point (x₁, y₁) is called:
 a. Minimum point
