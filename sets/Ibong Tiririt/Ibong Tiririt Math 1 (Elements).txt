@@ -18,16 +18,7 @@ d. A straight line
 ANS: D
 y = mx + b is the slope-intercept form of the equation of a straight line. Thus, y = a1 + a2x describes a straight line.
 
-3. The equation y = a1 + a2x is an algebraic expression for which of the following choices?
-a. A cosine expansion series
-b. A circle in polar form
-c. Projectile motion
-d. A straight line
-
-ANS: D
-y = mx + b is the slope-intercept form of the equation of a straight line. Thus, y = a1 + a2x describes a straight line.
-
-4. What is the acid test ratio?
+3. What is the acid test ratio?
 a. The ratio of owner's equity to total current liabilities
 b. The ratio of all assets to actual current liabilities
 c. The ratio of current assets (exclusive of inventory) to the total current liabilities
@@ -35,7 +26,7 @@ d. The ratio of gross margin to operating, sales, and administrative expenses
 
 ANS: C
 
-5. How do call an energy required to move 1 Coulomb of charge through an element.
+4. How do you call the energy required to move 1 Coulomb of charge through an element?
 a. Current
 b. Voltage
 c. Power
@@ -44,7 +35,7 @@ d. Resonance
 ANS: B
 V = dw/dq where q = charge in C, w = energy in Joules
 
-6. This is a number sequence where the succeeding term is obtained by adding the last pair of preceding terms such as the sequence (1, 1, 2, 3, 5, 8 …). How do you call this number sequence?
+5. This is a number sequence where the succeeding term is obtained by adding the last pair of preceding terms such as the sequence (1, 1, 2, 3, 5, 8 …). How do you call this number sequence?
 a. Euler's number
 b. Fermat number
 c. Fibonacci number
@@ -52,7 +43,7 @@ d. Fourier series
 
 ANS: C
 
-7. If the roots of an equation are zero, then, how do you classify the solutions?
+6. If the roots of an equation are zero, then how do you classify the solutions?
 a. Extraneous solutions
 b. Trivial solutions
 c. Conditional solutions
@@ -60,7 +51,7 @@ d. Ambiguous solutions
 
 ANS: B
 
-8. In electricity, how do you call the rate of charge flow?
+7. In electricity, how do you call the rate of charge flow?
 a. Potential difference
 b. Current
 c. Voltage
@@ -68,7 +59,7 @@ d. Power
 
 ANS: B
 
-9. This law in electrical circuits states, "The algebraic sum of currents entering a node (or a closed boundary) is zero". How do you call this law?
+8. This law in electrical circuits states, "The algebraic sum of currents entering a node (or a closed boundary) is zero." How do you call this law?
 a. Kirchhoff's current law
 b. Ohm's current law
 c. Kirchhoff's voltage law
@@ -76,7 +67,7 @@ d. Ohm's voltage law
 
 ANS: A
 
-10. This law in electrical circuits states, "The algebraic sum of all voltages around a closed path (or loop) is zero". How do you call this law?
+9. This law in electrical circuits states, "The algebraic sum of all voltages around a closed path (or loop) is zero." How do you call this law?
 a. Kirchhoff's current law
 b. Ohm's current law
 c. Kirchhoff's voltage law
@@ -84,7 +75,7 @@ d. Ohm's voltage law
 
 ANS: C
 
-11. In electrical, what is the SI unit of conductance?
+10. In electrical, what is the SI unit of conductance?
 a. Ohm
 b. Mho
 c. Siemens
@@ -92,7 +83,7 @@ d. Ampere
 
 ANS: C
 
-12. Which of the following is the equivalent of 1 Ampere?
+11. Which of the following is the equivalent of 1 Ampere?
 a. 1 Coulomb per second
 b. 1 Joule per Coulomb
 c. 1 Volt per Ampere
@@ -104,7 +95,7 @@ ANS: A
 1 Volt = 1 Joule/Coulomb
 1 Ampere = 1 Coulomb per second
 
-13. This is the process of expressing a polynomial as the product of another polynomial or monomial of lower degree. What is this mathematical process?
+12. This is the process of expressing a polynomial as the product of another polynomial or monomial of lower degree. What is this mathematical process?
 a. Decomposition
 b. Rationalization
 c. Factoring
@@ -112,7 +103,7 @@ d. Polynomial damping
 
 ANS: C
 
-14. This is a point where the concavity of a curve changes or when the slope of the curve is neither increasing nor decreasing. What is this point commonly called?
+13. This is a point where the concavity of a curve changes or where the slope of the curve is neither increasing nor decreasing. What is this point commonly called?
 a. Maximum point
 b. Minimum point
 c. Point of tangency
@@ -120,7 +111,7 @@ d. Point of inflection
 
 ANS: D
 
-15. How do you call the axis of the hyperbola that passes through the center, the foci and vertices?
+14. How do you call the axis of the hyperbola that passes through the center, the foci and vertices?
 a. Transverse axis
 b. Conjugate axis
 c. Asymptotic axis
@@ -128,7 +119,7 @@ d. Major axis
 
 ANS: A
 
-16. What is a number, which could not be expressed as a quotient of two integers?
+15. What is a number which cannot be expressed as a quotient of two integers?
 a. Natural
 b. Rational
 c. Irrational
@@ -136,7 +127,7 @@ d. Surd
 
 ANS: C
 
-17. How do you call the opposite of the prefix nano?
+16. How do you call the opposite of the prefix nano?
 a. Peta
 b. Tera
 c. Giga
@@ -144,7 +135,7 @@ d. Hexa
 
 ANS: C
 
-18. What do you call a triangle having three unequal sides?
+17. What do you call a triangle having three unequal sides?
 a. Obtuse
 b. Oblique
 c. Scalene
@@ -152,7 +143,7 @@ d. Isosceles
 
 ANS: C
 
-19. How do you call the distance of a point from the y-axis?
+18. How do you call the distance of a point from the y-axis?
 a. Polar distance
 b. Coordinate
 c. Abscissa
@@ -160,7 +151,7 @@ d. Ordinate
 
 ANS: C
 
-20. This is the measure of central tendency defined as the most frequent score. How do you call this measure of central tendency?
+19. This is the measure of central tendency defined as the most frequent score. How do you call this measure of central tendency?
 a. Median
 b. Mode
 c. Mean
@@ -168,15 +159,15 @@ d. Deviation
 
 ANS: B
 
-21. Which of the following is the equivalent of 1 mil?
+20. Which of the following is the equivalent of 1 mil?
 a. One-tenth of an inch
 b. One-thousandth of an inch
-c. One millionth of an inch
+c. One-millionth of an inch
 d. One-half of an inch
 
 ANS: B
 
-22. A polygon with ten sides is said to be:
+21. A polygon with ten sides is said to be:
 a. Dodecagon
 b. Decagon
 c. Decahedron
@@ -184,7 +175,7 @@ d. Dodecahedron
 
 ANS: B
 
-23. Any number expressed in place-value notation with base 12 is known as:
+22. Any number expressed in place-value notation with base 12 is known as:
 a. Duodecimal
 b. Deontic
 c. Decile
@@ -192,7 +183,7 @@ d. Dedekind
 
 ANS: A
 
-24. Another name for derivative is said to be:
+23. Another name for derivative is said to be:
 a. Differential manifold
 b. Partial derivative
 c. Differential form
@@ -200,7 +191,7 @@ d. Differential coefficient
 
 ANS: D
 
-25. Another term for rhombus is said to be:
+24. Another term for rhombus is said to be:
 a. Dichotomy
 b. Diamond
 c. Cyclic quadrilateral
@@ -208,7 +199,7 @@ d. Bi-rectangular
 
 ANS: B
 
-26. A prefix denoting a multiple of ten times any of the physical units of the system international.
+25. A prefix denoting a multiple of ten times any of the physical units of the International System.
 a. Deka
 b. Nano
 c. Hecto
@@ -216,7 +207,7 @@ d. Exa
 
 ANS: A
 
-27. The father of plane geometry.
+26. The father of plane geometry.
 a. Euclid
 b. Pythagoras
 c. Aristotle
@@ -224,7 +215,7 @@ d. Galileo
 
 ANS: A
 
-28. This is the case of a solution of a plane triangle where the given data leads to two solutions. How do you call this case?
+27. This is the case of a solution of a plane triangle where the given data leads to two solutions. How do you call this case?
 a. Ambiguous case
 b. Quadratic case
 c. Extraneous case
@@ -232,7 +223,7 @@ d. Conditional case
 
 ANS: A
 
-29. It is a type of polygon in which each interior angle must be less than or equal to 180°, and all vertices 'point outwards' away from the interior. How do you call this polygon?
+28. It is a type of polygon in which each interior angle must be less than or equal to 180°, and all vertices "point outwards" away from the interior. How do you call this polygon?
 a. Concave polygon
 b. Convex polygon
 c. Regular polygon
@@ -240,7 +231,7 @@ d. Irregular polygon
 
 ANS: B
 
-30. It is a series of equal payments occurring at equal intervals of time where the first payment is made after several periods, after the beginning of the payment. How do you call this payment?
+29. It is a series of equal payments occurring at equal intervals of time where the first payment is made after several periods, after the beginning of the payment. How do you call this payment?
 a. Deferred annuity
 b. Delayed annuity
 c. Progressive annuity
@@ -248,7 +239,7 @@ d. Simple annuity
 
 ANS: A
 
-31. What do you think is the negotiation of wage rates, conditions of employment, etc. by representatives of the labor force and management?
+30. What do you think is the negotiation of wage rates, conditions of employment, etc. by representatives of the labor force and management?
 a. Union trade
 b. Union rally
 c. Collective bargaining
@@ -256,7 +247,7 @@ d. Cooperative
 
 ANS: C
 
-32. How do you call a type of bond where the corporation's owner name is recorded and the interest is paid periodically to the owners without their asking for it?
+31. How do you call a type of bond where the corporation's owner name is recorded and the interest is paid periodically to the owners without their asking for it?
 a. Registered bond
 b. Preferred bond
 c. Incorporator's bond
@@ -264,7 +255,7 @@ d. Bail bond
 
 ANS: A
 
-33. How do you call the integral of any quotient whose numerator is the differential of the denominator?
+32. How do you call the integral of any quotient whose numerator is the differential of the denominator?
 a. Co-logarithm
 b. Logarithm
 c. Product
@@ -272,7 +263,7 @@ d. Derivative
 
 ANS: B
 
-34. What is a regular polygon that has 27 diagonals?
+33. What is a regular polygon that has 27 diagonals?
 a. Nonagon
 b. Hexagon
 c. Pentagon
@@ -280,7 +271,7 @@ d. Heptagon
 
 ANS: A
 
-35. How do you call the formula used to compute the value of n factorial, which is in symbolic form (n!), where n is large number?
+34. How do you call the formula used to compute the value of n factorial, which is in symbolic form (n!), where n is a large number?
 a. Matheson formula
 b. Diophantine formula
 c. Richardson-Duchman formula
@@ -288,7 +279,7 @@ d. Stirling's Approximation
 
 ANS: D
 
-36. What is the reason why an ivory soap floats in water?
+35. What is the reason why an ivory soap floats in water?
 a. All matter has mass
 b. The specific gravity of ivory soap is greater than that of water
 c. The density of ivory soap is unity
@@ -296,7 +287,7 @@ d. The specific gravity of ivory soap is less than that of water
 
 ANS: D
 
-37. When two planes intersect with each other, the amount of divergence between the two planes is expressed by measuring the:
+36. When two planes intersect with each other, the amount of divergence between the two planes is expressed by measuring the:
 a. Reflex angle
 b. Dihedral angle
 c. Polyhedral angle
@@ -304,7 +295,7 @@ d. Plane angle
 
 ANS: B
 
-38. What do you think is the output or sales at which income is insufficient to equal operating cost?
+37. What do you think is the output or sales at which income is insufficient to equal operating cost?
 a. Break even point
 b. Depreciation
 c. Investment
@@ -312,7 +303,7 @@ d. Cash flow
 
 ANS: A
 
-39. What is an estimate of assets' net market value at the end of its estimated life?
+38. What is an estimate of assets' net market value at the end of its estimated life?
 a. Book value
 b. Depreciation
 c. Salvage value
@@ -320,7 +311,7 @@ d. Cash flow
 
 ANS: C
 
-40. What do you think is the lessening of the value of an asset due to a decrease in the quantity available as a coal, oil and timber in forests?
+39. What do you think is the lessening of the value of an asset due to a decrease in the quantity available, as in coal, oil and timber in forests?
 a. Depletion
 b. Amortization
 c. Depreciation
@@ -328,7 +319,7 @@ d. Investment
 
 ANS: A
 
-41. What can you say about the present worth of all depreciation over the economic life of the item?
+40. What can you say about the present worth of all depreciation over the economic life of the item?
 a. Maintenance
 b. Capital recovery
 c. Depreciation recovery
@@ -336,7 +327,7 @@ d. Annuity
 
 ANS: C
 
-42. What do you think is the provision in the contract that indicates the possible adjustment of material cost and labor cost?
+41. What do you think is the provision in the contract that indicates the possible adjustment of material cost and labor cost?
 a. Secondary clause
 b. Specification
 c. Escalatory clause
@@ -344,7 +335,7 @@ d. General provision
 
 ANS: C
 
-43. This is the process of determining the value of certain property for specific reasons. Guess, what is this?
+42. This is the process of determining the value of certain property for specific reasons. Guess, what is this?
 a. Amortization
 b. Investment
 c. Appraisal
@@ -352,7 +343,7 @@ d. Depreciation
 
 ANS: C
 
-44. How do you call those products or services that are directly used by people to satisfy their wants?
+43. How do you call those products or services that are directly used by people to satisfy their wants?
 a. Consumer goods and services
 b. Producer goods and services
 c. Necessity products and services
@@ -360,7 +351,7 @@ d. Luxury products and services
 
 ANS: A
 
-45. These are used to produce consumer goods and services. Guess, what are these?
+44. These are used to produce consumer goods and services. Guess, what are these?
 a. Consumer goods and services
 b. Producer goods and services
 c. Necessity products and services
@@ -368,7 +359,7 @@ d. Luxury products and services
 
 ANS: B
 
-46. What do you think are those products or services that are required to support human life and activities that will be purchased in somewhat the same quantity even though the price varies considerably?
+45. What do you think are those products or services that are required to support human life and activities that will be purchased in somewhat the same quantity even though the price varies considerably?
 a. Consumer goods and services
 b. Producer goods and services
 c. Necessity products and services
@@ -376,7 +367,7 @@ d. Luxury products and services
 
 ANS: C
 
-47. How do you call a cylinder with elliptical cross section?
+46. How do you call a cylinder with elliptical cross section?
 a. Ellipsoid
 b. Cylindroid
 c. Hyperboloid
@@ -384,7 +375,7 @@ d. Paraboloid
 
 ANS: B
 
-48. How do you call a market whereby there is only one buyer of an item for which there are no good substitutes?
+47. How do you call a market whereby there is only one buyer of an item for which there are no good substitutes?
 a. Monopoly
 b. Monopsony
 c. Oligopoly
@@ -392,7 +383,7 @@ d. Oligopsony
 
 ANS: B
 
-49. Which statement about a charge placed on a dielectric material is true?
+48. Which statement about a charge placed on a dielectric material is true?
 a. The charge increases the conductivity of the material
 b. The charge is confined to the region in which the charge was placed
 c. The charge is immediately lost to the atmosphere
@@ -401,7 +392,7 @@ d. The charge is instantly carried to the material's surface
 ANS: B
 In a dielectric, all charges are attached to specific atoms or molecules.
 
-50. Which of the following is not a property of magnetic field lines?
+49. Which of the following is not a property of magnetic field lines?
 a. Magnetic field lines have no beginnings and no ends
 b. The lines cross themselves only at right angles
 c. The lines intersect surfaces of equal intensity at right angles
@@ -410,7 +401,7 @@ d. The field is stronger where the lines are closer together
 ANS: B
 Magnetic field lines do not cross. Their direction at any given point is unique.
 
-51. Tesla is a unit of which of the following?
+50. Tesla is a unit of which of the following?
 a. Magnetic induction
 b. Inductance
 c. Capacitance
@@ -418,7 +409,7 @@ d. Magnetic flux
 
 ANS: A
 
-52. What is a pole pitch?
+51. What is a pole pitch?
 a. The angle at which the pole windings are wound
 b. The space on the stator allocated to two poles
 c. The space on the stator allocated to one pole
@@ -427,23 +418,23 @@ d. The mica used to insulate the poles from each other
 ANS: C
 Pole pitch is defined as the periphery of the armature divided by the number of poles. Thus, it is the space on the stator allocated to one pole.
 
-53. How do you call a polygon with 10 000 sides?
+52. How do you call a polygon with 10 000 sides?
 a. Hectogon
-b. Chilliagon
+b. Chiliagon
 c. Myriagon
 d. Octacontagon
 
 ANS: C
 
-54. Any line segment joining a vertex of a triangle to a point on the opposite side is called as:
+53. Any line segment joining a vertex of a triangle to a point on the opposite side is called:
 a. Newton line
 b. Secant
 c. Cevian
-d. Euclidian line
+d. Euclidean line
 
 ANS: C
 
-55. It is any influence capable of producing a change in the motion of an object.
+54. It is any influence capable of producing a change in the motion of an object.
 a. Force
 b. Acceleration
 c. Friction
@@ -451,7 +442,7 @@ d. Velocity
 
 ANS: A
 
-56. How do you call the amount needed at the beginning of operations and permits the enterprise to begin functioning before it receives any income from the sales of its product or service.
+55. How do you call the amount needed at the beginning of operations that permits the enterprise to begin functioning before it receives any income from the sales of its product or service?
 a. Initial working capital
 b. Regular working capital
 c. Equity
@@ -459,7 +450,7 @@ d. Annuity
 
 ANS: A
 
-57. In the problem of writing the equation of a certain curve with respect to another axes in which the new axes are parallel to the original axes and similarly directed is known as:
+56. The problem of writing the equation of a certain curve with respect to other axes, in which the new axes are parallel to the original axes and similarly directed, is known as:
 a. Translation of axes
 b. Reversal of axes
 c. Notation of axes
@@ -467,7 +458,7 @@ d. Relocation of axes
 
 ANS: A
 
-58. How do you call a ring shaped surface or solid obtained by rotating a circle about a coplanar line that does not intersect?
+57. How do you call a ring-shaped surface or solid obtained by rotating a circle about a coplanar line that does not intersect it?
 a. Torus
 b. Annulus
 c. Circoloid
@@ -475,7 +466,7 @@ d. Annular
 
 ANS: A
 
-59. If the eccentricity is less than one, then curve is known as:
+58. If the eccentricity is less than one, then the curve is known as:
 a. Ellipse
 b. Hyperbola
 c. Parabola
@@ -483,7 +474,7 @@ d. Circle
 
 ANS: A
 
-60. What can you say to the following statement: "the volume of a circular cylinder is equal to the product of its base and altitude."?
+59. What can you say about the following statement: "The volume of a circular cylinder is equal to the product of its base and altitude."?
 a. Postulate
 b. Corollary
 c. Theorem
@@ -491,7 +482,7 @@ d. Axiom
 
 ANS: C
 
-61. What is the study of the properties of figures of three dimensions?
+60. What is the study of the properties of figures of three dimensions?
 a. Physics
 b. Solid geometry
 c. Plane geometry
@@ -499,7 +490,7 @@ d. Trigonometry
 
 ANS: B
 
-62. A type of bond, without any security behind them except a promise to pay by the issuing corporation is known as:
+61. A type of bond without any security behind it except a promise to pay by the issuing corporation is known as:
 a. Collateral trust bond
 b. Mortgage bond
 c. Debenture bond
@@ -507,15 +498,15 @@ d. Joint bond
 
 ANS: C
 
-63. A situation whereby payment is made for work not done. The term also applies to the case where more workers are used than a reasonable requirement for efficient operation.
+62. A situation whereby payment is made for work not done. The term also applies to the case where more workers are used than a reasonable requirement for efficient operation.
 a. Downtime pay
-b. Check-in-pay
-c. Feather bidding
-d. Moon lighting
+b. Check-in pay
+c. Featherbedding
+d. Moonlighting
 
 ANS: C
 
-64. The difference between what a negotiable paper is worth in the future and its present worth is known as:
+63. The difference between what a negotiable paper is worth in the future and its present worth is known as:
 a. Book value
 b. Salvage value
 c. Sunk value
@@ -523,7 +514,7 @@ d. Discount
 
 ANS: D
 
-65. The temperature to which the air must be cooled at constant temperature to produce saturation.
+64. The temperature to which the air must be cooled at constant pressure to produce saturation.
 a. Absolute temperature
 b. 273 K
 c. Dew point
@@ -531,7 +522,7 @@ d. Critical temperature
 
 ANS: C
 
-66. A net force that will give to a mass of one gram an acceleration of 1 cm/s² is said to be:
+65. A net force that will give to a mass of one gram an acceleration of 1 cm/s² is said to be:
 a. Newton
 b. Ergs
 c. Kilogram force
@@ -539,7 +530,7 @@ d. Dyne
 
 ANS: D
 
-67. A change in position, specified by a length and a direction is said to be:
+66. A change in position, specified by a length and a direction, is said to be:
 a. Displacement
 b. Acceleration
 c. Velocity
@@ -547,7 +538,7 @@ d. Dynamic equilibrium
 
 ANS: A
 
-68. The process of one substance mixing with another because of molecular motion is known as:
+67. The process of one substance mixing with another because of molecular motion is known as:
 a. Adhesion
 b. Diffusion
 c. Cohesion
@@ -555,7 +546,7 @@ d. Confusion
 
 ANS: B
 
-69. Those costs that arise at the result of a change in operations or policy or it is the ratio of a small increment cost and a small increment of output.
+68. Those costs that arise as the result of a change in operations or policy, or the ratio of a small increment of cost to a small increment of output.
 a. Increment cost
 b. Differential cost
 c. Marginal cost
@@ -563,15 +554,15 @@ d. Promotion cost
 
 ANS: B
 
-70. The index that gives the rate earned per share based on current price per share is called as:
-a. Price-earning ratio
+69. The index that gives the rate earned per share based on current price per share is called:
+a. Price-earnings ratio
 b. Operating expense ratio
 c. Dividend yield
 d. Equity ratio
 
 ANS: C
 
-71. A regular polyhedron having 12 regular pentagons is called as:
+70. A regular polyhedron having 12 regular pentagons is called:
 a. Icosahedron
 b. Octahedron
 c. Dodecahedron
@@ -579,15 +570,15 @@ d. Tetrahedron
 
 ANS: C
 
-72. Two angles whose sum is 360° is called:
+71. Two angles whose sum is 360° are called:
 a. Explementary angles
-b. Complimentary angles
+b. Complementary angles
 c. Supplementary angles
 d. Elementary angles
 
 ANS: A
 
-73. What is an annuity?
+72. What is an annuity?
 a. The future worth of a present amount
 b. A series of uniform amounts over a period of time
 c. The present worth of a future amount
@@ -595,7 +586,7 @@ d. An annual repayment of a loan
 
 ANS: B
 
-74. When using net present worth calculations to compare two projects, which of the following could invalidate the calculation?
+73. When using net present worth calculations to compare two projects, which of the following could invalidate the calculation?
 a. Use of the same discount rate for each period
 b. Differences in the magnitudes of the projects
 c. Evaluating over different time periods
@@ -604,7 +595,7 @@ d. Mutually exclusive projects
 ANS: C
 a), b) and d) are all problems with internal rate of return calculations that net present worth handles nicely. However, the net present worth of two projects must be calculated for the same time period.
 
-75. What must two investments with the same present worth and unequal lives have?
+74. What must two investments with the same present worth and unequal lives have?
 a. Different equivalent uniform annual cash flows
 b. Identical salvage values
 c. Different salvage values
@@ -612,33 +603,33 @@ d. Identical equivalent uniform annual cash flows
 
 ANS: A
 
-76. Which of the following is true regarding the minimum attractive rate of return used in judging proposed investments?
+75. Which of the following is true regarding the minimum attractive rate of return used in judging proposed investments?
 a. It is much smaller than the interest rate used to discount expected cash flows from investments
 b. It is frequently a policy decision made by an organization's management
-c. It is larger than the interest rate used to discount expected cash flow from investments
+c. It is larger than the interest rate used to discount expected cash flows from investments
 d. It is not relevant in engineering economy studies
 
 ANS: B
 
-77. Which of the following situations has a conventional cash flow so that an internal rate of return can be safely calculated and used?
+76. Which of the following situations has a conventional cash flow so that an internal rate of return can be safely calculated and used?
 a. Your company undertakes a mining project in which the land must be reclaimed at the end of the project.
 b. You invest in a safe dividend stock and receive dividends each year.
-c. You lease a car and pay by the month
+c. You lease a car and pay by the month.
 d. Your company invests heavily in a new product that will generate profits for two years. To keep profits high for 10 years, the company plans to reinvest heavily after two years.
 
 ANS: B
 The situation in choice b) has a negative cash flow, one sign change, then positive cash flow. Thus, it is the only situation that has a conventional cash flow so that an IRR can be safely calculated and used.
 
-78. The economic order quantity (EOQ) is defined as the order quantity which minimizes the inventory cost per unit time. Which of the following is not an assumption of the basic EOQ model with no shortages?
+77. The economic order quantity (EOQ) is defined as the order quantity which minimizes the inventory cost per unit time. Which of the following is not an assumption of the basic EOQ model with no shortages?
 a. Reordering is done when the inventory is zero
 b. There is an upper bound on the quantity ordered
 c. The entire reorder quantity is delivered instantaneously
 d. The demand rate is uniform and constant
 
 ANS: B
-EOQ = √(2aK/h), where a = the constant depletion rate (items per unit time); K = the fixed cost per order; h = the inventory storage cost (Pesos per item per unit time). Thus, there is no upper bound on the quantity ordered.
+EOQ = √(2aK/h), where a = the constant depletion rate (items per unit time); K = the fixed cost per order; h = the inventory storage cost (pesos per item per unit time). Thus, there is no upper bound on the quantity ordered.
 
-79. Which of the following events will cause the optimal lot size, given by the classic EOQ model with no shortages, to increase?
+78. Which of the following events will cause the optimal lot size, given by the classic EOQ model with no shortages, to increase?
 a. A decrease in inventory carrying cost
 b. A decrease in demand
 c. An increase in demand
@@ -647,7 +638,7 @@ d. a) or c) above
 ANS: D
 EOQ = √(2aK/h). Thus, a decrease in inventory carrying cost, h, or an increase in demand, a, will cause the optimal lot size to increase.
 
-80. What is a borrower of a particular loan almost always required to do during repayment?
+79. What is a borrower of a particular loan almost always required to do during repayment?
 a. Pay exactly the same amount of principal each payment
 b. Repay the loan over an agreed-upon amount of time
 c. Pay exactly the same amount of interest each payment
@@ -655,7 +646,7 @@ d. Pay the interest only whenever failure to pay the principal
 
 ANS: B
 
-81. How do you classify work-in-process?
+80. How do you classify work-in-process?
 a. A liability
 b. An expense
 c. A revenue
@@ -664,7 +655,7 @@ d. An asset
 ANS: D
 Work-in-process is included in the working fund investments. The working fund investments is an asset not subjected to depreciation.
 
-82. What is the indirect product cost (IPC) spending variance?
+81. What is the indirect product cost (IPC) spending variance?
 a. The IPC volume adjusted budget minus the total IPC absorbed
 b. The IPC volume adjusted budget [fixed + volume (variable IPC rate)]
 c. The difference between actual IPC and IPC volume adjusted budget
@@ -672,7 +663,7 @@ d. The difference between actual IPC and IPC absorbed
 
 ANS: C
 
-83. A leak from a faucet comes out in separate drops. Which of the following is the main cause of this phenomenon?
+82. A leak from a faucet comes out in separate drops. Which of the following is the main cause of this phenomenon?
 a. Air resistance
 b. Gravity
 c. Surface tension
@@ -680,7 +671,7 @@ d. Viscosity of the fluid
 
 ANS: C
 
-84. Which of the following elements and compounds is unstable in its pure form?
+83. Which of the following elements and compounds is unstable in its pure form?
 a. Hydrochloric acid
 b. Carbon dioxide
 c. Sodium
@@ -688,7 +679,7 @@ d. Helium
 
 ANS: C
 
-85. What is the actual geometric shape of the methane molecule?
+84. What is the actual geometric shape of the methane molecule?
 a. Tetrahedral
 b. Pyramidal
 c. Square planar
@@ -696,7 +687,7 @@ d. Linear
 
 ANS: A
 
-86. A substance is oxidized when which of the following occurs?
+85. A substance is oxidized when which of the following occurs?
 a. It loses electrons
 b. It becomes more negative
 c. It gives off heat
@@ -705,15 +696,15 @@ d. It absorbs energy
 ANS: A
 By definition, a substance is oxidized when it loses electrons.
 
-87. Reactions generally proceed faster at higher temperatures because of which of the following?
+86. Reactions generally proceed faster at higher temperatures because of which of the following?
 a. The molecules are less energetic
 b. The activation energy is less
 c. The molecules collide more frequently
-d. Both b) & c) above
+d. Both b) and c) above
 
 ANS: C
 
-88. Which one of the following statements regarding organic substances is false?
+87. Which one of the following statements regarding organic substances is false?
 a. Organic matter is generally stable at very high temperatures
 b. Organic substances generally dissolve in high-concentration acids
 c. All organic matter contains carbon
@@ -721,7 +712,7 @@ d. Organic substances generally do not dissolve in water
 
 ANS: A
 
-89. Which of the following affects most of the electrical and thermal properties of materials?
+88. Which of the following affects most of the electrical and thermal properties of materials?
 a. The weight of the atoms
 b. The weight of the protons
 c. The electrons, particularly the outermost one
@@ -730,7 +721,7 @@ d. The magnitude of electrical charge of the protons
 ANS: C
 The outermost electrons are responsible for determining most of the material's properties.
 
-90. What are the valence electrons?
+89. What are the valence electrons?
 a. The electrons of complete quantum shells
 b. Electrons with positive charge
 c. The outer-shell electrons
@@ -739,7 +730,7 @@ d. The K-quantum shell electrons
 ANS: C
 By definition, the outermost electrons are the valence electrons.
 
-91. How do you call the strong bond between hydrogen atoms?
+90. How do you call the strong bond between hydrogen atoms?
 a. Ionic and metallic bonds
 b. The covalent bond
 c. The ionic bond
@@ -748,7 +739,7 @@ d. The metallic bond
 ANS: B
 Covalent bonds provide the strongest attractive forces between atoms.
 
-92. What are Van der Waals forces?
+91. What are Van der Waals forces?
 a. Forces present only in gases
 b. Forces not present in liquids
 c. Primary bonds between atoms
@@ -757,7 +748,7 @@ d. Weak secondary bonds between atoms
 ANS: D
 By definition, Van der Waals forces are weak attractive forces between molecules.
 
-93. Which of the following materials is not a viscoelastic material?
+92. Which of the following materials is not a viscoelastic material?
 a. Metal
 b. Plastic
 c. Rubber
@@ -766,7 +757,7 @@ d. Glass
 ANS: A
 A material which is viscoelastic exhibits time-dependent elastic strain. Of the choices, only metal does not fit this description. Metal is considered to be an elastoplastic material.
 
-94. In molecules of the same composition, what are variations of atomic arrangements known as?
+93. In molecules of the same composition, what are variations of atomic arrangements known as?
 a. Isomers
 b. Polymers
 c. Monomers
@@ -775,7 +766,7 @@ d. Crystal systems
 ANS: A
 Isomers are molecules that have the same composition but different atomic arrangements.
 
-95. Which of the following is false?
+94. Which of the following is false?
 a. The acceleration of a body rotating with a constant angular velocity is zero.
 b. Angular momentum for rigid bodies may be regarded as the product of angular velocity and inertia.
 c. The radius of gyration for a mass of uniform thickness is identical to that for a planar area of the same shape.
@@ -784,114 +775,7 @@ d. Kinematics is the study of the effects of motion, while kinetics is the study
 ANS: A
 A body rotating at a constant angular velocity has no angular acceleration. It does have a linear acceleration.
 
-96. Which statement about a charge placed on a dielectric material is true?
-a. The charge increases the conductivity of the material
-b. The charge is confined to the region in which the charge was placed
-c. The charge is immediately lost to the atmosphere
-d. The charge is instantly carried to the material's surface
-
-ANS: B
-In a dielectric, all charges are attached to specific atoms or molecules.
-
-97. Which of the following is not a property of magnetic field lines?
-a. Magnetic field lines have no beginnings and no ends
-b. The lines cross themselves only at right angles
-c. The lines intersect surfaces of equal intensity at right angles
-d. The field is stronger where the lines are closer together
-
-ANS: B
-Magnetic field lines do not cross. Their direction at any given point is unique.
-
-98. Tesla is a unit of which of the following?
-a. Magnetic induction
-b. Inductance
-c. Capacitance
-d. Magnetic flux
-
-ANS: A
-
-99. What is a pole pitch?
-a. The angle at which the pole windings are wound
-b. The space on the stator allocated to two poles
-c. The space on the stator allocated to one pole
-d. The mica used to insulate the poles from each other
-
-ANS: C
-Pole pitch is defined as the periphery of the armature divided by the number of poles. Thus, it is the space on the stator allocated to one pole.
-
-100. How do you call a polygon with 10 000 sides?
-a. Hectogon
-b. Chilliagon
-c. Myriagon
-d. Octacontagon
-
-ANS: C
-
-101. Any line segment joining a vertex of a triangle to a point on the opposite side is called as:
-a. Newton line
-b. Secant
-c. Cevian
-d. Euclidian line
-
-ANS: C
-
-102. It is any influence capable of producing a change in the motion of an object.
-a. Force
-b. Acceleration
-c. Friction
-d. Velocity
-
-ANS: A
-
-103. How do you call the amount needed at the beginning of operations and permits the enterprise to begin functioning before it receives any income from the sales of its product or service.
-a. Initial working capital
-b. Regular working capital
-c. Equity
-d. Annuity
-
-ANS: A
-
-104. In the problem of writing the equation of a certain curve with respect to another axes in which the new axes are parallel to the original axes and similarly directed is known as:
-a. Translation of axes
-b. Reversal of axes
-c. Notation of axes
-d. Relocation of axes
-
-ANS: A
-
-105. How do you call a ring shaped surface or solid obtained by rotating a circle about a coplanar line that does not intersect?
-a. Torus
-b. Annulus
-c. Circoloid
-d. Annular
-
-ANS: A
-
-106. If the eccentricity is less than one, then curve is known as:
-a. Ellipse
-b. Hyperbola
-c. Parabola
-d. Circle
-
-ANS: A
-
-107. What can you say to the following statement: "the volume of a circular cylinder is equal to the product of its base and altitude."?
-a. Postulate
-b. Corollary
-c. Theorem
-d. Axiom
-
-ANS: C
-
-108. What is the study of the properties of figures of three dimensions?
-a. Physics
-b. Solid geometry
-c. Plane geometry
-d. Trigonometry
-
-ANS: B
-
-109. Points that lie in the same plane:
+95. Points that lie in the same plane:
 a. Coplanar
 b. Collinear
 c. Oblique
@@ -899,7 +783,7 @@ d. Parallel
 
 ANS: A
 
-110. What do you call the one-fourth of a great circle?
+96. What do you call the one-fourth of a great circle?
 a. Cone
 b. Pyramid
 c. Chord
@@ -907,7 +791,7 @@ d. Quadrant
 
 ANS: D
 
-111. A plane closed curve, all points of which are the same distance from a point within, called the center.
+97. A plane closed curve, all points of which are the same distance from a point within, called the center.
 a. Arc
 b. Radius
 c. Circle
@@ -915,7 +799,7 @@ d. Chord
 
 ANS: C
 
-112. What do you call the replacement of the original cost of an investment?
+98. What do you call the replacement of the original cost of an investment?
 a. Pay off
 b. Return on investment
 c. Breakeven
@@ -923,31 +807,7 @@ d. Capital recovery
 
 ANS: D
 
-113. This is the case of a solution of a plane triangle where the given data leads to two solutions. How do you call this case?
-a. Ambiguous case
-b. Quadratic case
-c. Extraneous case
-d. Conditional case
-
-ANS: A
-
-114. What do you think is the provision in the contract that indicates the possible adjustment of material cost and labor cost?
-a. Secondary clause
-b. Specification
-c. Escalatory clause
-d. General provision
-
-ANS: C
-
-115. This is the process of determining the value of certain property for specific reasons. Guess, what is this?
-a. Amortization
-b. Investment
-c. Appraisal
-d. Depreciation
-
-ANS: C
-
-116. If f''(x1) = 0, then the point (x1, y1) is called:
+99. If f″(x₁) = 0, then the point (x₁, y₁) is called:
 a. Minimum point
 b. Maximum point
 c. Inflection point
@@ -956,7 +816,7 @@ d. Critical point
 ANS: C
 If the second derivative of the function is zero then this is the inflection point.
 
-117. Adding more solute to an already saturated solution will cause the excess solute to settle to the bottom of the container. What is this process called?
+100. Adding more solute to an already saturated solution will cause the excess solute to settle to the bottom of the container. What is this process called?
 a. Precipitation
 b. Hydration
 c. Dehydration
@@ -964,15 +824,15 @@ d. Saturation
 
 ANS: A
 
-118. The length of time at which the original cost of capital used to purchase a unit has already been recovered.
+101. The length of time at which the original cost of capital used to purchase a unit has already been recovered.
 a. Economic life
-b. Write off period
+b. Write-off period
 c. Physical life
 d. Salvage life
 
 ANS: B
 
-119. The actual interest earned by a given principal is known as:
+102. The actual interest earned by a given principal is known as:
 a. Compound interest
 b. Simple interest
 c. Effective interest
