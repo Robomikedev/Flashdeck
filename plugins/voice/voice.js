@@ -35,7 +35,6 @@
     autoReadMode: 'off',   // 'off' | 'question' | 'qa'
     readChoices: true,
     readExplanation: true,
-    playAnkiAudio: true,
     rate: 1.0,             // 0.7 - 1.5
     voiceURI: ''           // '' = Auto (Best English Browser Voice)
   };
@@ -176,7 +175,6 @@
   let stallWatchTimer = null;
   let domDebounceTimer = null;
   let currentUtterance = null;
-  let activeAudio = null;
   let audioCtx = null;
   const scheduledSources = new Set();
   let isSpeaking = false;
@@ -194,9 +192,9 @@
   let aiLoadResolve = null;
   let aiLoadReject = null;
   let aiReqSeq = 1;
-  const aiPending = new Map();     // reqId -> { resolve, reject, token, priority }
-  const aiInFlight = new Map();    // cacheKey -> Promise<entry|null> (dedupes bg + fg)
-  const aiAudioCache = new Map();  // LRU: cacheKey -> { wavBuffer, audioBuffer }
+  const aiPending = new Map();
+  const aiInFlight = new Map();
+  const aiAudioCache = new Map();
 
   const ui = {
     dockBtn: null,
@@ -215,7 +213,6 @@
     rateLabel: null,
     chkChoices: null,
     chkExplanation: null,
-    chkAnkiAudio: null,
     btnTest: null
   };
 
@@ -248,7 +245,6 @@
         autoReadMode: settings.autoReadMode,
         readChoices: Boolean(settings.readChoices),
         readExplanation: Boolean(settings.readExplanation),
-        playAnkiAudio: Boolean(settings.playAnkiAudio),
         rate: settings.rate,
         voiceURI: settings.voiceURI || ''
       }));
@@ -358,7 +354,6 @@
           aiLoadResolve = null;
           aiLoadReject = null;
         }
-        // Immediately pre-buffer the active slide if user is already presenting
         const fv = document.getElementById('flashView');
         if (fv && isElemVisible(fv) && isAIActive() && !isSpeaking) {
           prewarmCurrentAndNextSlide(fv);
@@ -457,7 +452,6 @@
       return Promise.resolve(hit);
     }
 
-    // Deduplicate: if background prewarm is already generating this exact chunk, reuse it!
     if (aiInFlight.has(cacheKey)) {
       return aiInFlight.get(cacheKey);
     }
@@ -477,7 +471,6 @@
 
       if (!wavBuffer) return null;
 
-      // Eagerly decode into AudioBuffer if AudioContext already exists; otherwise keep raw WAV
       let audioBuffer = null;
       if (audioCtx) {
         try {
@@ -682,7 +675,6 @@
     if (aiDevice === 'webgpu') {
       return { firstMax: 155, nextMax: 240, intactMax: 225, choicePack: 220 };
     }
-    // WASM CPU: keep chunks nimble so synthesis never stalls behind short audio clips
     return { firstMax: 115, nextMax: 150, intactMax: 175, choicePack: 135 };
   }
 
@@ -799,7 +791,6 @@
   function formatChoicePhrase(letter, body) {
     const spoken = normalizeForSpeech(body, false);
     if (!spoken) return '';
-    // Comma instead of colon prevents Kokoro from inserting a heavy 500ms+ pause after the letter
     return letter ? `${letter}, ${ensurePeriod(spoken)}` : ensurePeriod(spoken);
   }
 
@@ -875,7 +866,6 @@
     return queue;
   }
 
-  // Build answer/next-slide queues directly from state.deck for silent background pre-warming
   function buildAnswerQueueFromCard(card) {
     if (!card) return [];
     const queue = [];
@@ -920,12 +910,10 @@
     const speed = Math.min(1.5, Math.max(0.7, Number(settings.rate) || 1.0));
     const texts = [];
 
-    // 1. Current slide question + choices (so clicking Read is instant!)
     buildQuestionQueue(flashView).forEach((item) => {
       if (item && item.text) texts.push(item.text);
     });
 
-    // 2. Current slide answer + explanation (so revealing / Q+A is instant!)
     if (typeof state !== 'undefined' && Array.isArray(state.deck)) {
       const curCard = state.deck[state.currentIndex];
       if (curCard) {
@@ -933,7 +921,6 @@
           if (item && item.text) texts.push(item.text);
         });
       }
-      // 3. Next slide's first chunk (so pressing Next -> Read is instant!)
       const nextCard = state.deck[state.currentIndex + 1];
       if (nextCard) {
         const nextQ = buildQuestionQueueFromCard(nextCard);
@@ -947,45 +934,6 @@
       if (aiAudioCache.has(key) || aiInFlight.has(key)) continue;
       requestWavFromWorker(t, voiceId, speed, 'bg', token).catch(() => {});
     }
-  }
-
-  /* ------------------------------------------------------------------------
-     ANKI [sound:...] AUDIO PLAYBACK
-     ------------------------------------------------------------------------ */
-  async function findSlideSoundUrls() {
-    if (!settings.playAnkiAudio) return [];
-    if (typeof state === 'undefined' || !Array.isArray(state.deck)) return [];
-    const card = state.deck[state.currentIndex];
-    if (!card || typeof mediaStore === 'undefined' || typeof mediaStore.resolveUrl !== 'function') return [];
-
-    const text = [card.question, card.answer, card.directAnswer, card.explanation].filter(Boolean).join(' ');
-    const urls = [];
-    const re = /\[sound:([^\]]+)\]/gi;
-    let m;
-    while ((m = re.exec(text)) !== null) {
-      try {
-        const url = await mediaStore.resolveUrl(m[1].trim());
-        if (url) urls.push(url);
-      } catch (_) { /* ignore missing media */ }
-    }
-    return urls;
-  }
-
-  function playAudioList(urls, token, onDone) {
-    if (!urls.length || token !== runToken) { onDone(); return; }
-    let idx = 0;
-    const next = () => {
-      if (token !== runToken || idx >= urls.length) { activeAudio = null; onDone(); return; }
-      try {
-        const audio = new Audio(urls[idx++]);
-        activeAudio = audio;
-        audio.onended = next;
-        audio.onerror = next;
-        const p = audio.play();
-        if (p && typeof p.catch === 'function') p.catch(next);
-      } catch (_) { next(); }
-    };
-    next();
   }
 
   /* ------------------------------------------------------------------------
@@ -1028,10 +976,6 @@
 
     if (alsoCancelBg) cancelBackgroundPrewarm();
 
-    if (activeAudio) {
-      try { activeAudio.pause(); activeAudio.src = ''; } catch (_) {}
-      activeAudio = null;
-    }
     if (hasBrowserTTS) {
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
@@ -1156,7 +1100,6 @@
         try { await ctx.resume(); } catch (_) {}
       }
 
-      // 3-chunk look-ahead prefetch (reuses any in-flight/cached prewarmed chunks!)
       const synthPromises = new Array(queue.length);
       let prefetchedUpTo = -1;
       const topUpPrefetch = (fromIdx) => {
@@ -1174,7 +1117,6 @@
 
       topUpPrefetch(0);
 
-      // Gapless Web Audio timeline scheduling (sample-accurate transitions)
       let nextStartTime = 0;
       let lastSourceDone = null;
 
@@ -1223,11 +1165,9 @@
     }
   }
 
-  function speakQueue(queue, soundUrls) {
-    const sounds = Array.isArray(soundUrls) ? soundUrls : [];
-    // Keep current slide's background prewarm alive so runAIQueue can reuse in-flight chunks
+  function speakQueue(queue) {
     stopSpeech(false);
-    if ((!queue || queue.length === 0) && sounds.length === 0) return;
+    if (!queue || queue.length === 0) return;
 
     const useAI = isAIActive();
     if (useAI) ensureAudioContext();
@@ -1235,31 +1175,23 @@
     const token = runToken;
     setSpeakingState(true);
 
-    const runTTS = () => {
-      if (token !== runToken) return;
-      if (!queue || queue.length === 0) { setSpeakingState(false); return; }
-      if (useAI) {
-        runAIQueue(queue, token);
-      } else if (hasBrowserTTS) {
-        runBrowserQueue(queue, token);
-      } else {
-        setSpeakingState(false);
-      }
-    };
-
-    if (sounds.length > 0) playAudioList(sounds, token, runTTS);
-    else runTTS();
+    if (useAI) {
+      runAIQueue(queue, token);
+    } else if (hasBrowserTTS) {
+      runBrowserQueue(queue, token);
+    } else {
+      setSpeakingState(false);
+    }
   }
 
-  async function speakCurrentSlideManual() {
+  function speakCurrentSlideManual() {
     const flashView = document.getElementById('flashView');
     if (!flashView || !isElemVisible(flashView)) return;
     if (isSpeaking) { stopSpeech(false); return; }
     if (isAIActive()) ensureAudioContext();
     const revealed = isSlideRevealed(flashView);
     const queue = revealed ? buildAnswerQueue(flashView) : buildQuestionQueue(flashView);
-    const sounds = revealed ? [] : await findSlideSoundUrls();
-    speakQueue(queue, sounds);
+    speakQueue(queue);
   }
 
   /* ------------------------------------------------------------------------
@@ -1290,7 +1222,7 @@
     return `${idxPart}::${qText}::${cText}`;
   }
 
-  async function handleSlideDomMutation() {
+  function handleSlideDomMutation() {
     const flashView = document.getElementById('flashView');
     const visible = Boolean(flashView && isElemVisible(flashView));
 
@@ -1307,7 +1239,6 @@
     const justEntered = !wasVisible;
     wasVisible = true;
 
-    // Auto-wake cached AI model in background on entering Presentation Mode (zero network download)
     if (justEntered && isAIActive() && settings.aiCached && aiState === 'idle') {
       loadAIModel().catch(() => {});
     }
@@ -1321,11 +1252,8 @@
       stopSpeech(true);
 
       if (settings.autoReadMode === 'question' || settings.autoReadMode === 'qa') {
-        const sounds = await findSlideSoundUrls();
-        if (sig !== lastSlideSig || !wasVisible) return;
-        speakQueue(buildQuestionQueue(flashView), sounds);
+        speakQueue(buildQuestionQueue(flashView));
       } else if (isAIActive() && aiState === 'ready') {
-        // Silently pre-buffer current slide so clicking Read plays immediately
         prewarmCurrentAndNextSlide(flashView);
       }
       return;
@@ -1356,31 +1284,17 @@
   }
 
   /* ------------------------------------------------------------------------
-     SCOPED STYLES & UI INJECTION (GENERAL SETTINGS TAB + CONTROL DOCK)
+     SCOPED STYLES & UI INJECTION (MATCHES STUDIO SETTINGS CARDS + PILL SWITCHES)
      ------------------------------------------------------------------------ */
   function injectStyles() {
     if (document.getElementById('flashdeckVoiceStyles')) return;
     const style = document.createElement('style');
     style.id = 'flashdeckVoiceStyles';
     style.textContent = `
-      .voice-settings-panel {
-        border: var(--line-width-sm, 1px) solid var(--border-color, #C2C2BA);
-        border-radius: 8px;
-        padding: 0.85rem;
-        background: var(--bg-subtle, #F2F2EE);
-        display: flex;
-        flex-direction: column;
-        gap: 0.72rem;
-      }
-      .voice-panel-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        font-size: 0.8rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+      #settingsPaneGeneral #voiceSettingsPanel.voice-settings-panel {
+        padding: 0;
+        gap: 0;
+        overflow: hidden;
       }
       .voice-seg-3 {
         display: grid;
@@ -1424,20 +1338,9 @@
         background: var(--accent-orange, #D9602B);
         transition: width 0.2s ease;
       }
-      .voice-range-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 0.8rem;
-        font-weight: 700;
-      }
       .voice-unsupported {
         font-size: 0.84rem;
         color: var(--ink-muted, #62625E);
-      }
-      html[data-theme="dark"] .voice-settings-panel {
-        background: var(--bg-subtle, #1B1B1B);
-        border-color: var(--border-color, #2E2E2E);
       }
     `;
     document.head.appendChild(style);
@@ -1448,14 +1351,20 @@
       || document.querySelector('#settingsModal .modal-body');
     if (!host || document.getElementById('voiceSettingsPanel')) return;
 
-    const panel = document.createElement('div');
+    const panel = document.createElement('section');
     panel.id = 'voiceSettingsPanel';
-    panel.className = 'voice-settings-panel';
+    panel.className = 'settings-section-card voice-settings-panel';
 
     if (!canUseAI && !hasBrowserTTS) {
       panel.innerHTML = `
-        <div class="voice-panel-head"><span>Voice Reading (English)</span></div>
-        <div class="voice-unsupported">Speech playback is not supported in this browser.</div>
+        <div class="settings-section-head">
+          <div class="settings-section-meta">
+            <h4 class="settings-section-title">Voice Reading (English)</h4>
+          </div>
+        </div>
+        <div class="settings-section-body">
+          <div class="voice-unsupported">Speech playback is not supported in this browser.</div>
+        </div>
       `;
       host.appendChild(panel);
       return;
@@ -1464,71 +1373,80 @@
     const aiOptionsHtml = AI_VOICES.map((v) => `<option value="${v.id}">${v.label}</option>`).join('');
 
     panel.innerHTML = `
-      <div class="voice-panel-head">
-        <span>Voice Reading (English)</span>
-        <button id="btnVoiceTest" type="button" class="nb-btn nb-btn-sm">Test Voice</button>
-      </div>
-
-      <div class="setting-group">
-        <label class="field-label">Voice Engine</label>
-        <div class="voice-seg-2">
-          <button type="button" class="seg-btn" data-voice-engine="ai">AI VOICE (KOKORO)</button>
-          <button type="button" class="seg-btn" data-voice-engine="browser">BROWSER (INSTANT)</button>
+      <div class="settings-section-head">
+        <div class="settings-section-meta">
+          <h4 class="settings-section-title">Voice Reading (English)</h4>
+          <p class="settings-section-sub">Read questions, choices, and explanations aloud with Kokoro AI or browser TTS.</p>
         </div>
+        <button id="btnVoiceTest" type="button" class="nb-btn nb-btn-xs nb-btn-subtle">Test Voice</button>
       </div>
 
-      <div id="voiceAIGroup" class="setting-group">
-        <div class="voice-ai-row">
-          <label class="field-label" for="selAIVoice" style="margin:0;">English AI Voice</label>
-          <button id="btnLoadAIVoice" type="button" class="nb-btn nb-btn-xs nb-btn-mint">Load AI Voice</button>
+      <div class="settings-section-body">
+        <div class="setting-group">
+          <span class="field-label">Voice Engine</span>
+          <div class="voice-seg-2">
+            <button type="button" class="seg-btn" data-voice-engine="ai">AI VOICE (KOKORO)</button>
+            <button type="button" class="seg-btn" data-voice-engine="browser">BROWSER (INSTANT)</button>
+          </div>
         </div>
-        <select id="selAIVoice" class="nb-input voice-select">${aiOptionsHtml}</select>
-        <div id="voiceAIProgressWrap" class="voice-progress-track hidden">
-          <div id="voiceAIProgressFill" class="voice-progress-fill"></div>
+
+        <div id="voiceAIGroup" class="setting-group">
+          <div class="voice-ai-row">
+            <label class="field-label" for="selAIVoice" style="margin:0;">English AI Voice</label>
+            <button id="btnLoadAIVoice" type="button" class="nb-btn nb-btn-xs nb-btn-mint">Load AI Voice</button>
+          </div>
+          <select id="selAIVoice" class="nb-input voice-select">${aiOptionsHtml}</select>
+          <div id="voiceAIProgressWrap" class="voice-progress-track hidden">
+            <div id="voiceAIProgressFill" class="voice-progress-fill"></div>
+          </div>
+          <div id="voiceAIStatus" class="voice-hint"></div>
         </div>
-        <div id="voiceAIStatus" class="voice-hint"></div>
-      </div>
 
-      <div id="voiceBrowserGroup" class="setting-group">
-        <label class="field-label" for="selVoiceChoice">English Browser Voice</label>
-        <select id="selVoiceChoice" class="nb-input voice-select"></select>
-        <div id="voiceActiveHint" class="voice-hint"></div>
-      </div>
-
-      <div class="setting-group">
-        <label class="field-label">Auto-Read Mode</label>
-        <div class="voice-seg-3">
-          <button type="button" class="seg-btn" data-voice-mode="off">OFF</button>
-          <button type="button" class="seg-btn" data-voice-mode="question">QUESTION</button>
-          <button type="button" class="seg-btn" data-voice-mode="qa">Q + ANSWER</button>
+        <div id="voiceBrowserGroup" class="setting-group">
+          <label class="field-label" for="selVoiceChoice">English Browser Voice</label>
+          <select id="selVoiceChoice" class="nb-input voice-select"></select>
+          <div id="voiceActiveHint" class="voice-hint"></div>
         </div>
-      </div>
 
-      <div class="setting-group">
-        <div class="voice-range-head">
-          <label for="rngVoiceRate">Reading Speed</label>
-          <span id="lblVoiceRate" class="nb-badge">1.0x</span>
+        <div class="setting-group">
+          <span class="field-label">Auto-Read Mode</span>
+          <div class="voice-seg-3">
+            <button type="button" class="seg-btn" data-voice-mode="off">OFF</button>
+            <button type="button" class="seg-btn" data-voice-mode="question">QUESTION</button>
+            <button type="button" class="seg-btn" data-voice-mode="qa">Q + ANSWER</button>
+          </div>
         </div>
-        <input id="rngVoiceRate" type="range" min="0.7" max="1.5" step="0.05" value="1.0" style="width:100%; accent-color:var(--accent-orange); cursor:pointer;" />
+
+        <div class="setting-group">
+          <div class="settings-range-head">
+            <label for="rngVoiceRate" class="field-label" style="margin:0;">Reading Speed</label>
+            <span id="lblVoiceRate" class="nb-badge">1.0x</span>
+          </div>
+          <input id="rngVoiceRate" type="range" min="0.7" max="1.5" step="0.05" value="1.0" class="settings-range" />
+        </div>
+
+        <label class="toggle-row settings-switch-row" for="chkVoiceChoices">
+          <span class="settings-row-copy">
+            <span class="settings-row-label">Read Choices Aloud</span>
+            <span class="settings-row-desc">Speak multiple-choice options after reading the question</span>
+          </span>
+          <input id="chkVoiceChoices" type="checkbox" class="nb-checkbox toggle-switch" />
+        </label>
+
+        <label class="toggle-row settings-switch-row" for="chkVoiceExplanation">
+          <span class="settings-row-copy">
+            <span class="settings-row-label">Read Explanation on Reveal</span>
+            <span class="settings-row-desc">Speak solution notes after announcing the correct answer</span>
+          </span>
+          <input id="chkVoiceExplanation" type="checkbox" class="nb-checkbox toggle-switch" />
+        </label>
       </div>
-
-      <label class="toggle-row">
-        <span>Read Choices Aloud</span>
-        <input id="chkVoiceChoices" type="checkbox" class="nb-checkbox" />
-      </label>
-
-      <label class="toggle-row">
-        <span>Read Explanation on Reveal</span>
-        <input id="chkVoiceExplanation" type="checkbox" class="nb-checkbox" />
-      </label>
-
-      <label class="toggle-row">
-        <span>Play Deck Audio ([sound:])</span>
-        <input id="chkVoiceAnkiAudio" type="checkbox" class="nb-checkbox" />
-      </label>
     `;
 
-    host.appendChild(panel);
+    // Insert cleanly above the General footer bar so Reset General Defaults stays at the bottom
+    const footerBar = host.querySelector('.settings-footer-bar');
+    if (footerBar) host.insertBefore(panel, footerBar);
+    else host.appendChild(panel);
 
     ui.engineBtns = Array.from(panel.querySelectorAll('[data-voice-engine]'));
     ui.modeBtns = Array.from(panel.querySelectorAll('[data-voice-mode]'));
@@ -1545,7 +1463,6 @@
     ui.rateLabel = panel.querySelector('#lblVoiceRate');
     ui.chkChoices = panel.querySelector('#chkVoiceChoices');
     ui.chkExplanation = panel.querySelector('#chkVoiceExplanation');
-    ui.chkAnkiAudio = panel.querySelector('#chkVoiceAnkiAudio');
     ui.btnTest = panel.querySelector('#btnVoiceTest');
 
     ui.engineBtns.forEach((btn) => {
@@ -1592,7 +1509,6 @@
 
     ui.chkChoices.addEventListener('change', () => { settings.readChoices = ui.chkChoices.checked; saveSettings(); });
     ui.chkExplanation.addEventListener('change', () => { settings.readExplanation = ui.chkExplanation.checked; saveSettings(); });
-    ui.chkAnkiAudio.addEventListener('change', () => { settings.playAnkiAudio = ui.chkAnkiAudio.checked; saveSettings(); });
 
     ui.btnTest.addEventListener('click', () => {
       if (isSpeaking) { stopSpeech(false); return; }
@@ -1619,7 +1535,6 @@
     if (ui.rateLabel) ui.rateLabel.textContent = `${Number(settings.rate).toFixed(2).replace(/0$/, '')}x`;
     if (ui.chkChoices) ui.chkChoices.checked = Boolean(settings.readChoices);
     if (ui.chkExplanation) ui.chkExplanation.checked = Boolean(settings.readExplanation);
-    if (ui.chkAnkiAudio) ui.chkAnkiAudio.checked = Boolean(settings.playAnkiAudio);
     updateAIStatusUI();
   }
 
