@@ -2918,6 +2918,20 @@ html[data-ui-style="classic"] .settings-preview-card,
     justify-content: flex-end;
   }
 }
+/* Static Deck Title Bar in Step 2 (Replaces Duplicate Quick Study Options) */
+.deck-title-bar {
+  display: flex;
+  align-items: center;
+  padding: 0.62rem 0.85rem;
+  background: var(--bg-panel-head, var(--bg-subtle));
+  border: var(--line-width-sm) solid var(--border-color);
+  border-radius: var(--ui-radius, 6px);
+  flex-shrink: 0;
+}
+
+.deck-title-bar .deck-strip-title {
+  flex: 1 1 auto;
+}
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */
 .print-stage .explanation-box {
   background: #FFFFFF;

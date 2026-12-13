@@ -72,24 +72,6 @@ el.dropzone.addEventListener('drop', (e) => {
 el.btnStartFlash.addEventListener('click', () => startPresentation(0));
 el.btnOpenSettingsSetup.addEventListener('click', openSettingsModal);
 
-// Quick settings sync
-el.quickTitleOverride.addEventListener('input', (e) => {
-  state.settings.titleOverride = e.target.value;
-  saveSettings();
-  applySettingsToUI();
-});
-
-el.quickShuffle.addEventListener('change', (e) => {
-  state.settings.shuffle = e.target.checked;
-  saveSettings();
-  applySettingsToUI();
-});
-
-el.quickAutoExp.addEventListener('change', (e) => {
-  state.settings.autoShowExplanation = e.target.checked;
-  saveSettings();
-  applySettingsToUI();
-});
 
 // Presentation dock events
 el.btnPrev.addEventListener('click', () => goToSlide(state.currentIndex - 1));

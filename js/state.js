@@ -375,9 +375,6 @@ const el = {
   parseStatusBadge: document.getElementById('parseStatusBadge'),
   detectedTitleDisplay: document.getElementById('detectedTitleDisplay'),
   detectedCountDisplay: document.getElementById('detectedCountDisplay'),
-  quickTitleOverride: document.getElementById('quickTitleOverride'),
-  quickShuffle: document.getElementById('quickShuffle'),
-  quickAutoExp: document.getElementById('quickAutoExp'),
   previewList: document.getElementById('previewList'),
   btnStartFlash: document.getElementById('btnStartFlash'),
 
@@ -508,7 +505,6 @@ const el = {
   onboardingFormatHelp: document.getElementById('onboardingFormatHelp'),
   deckReadyWrap: document.getElementById('deckReadyWrap'),
   detectedAnsInfo: document.getElementById('detectedAnsInfo'),
-  quickOptionsSummary: document.getElementById('quickOptionsSummary'),
   btnEmptyShowGuide: document.getElementById('btnEmptyShowGuide'),
   btnTroubleshootGuide: document.getElementById('btnTroubleshootGuide'),
   btnInsertTemplate: document.getElementById('btnInsertTemplate'),

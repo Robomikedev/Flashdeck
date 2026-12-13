@@ -23,15 +23,6 @@ function handleRawInputChange() {
   renderSetupPreview();
 }
 
-function updateQuickOptionsSummary() {
-  if (!el.quickOptionsSummary) return;
-  const parts = [];
-  parts.push(state.settings.shuffle ? 'Shuffled' : 'In order');
-  if (state.settings.autoShowExplanation) parts.push('Auto-explain');
-  if (state.settings.titleOverride.trim()) parts.push('Custom title');
-  el.quickOptionsSummary.textContent = parts.join(' \u00B7 ');
-}
-
 function renderSetupPreview() {
   const count = state.questions.length;
   const hasRawText = el.rawInput.value.trim().length > 0;
@@ -62,8 +53,6 @@ function renderSetupPreview() {
   el.btnStartFlash.textContent = count > 0
     ? `START FLASHING (${count}) \u2192`
     : 'START FLASHING \u2192';
-
-  updateQuickOptionsSummary();
 
   // Switch between Beginner Onboarding (0 questions) and Ready Preview (>=1)
   if (el.emptyOnboarding && el.deckReadyWrap) {
@@ -432,7 +421,6 @@ function applySettingsToUI() {
   document.documentElement.style.setProperty('--slide-scale', String(s.fontScale / 100));
 
   // Sync inputs
-  el.quickTitleOverride.value = s.titleOverride;
   el.setTitleOverride.value = s.titleOverride;
   if (el.btnClearTitleOverride) {
     el.btnClearTitleOverride.classList.toggle('hidden', !s.titleOverride.trim());
@@ -440,9 +428,7 @@ function applySettingsToUI() {
   el.setCustomColor.value = s.bannerColor;
   el.setFontScale.value = String(s.fontScale);
   el.fontScaleLabel.textContent = `${s.fontScale}%`;
-  el.quickShuffle.checked = s.shuffle;
   el.setShuffle.checked = s.shuffle;
-  el.quickAutoExp.checked = s.autoShowExplanation;
   el.setAutoExp.checked = s.autoShowExplanation;
   if (el.setShowHints) el.setShowHints.checked = s.showHints !== false;
   el.setAutoRevealTimer.checked = s.autoRevealOnTimer;
