@@ -2,19 +2,21 @@
    NEUTRAL BLACK DARK THEME (PURE GRAYSCALE SURFACES + BALANCED ACCENTS)
    ========================================================================== */
 html[data-theme="dark"] {
-  --bg-workspace: #0B0B0B;
+  --bg-workspace: #070707;
   --bg-surface: #141414;
-  --bg-subtle: #1C1C1C;
+  --bg-subtle: #1B1B1B;
+  --bg-recessed: #0C0C0C;
+  --bg-panel-head: #191919;
   --bg-slide: #101010;
   --accent-orange: #E06834;
   --accent-yellow: #E0BE4A;
   --accent-mint: #5DBBA6;
   --accent-red: #E05A4F;
-  --highlight-fill: #201C16;
+  --highlight-fill: #1F1B15;
   --ink-black: #ECECEC;
   --ink-muted: #9A9A9A;
-  --border-color: #303030;
-  --border-soft: #262626;
+  --border-color: #2E2E2E;
+  --border-soft: #242424;
   --border-mid: #3F3F3F;
   --border-thick: var(--line-width, 1.5px) solid var(--border-color);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);

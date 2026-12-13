@@ -54,11 +54,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/base.css?v=26.12.13.7" />
-  <link rel="stylesheet" href="css/presentation.css?v=26.12.13.7" />
-  <link rel="stylesheet" href="css/annotations.css?v=26.12.13.7" />
-  <link rel="stylesheet" href="css/dark.css?v=26.12.13.7" />
-  <link rel="stylesheet" href="css/theme.css?v=26.12.13.7" />
+  <link rel="stylesheet" href="css/base.css?v=26.12.13.8" />
+  <link rel="stylesheet" href="css/presentation.css?v=26.12.13.8" />
+  <link rel="stylesheet" href="css/annotations.css?v=26.12.13.8" />
+  <link rel="stylesheet" href="css/dark.css?v=26.12.13.8" />
+  <link rel="stylesheet" href="css/theme.css?v=26.12.13.8" />
 </head>
 <body>
 
@@ -72,11 +72,6 @@
     <header class="setup-header">
       <div class="brand-lockup">
         <div class="brand-logo">FLASHDECK</div>
-        <div class="step-flow" aria-label="Setup progress">
-          <span id="stepPill1" class="step-pill active">1. Add Questions</span>
-          <span class="step-arrow" aria-hidden="true">&rarr;</span>
-          <span id="stepPill2" class="step-pill">2. Start Flashing</span>
-        </div>
       </div>
       <div class="header-actions">
         <button id="btnOpenSettingsSetup" class="nb-btn nb-btn-sm nb-btn-subtle" type="button">&#9881; Settings</button>
@@ -89,7 +84,7 @@
             </div>
             <div class="header-menu-footer">
               <span>Build</span>
-              <span id="appVersion" class="version-tag" title="Build version">v26.12.13.7</span>
+              <span id="appVersion" class="version-tag" title="Build version">v26.12.13.8</span>
             </div>
           </div>
         </div>
@@ -124,13 +119,10 @@
         <div id="paneSourceOfficial" class="source-pane" role="tabpanel" aria-labelledby="tabSourceOfficial">
           <div id="officialOverviewBar" class="official-overview hidden">
             <div class="official-overview-top">
-              <div class="official-overview-copy">
-                <span class="official-overview-kicker">Study Progress</span>
-                <span id="officialOverviewMeta" class="official-overview-meta">0 / 0 cards studied</span>
-              </div>
+              <span id="officialOverviewMeta" class="official-overview-meta">0 / 0 studied</span>
               <span id="officialOverviewPct" class="official-overview-pct">0%</span>
             </div>
-            <div class="deck-progress-track deck-progress-track-lg">
+            <div class="deck-progress-track">
               <div id="officialOverviewFill" class="deck-progress-fill" style="width:0%;"></div>
             </div>
           </div>
@@ -180,7 +172,7 @@
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: Step 2 - Onboarding Empty State OR Ready Preview & Launch -->
+      <!-- RIGHT COLUMN: Step 2 - Empty State OR Deck Preview & Launch -->
       <section class="nb-card panel">
         <div class="panel-header">
           <div class="panel-title-wrap">
@@ -190,70 +182,43 @@
           <span id="parseStatusBadge" class="nb-badge nb-badge-muted">0 QUESTIONS</span>
         </div>
 
-        <!-- STATE A: Empty / Format Troubleshooter -->
+        <!-- STATE A: Compact Empty / Format Troubleshooter -->
         <div id="emptyOnboarding" class="onboarding-wrap">
-          <div id="onboardingWelcome" class="onboarding-card">
-            <h3 class="onboarding-heading">Turn plain text into study slides</h3>
-            <p class="onboarding-lead">Add your multiple-choice questions on the left, or try a ready-made deck in one click.</p>
-
-            <ol class="onboarding-steps">
-              <li>
-                <span class="mini-step">1</span>
-                <div>Drop <strong>Anki</strong> (<code>.apkg</code> / <code>.colpkg</code>), <strong>Flashcards World</strong> (<code>.csv</code>), or <code>.txt</code> files on the left, or paste your questions directly.</div>
-              </li>
-              <li>
-                <span class="mini-step">2</span>
-                <div>For plain text, number each question (<code>1.</code>), list lettered choices (<code>a.</code>, <code>b.</code>, <code>c.</code>, <code>d.</code>), and add <code>ANS: B</code>.</div>
-              </li>
-              <li>
-                <span class="mini-step">3</span>
-                <div>Study every card with no daily limits, draw notes on slides, and export to 16:9 PDF.</div>
-              </li>
-            </ol>
-
+          <div id="onboardingWelcome" class="onboarding-card onboarding-compact">
+            <h3 class="onboarding-heading">Ready to study</h3>
+            <p class="onboarding-lead">Pick an official deck on the left, or switch to <strong>Upload Files / Paste</strong> to load your own.</p>
             <div class="onboarding-actions">
-              <button id="btnLoadSample" class="nb-btn nb-btn-yellow" type="button">Try Sample Deck</button>
-              <button id="btnEmptyShowGuide" class="nb-btn" type="button">See Format Example</button>
+              <button id="btnLoadSample" class="nb-btn nb-btn-yellow nb-btn-sm" type="button">Try Sample Deck</button>
+              <button id="btnEmptyShowGuide" class="nb-btn nb-btn-sm" type="button">Format Guide</button>
             </div>
           </div>
 
           <div id="onboardingFormatHelp" class="onboarding-card onboarding-warn hidden">
-            <h3 class="onboarding-heading">No questions detected yet</h3>
-            <p class="onboarding-lead">Make sure each question starts with a number (<code>1.</code>) followed by lettered choices (<code>a.</code>, <code>b.</code>, <code>c.</code>, <code>d.</code>) and an answer line (<code>ANS: B</code>).</p>
+            <h3 class="onboarding-heading">No questions detected</h3>
+            <p class="onboarding-lead">Start each question with a number (<code>1.</code>), lettered choices (<code>a.</code>–<code>d.</code>), and <code>ANS: B</code>.</p>
             <pre class="mini-format-example">MY QUIZ TITLE
 
 1. What is the capital of Japan?
 a. Seoul
 b. Tokyo
 c. Kyoto
-ANS: B
-Tokyo has been Japan's capital since 1868.</pre>
+ANS: B</pre>
             <div class="onboarding-actions">
-              <button id="btnInsertTemplate" class="nb-btn nb-btn-yellow nb-btn-sm" type="button">Insert Blank Template</button>
-              <button id="btnTroubleshootGuide" class="nb-btn nb-btn-sm" type="button">Open Format Guide</button>
+              <button id="btnInsertTemplate" class="nb-btn nb-btn-yellow nb-btn-sm" type="button">Insert Template</button>
+              <button id="btnTroubleshootGuide" class="nb-btn nb-btn-sm" type="button">Format Guide</button>
             </div>
           </div>
         </div>
 
         <!-- STATE B: Loaded Deck Preview & Launch -->
         <div id="deckReadyWrap" class="deck-ready-wrap hidden">
-          <!-- Compact Single-Strip Deck Summary -->
-          <div class="deck-summary-bar">
-            <div class="summary-main">
-              <span class="summary-kicker">Deck Banner</span>
-              <div id="detectedTitleDisplay" class="summary-title">&mdash;</div>
-            </div>
-            <div class="summary-meta">
-              <span id="detectedCountDisplay" class="summary-count">0</span>
-              <span id="detectedAnsInfo" class="summary-sub">questions</span>
-            </div>
-          </div>
-
-          <!-- Collapsible Quick Options (Keeps Screen Clean) -->
-          <details class="quick-options-details">
+          <!-- Single Merged Deck Title + Collapsible Study Options -->
+          <details class="quick-options-details deck-top-strip">
             <summary class="quick-options-summary">
-              <span class="quick-options-title">Study Options</span>
-              <span id="quickOptionsSummary" class="quick-options-state">In order &middot; Auto-explain</span>
+              <span id="detectedTitleDisplay" class="deck-strip-title">&mdash;</span>
+              <span class="deck-strip-opt-pill">
+                <span id="quickOptionsSummary" class="quick-options-state">In order &middot; Auto-explain</span>
+              </span>
             </summary>
             <div class="quick-options-body">
               <div class="quick-toggles-row">
@@ -273,12 +238,8 @@ Tokyo has been Japan's capital since 1868.</pre>
             </div>
           </details>
 
-          <!-- Live Parse Preview List -->
+          <!-- Recessed Question Preview Tray -->
           <div class="preview-wrap">
-            <div class="preview-label-row">
-              <span class="field-label" style="margin:0;">Questions Preview</span>
-              <span class="preview-hint">Click any question to start there</span>
-            </div>
             <div id="previewList" class="preview-list"></div>
           </div>
         </div>
@@ -791,16 +752,16 @@ The pump compresses saturated liquid to boiler pressure.</pre>
 
   <div id="printExportRoot" aria-hidden="true"></div>
 
-  <script defer src="js/telemetry.js?v=26.12.13.7"></script>
-  <script defer src="js/state.js?v=26.12.13.7"></script>
-  <script defer src="js/media.js?v=26.12.13.7"></script>
-  <script defer src="js/anki.js?v=26.12.13.7"></script>
-  <script defer src="js/parser.js?v=26.12.13.7"></script>
-  <script defer src="js/player.js?v=26.12.13.7"></script>
-  <script defer src="js/annotations.js?v=26.12.13.7"></script>
-  <script defer src="sets/manifest.js?v=26.12.13.7"></script>
-  <script defer src="js/sets.js?v=26.12.13.7"></script>
-  <script defer src="js/app.js?v=26.12.13.7"></script>
+  <script defer src="js/telemetry.js?v=26.12.13.8"></script>
+  <script defer src="js/state.js?v=26.12.13.8"></script>
+  <script defer src="js/media.js?v=26.12.13.8"></script>
+  <script defer src="js/anki.js?v=26.12.13.8"></script>
+  <script defer src="js/parser.js?v=26.12.13.8"></script>
+  <script defer src="js/player.js?v=26.12.13.8"></script>
+  <script defer src="js/annotations.js?v=26.12.13.8"></script>
+  <script defer src="sets/manifest.js?v=26.12.13.8"></script>
+  <script defer src="js/sets.js?v=26.12.13.8"></script>
+  <script defer src="js/app.js?v=26.12.13.8"></script>
   <!-- Optional Voice Plugin: set false to disable without deleting, or delete plugins/voice/ -->
   <script>
     window.FLASHDECK_VOICE_ENABLED = true;

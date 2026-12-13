@@ -2,19 +2,21 @@
    FLASHDECK SOFT THEME, CLASSIC BOLD TOGGLE & CUSTOMIZATION ENGINE
    ========================================================================== */
 :root {
-  --bg-workspace: #F3F3F0;
-  --bg-surface: #FAF9F6;
-  --bg-subtle: #EDEDEA;
-  --bg-slide: #FCFCFA;
+  --bg-workspace: #E6E6E0;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2F2EE;
+  --bg-recessed: #EFEFEB;
+  --bg-panel-head: #F6F6F2;
+  --bg-slide: #FFFFFF;
   --accent-orange: #D9602B;
   --accent-yellow: #EED26B;
   --accent-mint: #A6DDD0;
   --accent-red: #B83B35;
-  --highlight-fill: #FBF6DF;
+  --highlight-fill: #FDF6E8;
   --ink-black: #1F1F1E;
   --ink-muted: #62625E;
-  --border-color: #C4C4BE;
-  --border-soft: #DCDCD6;
+  --border-color: #C2C2BA;
+  --border-soft: #DCDCD5;
   --border-mid: #8C8C85;
   --line-width: 1.5px;
   --line-width-sm: 1px;
@@ -25,7 +27,7 @@
   --classic-shadow-md: 5px 5px 0 var(--classic-shadow-color);
   --classic-shadow-lg: 8px 8px 0 var(--classic-shadow-color);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.07);
+  --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.14);
   --btn-orange-text: #FFFFFF;
   --btn-yellow-text: #1F1F1E;
@@ -1697,6 +1699,183 @@ html[data-theme="dark"] .official-deck-card.is-selected {
   color: var(--accent-red);
   border-color: var(--accent-red);
   background: var(--bg-subtle);
+}
+/* ==========================================================================
+   VISUAL SEPARATION & COMPACT LAYOUT POLISH (4-TIER SURFACE HIERARCHY)
+   ========================================================================== */
+.panel-header {
+  margin: -0.95rem -1.05rem 0.15rem -1.05rem;
+  padding: 0.72rem 1.05rem;
+  background: var(--bg-panel-head, var(--bg-subtle));
+  border-bottom: var(--line-width-sm) solid var(--border-soft);
+}
+
+@media screen and (max-height: 760px) and (min-width: 961px) {
+  .panel-header {
+    margin: -0.7rem -0.85rem 0.1rem -0.85rem;
+    padding: 0.58rem 0.85rem;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .panel-header {
+    margin: -0.75rem -0.75rem 0.1rem -0.75rem;
+    padding: 0.62rem 0.75rem;
+  }
+}
+
+/* Recessed Scrollable Trays (Cards Pop Cleanly Against Tray) */
+.official-library-scroll {
+  padding: 0.55rem;
+  background: var(--bg-recessed, var(--bg-subtle));
+  border: var(--line-width-sm) solid var(--border-soft);
+  border-radius: 8px;
+  gap: 0.65rem;
+}
+
+.preview-list {
+  background: var(--bg-recessed, var(--bg-subtle)) !important;
+  border: var(--line-width-sm) solid var(--border-soft) !important;
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+
+.preview-item {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-color) !important;
+}
+
+html[data-theme="dark"] .preview-item,
+html[data-theme="dark"] .official-deck-card,
+html[data-theme="dark"] .deck-folder-card {
+  background: #181818;
+}
+
+/* Slim Overview Strip (No Heavy Outer Box) */
+.official-overview {
+  padding: 0.1rem 0.15rem 0.25rem 0.15rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  gap: 0.32rem;
+}
+
+.official-overview-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.official-overview-pct {
+  font-size: 0.82rem;
+}
+
+/* Compact 2-Row Deck Cards */
+.official-deck-card {
+  padding: 0.62rem 0.75rem 0.62rem 0.9rem;
+  gap: 0.45rem;
+}
+
+.deck-card-top {
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.deck-card-title {
+  font-size: 0.88rem;
+}
+
+.deck-card-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.deck-card-bar-row .deck-progress-track {
+  flex: 1 1 auto;
+  height: 5px;
+}
+
+.deck-progress-count {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  min-width: 46px;
+  text-align: right;
+}
+
+.deck-progress-count.is-active {
+  color: var(--accent-orange);
+}
+
+.deck-progress-count.is-done {
+  color: var(--accent-mint);
+}
+
+html:not([data-theme="dark"]) .deck-progress-count.is-done {
+  color: #1F7A65;
+}
+
+/* Single Merged Deck Header + Study Options Strip (Right Panel) */
+.deck-top-strip {
+  background: var(--bg-panel-head, var(--bg-subtle)) !important;
+  border: var(--line-width-sm) solid var(--border-color) !important;
+  border-radius: 8px;
+}
+
+.deck-top-strip .quick-options-summary {
+  padding: 0.58rem 0.78rem;
+  gap: 0.6rem;
+}
+
+.deck-strip-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink-black);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.deck-strip-opt-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+}
+
+.deck-top-strip .quick-options-body {
+  background: var(--bg-surface) !important;
+  border-top: 1px solid var(--border-soft) !important;
+}
+
+/* Compact Empty State */
+.onboarding-compact {
+  max-width: 380px;
+  text-align: center;
+  align-items: center;
+  background: var(--bg-recessed, var(--bg-subtle)) !important;
+  border: var(--line-width-sm) dashed var(--border-color) !important;
+  padding: 1.5rem 1.35rem;
+}
+
+.onboarding-compact .onboarding-lead {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.onboarding-compact .onboarding-actions {
+  justify-content: center;
+  margin-top: 0.25rem;
 }
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */
 .print-stage .explanation-box {

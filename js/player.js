@@ -75,13 +75,13 @@ function renderSetupPreview() {
       el.onboardingWelcome.classList.toggle('hidden', hasRawText);
       el.onboardingFormatHelp.classList.toggle('hidden', !hasRawText);
     }
-    el.detectedTitleDisplay.textContent = state.settings.titleOverride.trim() || '\u2014';
-    el.detectedCountDisplay.textContent = '0';
+    if (el.detectedTitleDisplay) el.detectedTitleDisplay.textContent = state.settings.titleOverride.trim() || '\u2014';
+    if (el.detectedCountDisplay) el.detectedCountDisplay.textContent = '0';
     return;
   }
 
   const withAns = state.questions.filter((q) => Boolean(q.answer || q.directAnswer)).length;
-  el.detectedCountDisplay.textContent = String(count);
+  if (el.detectedCountDisplay) el.detectedCountDisplay.textContent = String(count);
   if (el.detectedAnsInfo) {
     el.detectedAnsInfo.textContent = withAns === count
       ? `question${count === 1 ? '' : 's'}`
@@ -89,7 +89,7 @@ function renderSetupPreview() {
   }
 
   const uniqueTitles = new Set(state.questions.map((q) => q.sectionTitle).filter(Boolean));
-  el.detectedTitleDisplay.textContent = (!state.settings.titleOverride.trim() && uniqueTitles.size > 1)
+  if (el.detectedTitleDisplay) el.detectedTitleDisplay.textContent = (!state.settings.titleOverride.trim() && uniqueTitles.size > 1)
     ? `${getEffectiveBannerTitle()} (+${uniqueTitles.size - 1})`
     : getEffectiveBannerTitle();
 
@@ -326,7 +326,7 @@ function applySettingsToUI() {
 
   // Update live banner & setup display
   const effectiveTitle = getEffectiveBannerTitle();
-  el.detectedTitleDisplay.textContent = effectiveTitle;
+  if (el.detectedTitleDisplay) el.detectedTitleDisplay.textContent = effectiveTitle;
   el.slideBanner.textContent = effectiveTitle;
 
   if (state.isPresenting) {

@@ -63,19 +63,19 @@ const STORAGE_KEYS = {
 const THEME_PRESETS = {
   soft: {
     light: {
-      bgWorkspace: '#F3F3F0',
-      bgSurface: '#FAF9F6',
+      bgWorkspace: '#E6E6E0',
+      bgSurface: '#FFFFFF',
       inkPrimary: '#1F1F1E',
-      borderColor: '#C4C4BE',
+      borderColor: '#C2C2BA',
       accentPrimary: '#D9602B',
       accentHighlight: '#EED26B',
       accentActive: '#A6DDD0'
     },
     dark: {
-      bgWorkspace: '#0B0B0B',
+      bgWorkspace: '#070707',
       bgSurface: '#141414',
       inkPrimary: '#ECECEC',
-      borderColor: '#303030',
+      borderColor: '#2E2E2E',
       accentPrimary: '#E06834',
       accentHighlight: '#E0BE4A',
       accentActive: '#5DBBA6'

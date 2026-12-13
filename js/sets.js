@@ -121,7 +121,6 @@
 
       setActiveOfficialDeck(item);
 
-      // Sync accurate total card count into progress record
       if (!progressMap[item.path]) {
         progressMap[item.path] = { studied: [], total: state.questions.length, lastIndex: 0, updatedAt: Date.now() };
       } else {
@@ -208,8 +207,8 @@
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('width', '18');
-    svg.setAttribute('height', '18');
+    svg.setAttribute('width', '17');
+    svg.setAttribute('height', '17');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
     svg.setAttribute('stroke-width', '2');
@@ -243,9 +242,13 @@
 
     if (el.officialOverviewPct) el.officialOverviewPct.textContent = `${pct}%`;
     if (el.officialOverviewMeta) {
-      el.officialOverviewMeta.textContent = totalCards > 0
-        ? `${totalStudied} / ${totalCards} cards studied \u00B7 ${completedDecks}/${allSets.length} done`
-        : `${allSets.length} official deck${allSets.length === 1 ? '' : 's'}`;
+      if (totalCards > 0) {
+        el.officialOverviewMeta.textContent = completedDecks > 0
+          ? `${totalStudied} / ${totalCards} studied \u00B7 ${completedDecks}/${allSets.length} done`
+          : `${totalStudied} / ${totalCards} studied`;
+      } else {
+        el.officialOverviewMeta.textContent = `${allSets.length} deck${allSets.length === 1 ? '' : 's'}`;
+      }
     }
     if (el.officialOverviewFill) {
       el.officialOverviewFill.style.width = `${pct}%`;
@@ -253,7 +256,7 @@
     }
   }
 
-  function renderBreadcrumbs(allSets) {
+  function renderBreadcrumbs() {
     if (!el.officialBreadcrumbs) return;
     const hasSearch = searchQuery.trim().length > 0;
     if (!currentFolderPath || hasSearch) {
@@ -320,12 +323,10 @@
   function buildFolderCard(folderName, folderFullPath, decksInside) {
     let cardsSum = 0;
     let studiedSum = 0;
-    let doneCount = 0;
     decksInside.forEach((d) => {
       const p = getDeckProgress(d);
       cardsSum += p.total;
       studiedSum += p.studied;
-      if (p.done) doneCount++;
     });
     const pct = cardsSum > 0 ? Math.min(100, Math.round((studiedSum / cardsSum) * 100)) : 0;
 
@@ -349,10 +350,9 @@
 
     const metaEl = document.createElement('div');
     metaEl.className = 'deck-folder-meta';
-    const metaParts = [`${decksInside.length} deck${decksInside.length === 1 ? '' : 's'}`];
-    if (cardsSum > 0) metaParts.push(`${cardsSum} cards`);
-    if (doneCount > 0) metaParts.push(`${doneCount} done`);
-    metaEl.textContent = metaParts.join(' \u00B7 ');
+    metaEl.textContent = cardsSum > 0
+      ? `${decksInside.length} deck${decksInside.length === 1 ? '' : 's'} \u00B7 ${cardsSum} cards`
+      : `${decksInside.length} deck${decksInside.length === 1 ? '' : 's'}`;
 
     headText.appendChild(nameEl);
     headText.appendChild(metaEl);
@@ -405,6 +405,7 @@
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
 
+    // Row 1: Title + Action buttons
     const top = document.createElement('div');
     top.className = 'deck-card-top';
 
@@ -416,43 +417,12 @@
     titleEl.textContent = item.title || item.file;
     titleWrap.appendChild(titleEl);
 
-    const metaRow = document.createElement('div');
-    metaRow.className = 'deck-card-meta';
-    const metaParts = [];
-    if (showFolderTag && item.folderPath) metaParts.push(item.folderPath.replace(/\//g, ' / '));
-    if (prog.total > 0) metaParts.push(`${prog.total} card${prog.total === 1 ? '' : 's'}`);
-    if (item.ext) metaParts.push(item.ext);
-    metaRow.textContent = metaParts.join(' \u00B7 ');
-    titleWrap.appendChild(metaRow);
-
-    const statusPill = document.createElement('span');
-    statusPill.className = 'deck-pct-pill'
-      + (prog.done ? ' is-done' : (prog.studied > 0 ? ' is-active' : ''));
-    statusPill.textContent = isLoading
-      ? 'LOADING...'
-      : (prog.done ? '\u2713 DONE' : (prog.studied > 0 ? `${prog.pct}%` : 'NEW'));
-
-    top.appendChild(titleWrap);
-    top.appendChild(statusPill);
-
-    const progRow = document.createElement('div');
-    progRow.className = 'deck-card-progress';
-
-    const track = document.createElement('div');
-    track.className = 'deck-progress-track';
-    const fill = document.createElement('div');
-    fill.className = 'deck-progress-fill' + (prog.done ? ' is-complete' : '');
-    fill.style.width = `${prog.pct}%`;
-    track.appendChild(fill);
-
-    const foot = document.createElement('div');
-    foot.className = 'deck-card-foot';
-
-    const progText = document.createElement('span');
-    progText.className = 'deck-progress-label';
-    progText.textContent = prog.total > 0
-      ? `${prog.studied} / ${prog.total} studied`
-      : 'Ready to study';
+    if (showFolderTag && item.folderPath) {
+      const metaRow = document.createElement('div');
+      metaRow.className = 'deck-card-meta';
+      metaRow.textContent = item.folderPath.replace(/\//g, ' / ');
+      titleWrap.appendChild(metaRow);
+    }
 
     const actions = document.createElement('div');
     actions.className = 'deck-card-actions';
@@ -461,7 +431,7 @@
       const resetBtn = document.createElement('button');
       resetBtn.type = 'button';
       resetBtn.className = 'deck-mini-btn';
-      resetBtn.title = 'Reset progress for this deck';
+      resetBtn.title = 'Reset progress';
       resetBtn.textContent = '\u21BA';
       resetBtn.addEventListener('click', (e) => resetDeckProgress(item, e));
       actions.appendChild(resetBtn);
@@ -471,20 +441,37 @@
     playBtn.type = 'button';
     playBtn.className = 'deck-play-btn' + (isActive ? ' is-primary' : '');
     playBtn.disabled = Boolean(loadingDeckId);
-    playBtn.textContent = prog.studied > 0 && !prog.done
-      ? '\u25B6 Resume'
-      : (isActive ? '\u25B6 Study' : '\u25B6 Start');
+    playBtn.textContent = isLoading
+      ? '...'
+      : (prog.studied > 0 && !prog.done ? '\u25B6 Resume' : '\u25B6 Start');
     playBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       loadOfficialDeck(item, true);
     });
     actions.appendChild(playBtn);
 
-    foot.appendChild(progText);
-    foot.appendChild(actions);
+    top.appendChild(titleWrap);
+    top.appendChild(actions);
+
+    // Row 2: Slim inline progress bar + clean count
+    const progRow = document.createElement('div');
+    progRow.className = 'deck-card-bar-row';
+
+    const track = document.createElement('div');
+    track.className = 'deck-progress-track';
+    const fill = document.createElement('div');
+    fill.className = 'deck-progress-fill' + (prog.done ? ' is-complete' : '');
+    fill.style.width = `${prog.pct}%`;
+    track.appendChild(fill);
+
+    const countEl = document.createElement('span');
+    countEl.className = 'deck-progress-count' + (prog.done ? ' is-done' : (prog.studied > 0 ? ' is-active' : ''));
+    countEl.textContent = prog.total > 0
+      ? (prog.done ? `\u2713 ${prog.total}/${prog.total}` : `${prog.studied}/${prog.total}`)
+      : 'Ready';
 
     progRow.appendChild(track);
-    progRow.appendChild(foot);
+    progRow.appendChild(countEl);
 
     card.appendChild(top);
     card.appendChild(progRow);
@@ -511,11 +498,11 @@
       el.officialDecksTabCount.textContent = String(allSets.length);
     }
     if (el.practiceSetsSearch) {
-      el.practiceSetsSearch.classList.toggle('hidden', allSets.length < 4);
+      el.practiceSetsSearch.classList.toggle('hidden', allSets.length < 6 && !searchQuery.trim());
     }
 
     renderOverview(allSets);
-    renderBreadcrumbs(allSets);
+    renderBreadcrumbs();
 
     el.practiceSetsList.innerHTML = '';
 
@@ -524,12 +511,12 @@
       empty.className = 'official-empty-state';
       empty.innerHTML = `
         <div class="official-empty-icon" aria-hidden="true"></div>
-        <div class="official-empty-title">No official decks added yet</div>
+        <div class="official-empty-title">No official decks yet</div>
         <p class="official-empty-desc">
-          Drop your formatted <code>.txt</code>, <code>.csv</code>, or <code>.apkg</code> files (and subject folders) into <code>sets/</code>, then run <code>scripts\\sync-sets.ps1</code>.
+          Add <code>.txt</code>, <code>.csv</code>, or <code>.apkg</code> files to <code>sets/</code> and run <code>sync-sets.bat</code>.
         </p>
         <div class="official-empty-actions">
-          <button type="button" class="nb-btn nb-btn-sm nb-btn-mint" data-switch-custom>Upload or Paste My Own</button>
+          <button type="button" class="nb-btn nb-btn-sm nb-btn-mint" data-switch-custom>Upload Files / Paste</button>
         </div>
       `;
       const iconHost = empty.querySelector('.official-empty-icon');
@@ -544,8 +531,7 @@
     if (q) {
       const matches = allSets.filter((item) =>
         String(item.title || '').toLowerCase().includes(q) ||
-        String(item.folderPath || '').toLowerCase().includes(q) ||
-        String(item.ext || '').toLowerCase().includes(q)
+        String(item.folderPath || '').toLowerCase().includes(q)
       );
       if (matches.length === 0) {
         const none = document.createElement('div');
@@ -554,11 +540,13 @@
         el.practiceSetsList.appendChild(none);
         return;
       }
-      matches.forEach((item) => el.practiceSetsList.appendChild(buildDeckCard(item, true)));
+      const list = document.createElement('div');
+      list.className = 'deck-cards-stack';
+      matches.forEach((item) => list.appendChild(buildDeckCard(item, true)));
+      el.practiceSetsList.appendChild(list);
       return;
     }
 
-    // Group items at currentFolderPath into immediate subfolders + immediate decks
     const curParts = currentFolderPath ? currentFolderPath.split('/').filter(Boolean) : [];
     const folderBuckets = new Map();
     const directDecks = [];
@@ -568,7 +556,6 @@
         ? item.folders
         : (item.folderPath ? item.folderPath.split('/').filter(Boolean) : []);
 
-      // Check prefix match
       for (let i = 0; i < curParts.length; i++) {
         if (itemFolders[i] !== curParts[i]) return;
       }
@@ -585,7 +572,6 @@
       }
     });
 
-    // If currentFolderPath no longer exists (after folder edits), fall back to root
     if (currentFolderPath && folderBuckets.size === 0 && directDecks.length === 0) {
       currentFolderPath = '';
       renderOfficialDecksUI();
@@ -630,7 +616,6 @@
   }
 
   function bootOfficialDecks() {
-    // Restore active official deck pointer if the saved raw text matches an existing deck
     const savedPath = getSavedActivePath();
     if (savedPath && el.rawInput && el.rawInput.value.trim().length > 0) {
       const match = getSetsList().find((s) => s.path === savedPath);
@@ -653,7 +638,6 @@
       });
     }
 
-    // Allow dropping files anywhere on the left panel even when on Official Decks tab
     if (el.setupLeftPanel) {
       el.setupLeftPanel.addEventListener('dragover', (e) => {
         e.preventDefault();
