@@ -2,8 +2,9 @@
 
 /* ==========================================================================
    FLASHDECK ENGLISH AI VOICE PLUGIN (plugins/voice/voice.js)
-   Gapless Kokoro-82M Neural English (Web Worker, silence-trimmed, 3-chunk
-   prefetch, Web Audio timeline) + Strict English-Only Browser Fallback
+   Instant-Start Gapless Kokoro-82M Neural English (WebGPU-first + WASM fallback,
+   silent slide pre-warming, internal silence tightening, Web Audio timeline)
+   + Strict English-Only Browser Fallback
    Self-contained: set window.FLASHDECK_VOICE_ENABLED = false or delete plugins/voice/
    ========================================================================== */
 (function initFlashdeckVoicePlugin() {
@@ -14,7 +15,7 @@
   const STORAGE_KEY = 'flashdeck_voice_settings_v2';
   const LEGACY_KEY = 'flashdeck_voice_settings_v1';
   const DEFAULT_LANG = 'en-US';
-  const AI_CACHE_LIMIT = 48;
+  const AI_CACHE_LIMIT = 64;
   const PREFETCH_AHEAD = 3;
   const IS_FILE_PROTO = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
 
@@ -30,6 +31,7 @@
   const DEFAULT_SETTINGS = {
     engine: 'ai',          // 'ai' (Kokoro-82M) | 'browser' (Instant English TTS)
     aiVoice: 'af_heart',
+    aiCached: false,       // Auto-warm AI worker from offline cache on entering slides
     autoReadMode: 'off',   // 'off' | 'question' | 'qa'
     readChoices: true,
     readExplanation: true,
@@ -167,6 +169,7 @@
   let settings = loadSettings();
   let englishBrowserVoices = [];
   let runToken = 0;
+  let bgToken = 0;
   let pauseTimer = null;
   let startTimer = null;
   let keepAliveTimer = null;
@@ -183,15 +186,17 @@
 
   // Kokoro AI Worker state
   let aiWorker = null;
-  let aiState = 'idle'; // 'idle' | 'loading' | 'ready' | 'error'
+  let aiState = 'idle';   // 'idle' | 'loading' | 'ready' | 'error'
+  let aiDevice = 'wasm';  // 'webgpu' | 'wasm'
   let aiProgressPct = 0;
   let aiStatusText = '';
   let aiLoadPromise = null;
   let aiLoadResolve = null;
   let aiLoadReject = null;
   let aiReqSeq = 1;
-  const aiPending = new Map();
-  const aiAudioCache = new Map(); // LRU: cacheKey -> AudioBuffer
+  const aiPending = new Map();     // reqId -> { resolve, reject, token, priority }
+  const aiInFlight = new Map();    // cacheKey -> Promise<entry|null> (dedupes bg + fg)
+  const aiAudioCache = new Map();  // LRU: cacheKey -> { wavBuffer, audioBuffer }
 
   const ui = {
     dockBtn: null,
@@ -227,6 +232,7 @@
       if (!['ai', 'browser'].includes(merged.engine)) merged.engine = 'ai';
       if (!AI_VOICES.some((v) => v.id === merged.aiVoice)) merged.aiVoice = 'af_heart';
       if (!v2) merged.voiceURI = '';
+      merged.aiCached = Boolean(merged.aiCached);
       return merged;
     } catch (_) {
       return Object.assign({}, DEFAULT_SETTINGS);
@@ -238,6 +244,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         engine: settings.engine,
         aiVoice: settings.aiVoice,
+        aiCached: Boolean(settings.aiCached),
         autoReadMode: settings.autoReadMode,
         readChoices: Boolean(settings.readChoices),
         readExplanation: Boolean(settings.readExplanation),
@@ -259,7 +266,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     KOKORO-82M ENGLISH AI ENGINE (MODULE WEB WORKER + GAPLESS WEB AUDIO)
+     KOKORO-82M ENGLISH AI ENGINE (WEBGPU-FIRST + PREWARM + DEDUPED CACHE)
      ------------------------------------------------------------------------ */
   function ensureAudioContext() {
     if (!hasAudioCtx) return null;
@@ -288,11 +295,12 @@
       } else if (aiState === 'loading') {
         ui.aiStatusBox.textContent = `${aiStatusText || 'Loading English AI Voice...'} (${aiProgressPct}%)`;
       } else if (aiState === 'ready') {
-        ui.aiStatusBox.textContent = 'English AI Voice ready (cached offline on this device).';
+        const hw = aiDevice === 'webgpu' ? 'WebGPU fast mode' : 'CPU mode';
+        ui.aiStatusBox.textContent = `English AI Voice ready (${hw}, cached offline). Slides pre-buffer automatically.`;
       } else if (aiState === 'error') {
         ui.aiStatusBox.textContent = aiStatusText || 'Could not load AI Voice. Check internet connection for the 1-time download.';
       } else {
-        ui.aiStatusBox.textContent = 'Studio-grade English AI voice (~92 MB 1-time download, cached offline).';
+        ui.aiStatusBox.textContent = 'Studio-grade English AI voice (auto-uses WebGPU when available, cached offline).';
       }
     }
 
@@ -305,7 +313,7 @@
     if (ui.btnLoadAI) {
       ui.btnLoadAI.classList.toggle('hidden', !canUseAI);
       if (aiState === 'ready') {
-        ui.btnLoadAI.textContent = 'AI Ready \u2713';
+        ui.btnLoadAI.textContent = aiDevice === 'webgpu' ? 'AI Ready (GPU) \u2713' : 'AI Ready \u2713';
         ui.btnLoadAI.disabled = true;
       } else if (aiState === 'loading') {
         ui.btnLoadAI.textContent = `Loading ${aiProgressPct}%`;
@@ -331,19 +339,29 @@
       if (msg.type === 'progress') {
         aiState = 'loading';
         aiProgressPct = Math.min(99, Math.max(1, Number(msg.pct) || 1));
-        aiStatusText = msg.stage || 'Downloading English AI voice...';
+        aiStatusText = msg.stage || 'Loading English AI voice...';
         updateAIStatusUI();
         return;
       }
       if (msg.type === 'ready') {
         aiState = 'ready';
+        aiDevice = msg.device === 'webgpu' ? 'webgpu' : 'wasm';
         aiProgressPct = 100;
         aiStatusText = '';
+        if (!settings.aiCached) {
+          settings.aiCached = true;
+          saveSettings();
+        }
         updateAIStatusUI();
         if (aiLoadResolve) {
           aiLoadResolve();
           aiLoadResolve = null;
           aiLoadReject = null;
+        }
+        // Immediately pre-buffer the active slide if user is already presenting
+        const fv = document.getElementById('flashView');
+        if (fv && isElemVisible(fv) && isAIActive() && !isSpeaking) {
+          prewarmCurrentAndNextSlide(fv);
         }
         return;
       }
@@ -389,6 +407,7 @@
       }
       aiPending.forEach((p) => p.reject(new Error(aiStatusText)));
       aiPending.clear();
+      aiInFlight.clear();
       aiLoadPromise = null;
       try { aiWorker.terminate(); } catch (_) {}
       aiWorker = null;
@@ -417,42 +436,97 @@
     return aiLoadPromise;
   }
 
-  function putAudioCache(key, audioBuffer) {
+  function getAICacheKey(voiceId, speed, text) {
+    return `${voiceId}|${speed.toFixed(2)}|${text}`;
+  }
+
+  function putAudioCache(key, entry) {
     if (aiAudioCache.has(key)) aiAudioCache.delete(key);
-    aiAudioCache.set(key, audioBuffer);
+    aiAudioCache.set(key, entry);
     while (aiAudioCache.size > AI_CACHE_LIMIT) {
       const oldest = aiAudioCache.keys().next().value;
       aiAudioCache.delete(oldest);
     }
   }
 
-  async function synthesizeAIChunk(text, voiceId, speed, token) {
-    if (token !== runToken) return null;
-    const cacheKey = `${voiceId}|${speed.toFixed(2)}|${text}`;
+  function requestWavFromWorker(text, voiceId, speed, priority, jobToken) {
+    const cacheKey = getAICacheKey(voiceId, speed, text);
     if (aiAudioCache.has(cacheKey)) {
       const hit = aiAudioCache.get(cacheKey);
       putAudioCache(cacheKey, hit);
-      return hit;
+      return Promise.resolve(hit);
     }
 
-    await loadAIModel();
-    if (token !== runToken) return null;
+    // Deduplicate: if background prewarm is already generating this exact chunk, reuse it!
+    if (aiInFlight.has(cacheKey)) {
+      return aiInFlight.get(cacheKey);
+    }
 
-    const w = ensureAIWorker();
-    const id = aiReqSeq++;
+    const promise = (async () => {
+      await loadAIModel();
+      if (priority === 'high' && jobToken !== runToken) return null;
+      if (priority === 'bg' && jobToken !== bgToken) return null;
 
-    const wavBuffer = await new Promise((resolve, reject) => {
-      aiPending.set(id, { resolve, reject, token });
-      w.postMessage({ type: 'generate', id, token, text, voice: voiceId, speed });
+      const w = ensureAIWorker();
+      const id = aiReqSeq++;
+
+      const wavBuffer = await new Promise((resolve, reject) => {
+        aiPending.set(id, { resolve, reject, token: jobToken, priority });
+        w.postMessage({ type: 'generate', id, token: jobToken, priority, text, voice: voiceId, speed });
+      });
+
+      if (!wavBuffer) return null;
+
+      // Eagerly decode into AudioBuffer if AudioContext already exists; otherwise keep raw WAV
+      let audioBuffer = null;
+      if (audioCtx) {
+        try {
+          audioBuffer = await audioCtx.decodeAudioData(wavBuffer.slice(0));
+        } catch (_) {
+          audioBuffer = null;
+        }
+      }
+
+      const entry = { wavBuffer: audioBuffer ? null : wavBuffer, audioBuffer };
+      putAudioCache(cacheKey, entry);
+      return entry;
+    })().finally(() => {
+      if (aiInFlight.get(cacheKey) === promise) {
+        aiInFlight.delete(cacheKey);
+      }
     });
 
-    if (!wavBuffer || token !== runToken) return null;
+    aiInFlight.set(cacheKey, promise);
+    return promise;
+  }
+
+  async function synthesizeAIChunk(text, voiceId, speed, token) {
+    if (token !== runToken) return null;
+    const entry = await requestWavFromWorker(text, voiceId, speed, 'high', token);
+    if (!entry || token !== runToken) return null;
+
+    if (entry.audioBuffer) return entry.audioBuffer;
+    if (!entry.wavBuffer) return null;
 
     const ctx = ensureAudioContext();
     if (!ctx) throw new Error('AudioContext unavailable.');
-    const decoded = await ctx.decodeAudioData(wavBuffer);
-    putAudioCache(cacheKey, decoded);
+    const decoded = await ctx.decodeAudioData(entry.wavBuffer.slice(0));
+    entry.audioBuffer = decoded;
+    entry.wavBuffer = null;
     return decoded;
+  }
+
+  function cancelBackgroundPrewarm() {
+    bgToken++;
+    if (aiWorker) {
+      try { aiWorker.postMessage({ type: 'cancel', scope: 'bg', minToken: bgToken }); } catch (_) {}
+    }
+    aiPending.forEach((p, id) => {
+      if (p.priority === 'bg' && p.token < bgToken) {
+        aiPending.delete(id);
+        p.resolve(null);
+      }
+    });
   }
 
   function stopScheduledSources() {
@@ -577,7 +651,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     FLUENT ENGLISH + STEM NORMALIZER & SMART MERGED CHUNKER
+     FLUENT ENGLISH + STEM NORMALIZER & HARDWARE-BALANCED CHUNKER
      ------------------------------------------------------------------------ */
   function extractCleanText(node) {
     if (!node) return '';
@@ -601,16 +675,23 @@
     return !text ? '' : (/[.!?]$/.test(text) ? text : `${text}.`);
   }
 
-  // Fast first chunk (~150 chars at sentence boundary) for low time-to-first-audio,
-  // then larger packed passes (~360 chars for AI) so Kokoro flows across sentences continuously.
+  function getChunkBudget() {
+    if (!isAIActive()) {
+      return { firstMax: 185, nextMax: 195, intactMax: 195, choicePack: 185 };
+    }
+    if (aiDevice === 'webgpu') {
+      return { firstMax: 155, nextMax: 240, intactMax: 225, choicePack: 220 };
+    }
+    // WASM CPU: keep chunks nimble so synthesis never stalls behind short audio clips
+    return { firstMax: 115, nextMax: 150, intactMax: 175, choicePack: 135 };
+  }
+
   function splitIntoFluentChunks(text, isFirstBlock) {
     if (!text) return [];
-    const aiMode = isAIActive();
-    const firstMax = aiMode ? (isFirstBlock ? 150 : 350) : 185;
-    const nextMax = aiMode ? 360 : 195;
-    const intactSentenceMax = aiMode ? 235 : 195;
+    const { firstMax, nextMax, intactMax } = getChunkBudget();
+    const startLim = isFirstBlock ? firstMax : nextMax;
 
-    if (text.length <= firstMax) return [text];
+    if (text.length <= startLim) return [text];
 
     const sentences = text
       .replace(/([.!?]+)\s+/g, '$1\n')
@@ -620,7 +701,7 @@
 
     const out = [];
     let current = '';
-    const getLim = () => (out.length === 0 ? firstMax : nextMax);
+    const getLim = () => (out.length === 0 ? startLim : nextMax);
 
     for (let i = 0; i < sentences.length; i++) {
       const piece = sentences[i];
@@ -636,7 +717,7 @@
       }
 
       const nextLim = getLim();
-      if (piece.length <= Math.max(nextLim, intactSentenceMax)) {
+      if (piece.length <= Math.max(nextLim, intactMax)) {
         current = piece;
         continue;
       }
@@ -646,7 +727,7 @@
       for (let j = 0; j < clauses.length; j++) {
         const c = clauses[j].trim();
         if (!c) continue;
-        const cLim = Math.max(getLim(), 160);
+        const cLim = Math.max(getLim(), 130);
         if (buf && (buf.length + c.length + 1) > cLim) {
           out.push(buf);
           buf = c;
@@ -672,22 +753,21 @@
   }
 
   function packChoicesIntoQueue(queue, phrases) {
-    const aiMode = isAIActive();
-    const packMax = aiMode ? 350 : 190;
-    const chunkGap = aiMode ? 40 : 45;
+    const { choicePack } = getChunkBudget();
+    const chunkGap = isAIActive() ? 35 : 40;
     let buf = '';
 
     for (let i = 0; i < phrases.length; i++) {
       const p = phrases[i];
       if (!p) continue;
-      if (buf && (buf.length + p.length + 1) <= packMax) {
+      if (buf && (buf.length + p.length + 1) <= choicePack) {
         buf = `${buf} ${p}`;
       } else {
         if (buf) {
           queue.push({ text: buf, pauseAfterMs: chunkGap });
           buf = '';
         }
-        if (p.length <= packMax) {
+        if (p.length <= choicePack) {
           buf = p;
         } else {
           const sub = splitIntoFluentChunks(p, false);
@@ -716,27 +796,34 @@
     return m ? { letter: m[1].toUpperCase(), body: m[2].trim() } : { letter: '', body: raw };
   }
 
+  function formatChoicePhrase(letter, body) {
+    const spoken = normalizeForSpeech(body, false);
+    if (!spoken) return '';
+    // Comma instead of colon prevents Kokoro from inserting a heavy 500ms+ pause after the letter
+    return letter ? `${letter}, ${ensurePeriod(spoken)}` : ensurePeriod(spoken);
+  }
+
   function buildQuestionQueue(flashView) {
     const queue = [];
     const qText = extractCleanText(flashView.querySelector('.slide-question'));
-    const hasChoices = settings.readChoices && flashView.querySelectorAll('.choice-row').length > 0;
+    const rows = settings.readChoices ? Array.from(flashView.querySelectorAll('.choice-row')) : [];
+    const hasChoices = rows.length > 0;
+
     if (qText) {
       appendBlock(queue, qText, {
         stripLeadingNum: true,
         isFirstBlock: true,
-        pauseAfterMs: hasChoices ? (isAIActive() ? 80 : 90) : 0
+        pauseAfterMs: hasChoices ? 75 : 0
       });
     }
 
     if (hasChoices) {
-      const rows = Array.from(flashView.querySelectorAll('.choice-row'));
       const phrases = [];
       rows.forEach((row) => {
         const parts = extractChoiceParts(row);
         if (!parts || !parts.body) return;
-        const spoken = normalizeForSpeech(parts.body, false);
-        if (!spoken) return;
-        phrases.push(parts.letter ? `${parts.letter}: ${ensurePeriod(spoken)}` : ensurePeriod(spoken));
+        const phrase = formatChoicePhrase(parts.letter, parts.body);
+        if (phrase) phrases.push(phrase);
       });
       packChoicesIntoQueue(queue, phrases);
     }
@@ -746,7 +833,7 @@
   function buildAnswerQueue(flashView) {
     const queue = [];
     const correctRows = Array.from(flashView.querySelectorAll('.choice-row.is-correct'));
-    const ansGap = isAIActive() ? 90 : 100;
+    const ansGap = 85;
 
     if (correctRows.length > 0) {
       const ansPhrases = [];
@@ -756,13 +843,12 @@
         const spoken = normalizeForSpeech(parts.body, false);
         if (!spoken) return;
         const prefix = idx === 0
-          ? (parts.letter ? `The answer is ${parts.letter}: ` : 'The answer is: ')
-          : (parts.letter ? `And ${parts.letter}: ` : '');
+          ? (parts.letter ? `The answer is ${parts.letter}, ` : 'The answer is, ')
+          : (parts.letter ? `And ${parts.letter}, ` : '');
         ansPhrases.push(ensurePeriod(`${prefix}${spoken}`));
       });
       if (ansPhrases.length > 0) {
-        const joined = ansPhrases.join(' ');
-        const chunks = splitIntoFluentChunks(joined, true);
+        const chunks = splitIntoFluentChunks(ansPhrases.join(' '), true);
         chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : ansGap }));
       }
     } else {
@@ -771,7 +857,7 @@
         const directText = extractCleanText(directBox.querySelector('.direct-answer-text') || directBox);
         const spoken = normalizeForSpeech(directText, false);
         if (spoken) {
-          const chunks = splitIntoFluentChunks(ensurePeriod(`Answer: ${spoken}`), true);
+          const chunks = splitIntoFluentChunks(ensurePeriod(`Answer, ${spoken}`), true);
           chunks.forEach((c, i) => queue.push({ text: c, pauseAfterMs: i < chunks.length - 1 ? 0 : ansGap }));
         }
       }
@@ -787,6 +873,80 @@
       queue[queue.length - 1].pauseAfterMs = 0;
     }
     return queue;
+  }
+
+  // Build answer/next-slide queues directly from state.deck for silent background pre-warming
+  function buildAnswerQueueFromCard(card) {
+    if (!card) return [];
+    const queue = [];
+    if (card.answer && Array.isArray(card.choices)) {
+      const hit = card.choices.find((c) => c.letter === card.answer);
+      const body = hit ? normalizeForSpeech(hit.text, false) : '';
+      if (body) {
+        const chunks = splitIntoFluentChunks(ensurePeriod(`The answer is ${card.answer}, ${body}`), true);
+        chunks.forEach((c) => queue.push({ text: c, pauseAfterMs: 0 }));
+      }
+    } else if (card.directAnswer) {
+      const spoken = normalizeForSpeech(card.directAnswer, false);
+      if (spoken) {
+        const chunks = splitIntoFluentChunks(ensurePeriod(`Answer, ${spoken}`), true);
+        chunks.forEach((c) => queue.push({ text: c, pauseAfterMs: 0 }));
+      }
+    }
+    if (settings.readExplanation && card.explanation) {
+      appendBlock(queue, card.explanation, { stripLeadingNum: false, isFirstBlock: false, pauseAfterMs: 0 });
+    }
+    return queue;
+  }
+
+  function buildQuestionQueueFromCard(card) {
+    if (!card || !card.question) return [];
+    const queue = [];
+    const choices = settings.readChoices && Array.isArray(card.choices) ? card.choices : [];
+    appendBlock(queue, card.question, { stripLeadingNum: true, isFirstBlock: true, pauseAfterMs: choices.length ? 75 : 0 });
+    if (choices.length > 0) {
+      const phrases = choices.map((c) => formatChoicePhrase(String(c.letter || '').toUpperCase(), c.text)).filter(Boolean);
+      packChoicesIntoQueue(queue, phrases);
+    }
+    return queue;
+  }
+
+  function prewarmCurrentAndNextSlide(flashView) {
+    if (!isAIActive() || aiState !== 'ready' || !flashView || !isElemVisible(flashView)) return;
+    cancelBackgroundPrewarm();
+
+    const token = bgToken;
+    const voiceId = settings.aiVoice || 'af_heart';
+    const speed = Math.min(1.5, Math.max(0.7, Number(settings.rate) || 1.0));
+    const texts = [];
+
+    // 1. Current slide question + choices (so clicking Read is instant!)
+    buildQuestionQueue(flashView).forEach((item) => {
+      if (item && item.text) texts.push(item.text);
+    });
+
+    // 2. Current slide answer + explanation (so revealing / Q+A is instant!)
+    if (typeof state !== 'undefined' && Array.isArray(state.deck)) {
+      const curCard = state.deck[state.currentIndex];
+      if (curCard) {
+        buildAnswerQueueFromCard(curCard).forEach((item) => {
+          if (item && item.text) texts.push(item.text);
+        });
+      }
+      // 3. Next slide's first chunk (so pressing Next -> Read is instant!)
+      const nextCard = state.deck[state.currentIndex + 1];
+      if (nextCard) {
+        const nextQ = buildQuestionQueueFromCard(nextCard);
+        if (nextQ.length > 0 && nextQ[0].text) texts.push(nextQ[0].text);
+      }
+    }
+
+    for (let i = 0; i < texts.length; i++) {
+      const t = texts[i];
+      const key = getAICacheKey(voiceId, speed, t);
+      if (aiAudioCache.has(key) || aiInFlight.has(key)) continue;
+      requestWavFromWorker(t, voiceId, speed, 'bg', token).catch(() => {});
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -829,7 +989,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     GAPLESS SPEECH RUNNER (3-CHUNK PREFETCH + WEB AUDIO TIMELINE)
+     GAPLESS SPEECH RUNNER (INSTANT CACHE HIT + 3-CHUNK PREFETCH + TIMELINE)
      ------------------------------------------------------------------------ */
   function clearTimers() {
     if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
@@ -838,10 +998,10 @@
     if (stallWatchTimer) { clearTimeout(stallWatchTimer); stallWatchTimer = null; }
   }
 
-  function setSpeakingState(active, loadingLabel) {
+  function setSpeakingState(active, labelOverride) {
     isSpeaking = active;
     if (ui.dockBtn) {
-      ui.dockBtn.textContent = active ? (loadingLabel || '\u23F9 Stop') : '\uD83D\uDD0A Read';
+      ui.dockBtn.textContent = active ? (labelOverride || '\u23F9 Stop') : '\uD83D\uDD0A Read';
       ui.dockBtn.classList.toggle('nb-btn-orange', active);
       ui.dockBtn.setAttribute('aria-pressed', String(active));
     }
@@ -850,21 +1010,23 @@
     }
   }
 
-  function stopSpeech() {
+  function stopSpeech(alsoCancelBg) {
     runToken++;
     clearTimers();
     currentUtterance = null;
     stopScheduledSources();
 
     if (aiWorker) {
-      try { aiWorker.postMessage({ type: 'cancel', minToken: runToken }); } catch (_) {}
+      try { aiWorker.postMessage({ type: 'cancel', scope: 'high', minToken: runToken }); } catch (_) {}
     }
     aiPending.forEach((p, id) => {
-      if (p.token < runToken) {
+      if (p.priority === 'high' && p.token < runToken) {
         aiPending.delete(id);
         p.resolve(null);
       }
     });
+
+    if (alsoCancelBg) cancelBackgroundPrewarm();
 
     if (activeAudio) {
       try { activeAudio.pause(); activeAudio.src = ''; } catch (_) {}
@@ -950,7 +1112,7 @@
         stallWatchTimer = setTimeout(finishChunk, estMs);
         window.speechSynthesis.speak(utt);
       } catch (_) {
-        stopSpeech();
+        stopSpeech(false);
       }
     }
 
@@ -977,12 +1139,15 @@
 
     const voiceId = settings.aiVoice || 'af_heart';
     const speed = Math.min(1.5, Math.max(0.7, Number(settings.rate) || 1.0));
+    const firstCached = aiAudioCache.has(getAICacheKey(voiceId, speed, queue[0].text));
 
     try {
       if (aiState !== 'ready') {
         setSpeakingState(true, `\u23F3 ${aiProgressPct || 1}%`);
         await loadAIModel();
         if (token !== runToken) return;
+      } else if (!firstCached) {
+        setSpeakingState(true, '\u23F3 Reading...');
       }
 
       const ctx = ensureAudioContext();
@@ -991,9 +1156,7 @@
         try { await ctx.resume(); } catch (_) {}
       }
 
-      setSpeakingState(true, '\u23F9 Stop');
-
-      // 3-chunk look-ahead prefetch window (keeps Kokoro worker ahead of playback)
+      // 3-chunk look-ahead prefetch (reuses any in-flight/cached prewarmed chunks!)
       const synthPromises = new Array(queue.length);
       let prefetchedUpTo = -1;
       const topUpPrefetch = (fromIdx) => {
@@ -1022,8 +1185,10 @@
         const audioBuf = await synthPromises[i];
         if (!audioBuf || token !== runToken) return;
 
+        if (i === 0) setSpeakingState(true, '\u23F9 Stop');
+
         const now = ctx.currentTime;
-        const startAt = nextStartTime > now + 0.01 ? nextStartTime : now + 0.015;
+        const startAt = nextStartTime > now + 0.008 ? nextStartTime : now + 0.01;
         const gapSec = i < queue.length - 1 ? ((queue[i].pauseAfterMs || 0) / 1000) : 0;
 
         const src = ctx.createBufferSource();
@@ -1060,7 +1225,8 @@
 
   function speakQueue(queue, soundUrls) {
     const sounds = Array.isArray(soundUrls) ? soundUrls : [];
-    stopSpeech();
+    // Keep current slide's background prewarm alive so runAIQueue can reuse in-flight chunks
+    stopSpeech(false);
     if ((!queue || queue.length === 0) && sounds.length === 0) return;
 
     const useAI = isAIActive();
@@ -1088,7 +1254,7 @@
   async function speakCurrentSlideManual() {
     const flashView = document.getElementById('flashView');
     if (!flashView || !isElemVisible(flashView)) return;
-    if (isSpeaking) { stopSpeech(); return; }
+    if (isSpeaking) { stopSpeech(false); return; }
     if (isAIActive()) ensureAudioContext();
     const revealed = isSlideRevealed(flashView);
     const queue = revealed ? buildAnswerQueue(flashView) : buildQuestionQueue(flashView);
@@ -1097,7 +1263,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     SLIDE LIFECYCLE OBSERVER (ZERO EDITS TO player.js)
+     SLIDE LIFECYCLE OBSERVER (AUTO-WARM WORKER + SILENT SLIDE PRE-BUFFERING)
      ------------------------------------------------------------------------ */
   function isElemVisible(node) {
     if (!node || node.classList.contains('hidden')) return false;
@@ -1133,24 +1299,34 @@
         wasVisible = false;
         lastSlideSig = '';
         lastRevealed = false;
-        stopSpeech();
+        stopSpeech(true);
       }
       return;
     }
 
+    const justEntered = !wasVisible;
     wasVisible = true;
+
+    // Auto-wake cached AI model in background on entering Presentation Mode (zero network download)
+    if (justEntered && isAIActive() && settings.aiCached && aiState === 'idle') {
+      loadAIModel().catch(() => {});
+    }
+
     const sig = getSlideSignature(flashView);
     const revealed = isSlideRevealed(flashView);
 
     if (sig && sig !== lastSlideSig) {
       lastSlideSig = sig;
       lastRevealed = revealed;
-      stopSpeech();
+      stopSpeech(true);
 
       if (settings.autoReadMode === 'question' || settings.autoReadMode === 'qa') {
         const sounds = await findSlideSoundUrls();
         if (sig !== lastSlideSig || !wasVisible) return;
         speakQueue(buildQuestionQueue(flashView), sounds);
+      } else if (isAIActive() && aiState === 'ready') {
+        // Silently pre-buffer current slide so clicking Read plays immediately
+        prewarmCurrentAndNextSlide(flashView);
       }
       return;
     }
@@ -1163,7 +1339,7 @@
 
     if (lastRevealed && !revealed) {
       lastRevealed = false;
-      stopSpeech();
+      stopSpeech(false);
     }
   }
 
@@ -1175,8 +1351,8 @@
       domDebounceTimer = setTimeout(handleSlideDomMutation, 45);
     });
     obs.observe(flashView, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech(); });
-    window.addEventListener('beforeunload', stopSpeech);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech(true); });
+    window.addEventListener('beforeunload', () => stopSpeech(true));
   }
 
   /* ------------------------------------------------------------------------
@@ -1377,7 +1553,7 @@
         settings.engine = btn.dataset.voiceEngine === 'browser' ? 'browser' : 'ai';
         saveSettings();
         syncSettingsUI();
-        stopSpeech();
+        stopSpeech(true);
       });
     });
 
@@ -1386,13 +1562,15 @@
         settings.autoReadMode = btn.dataset.voiceMode;
         saveSettings();
         syncSettingsUI();
-        if (settings.autoReadMode === 'off') stopSpeech();
+        if (settings.autoReadMode === 'off') stopSpeech(false);
       });
     });
 
     ui.aiVoiceSelect.addEventListener('change', () => {
       settings.aiVoice = ui.aiVoiceSelect.value || 'af_heart';
       saveSettings();
+      const fv = document.getElementById('flashView');
+      if (fv && isElemVisible(fv) && aiState === 'ready') prewarmCurrentAndNextSlide(fv);
     });
 
     ui.btnLoadAI.addEventListener('click', () => {
@@ -1417,11 +1595,11 @@
     ui.chkAnkiAudio.addEventListener('change', () => { settings.playAnkiAudio = ui.chkAnkiAudio.checked; saveSettings(); });
 
     ui.btnTest.addEventListener('click', () => {
-      if (isSpeaking) { stopSpeech(); return; }
+      if (isSpeaking) { stopSpeech(false); return; }
       if (isAIActive()) ensureAudioContext();
       const sample = [];
-      appendBlock(sample, 'Which of the following is the standard acceleration due to gravity in English units?', { isFirstBlock: true, pauseAfterMs: 80 });
-      appendBlock(sample, 'The answer is B: 32.2 fps\u00B2.', { isFirstBlock: false, pauseAfterMs: 0 });
+      appendBlock(sample, 'Which of the following is the standard acceleration due to gravity in English units?', { isFirstBlock: true, pauseAfterMs: 75 });
+      appendBlock(sample, 'The answer is B, 32.2 fps\u00B2.', { isFirstBlock: false, pauseAfterMs: 0 });
       speakQueue(sample);
     });
 
