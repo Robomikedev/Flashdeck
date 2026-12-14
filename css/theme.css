@@ -3086,6 +3086,40 @@ html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-correct {
   border: 3px solid #1E8E4E !important;
   color: #111111 !important;
 }
+/* ==========================================================================
+   DOCK-ALIGNED REPORT BUTTON (SYMMETRIC MOBILE & DESKTOP LAYOUT)
+   ========================================================================== */
+.control-dock #btnReportQuestion.dock-report-btn {
+  position: static !important;
+  inset: auto !important;
+  margin: 0 !important;
+  border-radius: var(--ui-radius-sm, 6px) !important;
+  background: var(--bg-surface);
+  color: var(--ink-muted);
+  border: var(--line-width-sm, 1px) solid var(--border-color);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.control-dock #btnReportQuestion.dock-report-btn:hover {
+  color: var(--accent-red, #D63A3A);
+  border-color: var(--accent-red, #D63A3A);
+}
+
+html[data-theme="dark"] .control-dock #btnReportQuestion.dock-report-btn {
+  background: var(--bg-subtle, #1C1C1C);
+  color: var(--ink-muted, #A8A8A8);
+  border-color: var(--border-color, #2E2E2E);
+}
+
+html[data-theme="dark"] .control-dock #btnReportQuestion.dock-report-btn:hover {
+  color: #FF8585;
+  border-color: #EF5A5A;
+}
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */
 .print-stage .explanation-box {
   background: #FFFFFF;
