@@ -1,10 +1,11 @@
 'use strict';
 
 /* ==========================================================================
-   FLASHDECK ENGLISH AI VOICE PLUGIN (plugins/voice/voice.js)
-   Instant-Start Gapless Kokoro-82M Neural English (WebGPU-first + WASM fallback,
-   silent slide pre-warming, internal silence tightening, Web Audio timeline)
-   + Strict English-Only Browser Fallback
+   FLASHDECK ENGLISH NEURAL VOICE PLUGIN (plugins/voice/voice.js)
+   Option 1 Dual-Engine:
+     - PC Default:     Kokoro-82M (WebGPU-first + WASM fallback, studio quality)
+     - Mobile Default: Piper VITS (@diffusionstudio/vits-web, fast offline WASM)
+     - Fallback:       Strict English-Only Browser TTS (zero non-English voices)
    Self-contained: set window.FLASHDECK_VOICE_ENABLED = false or delete plugins/voice/
    ========================================================================== */
 (function initFlashdeckVoicePlugin() {
@@ -12,15 +13,29 @@
   if (window.__FLASHDECK_VOICE_LOADED__) return;
   window.__FLASHDECK_VOICE_LOADED__ = true;
 
-  const STORAGE_KEY = 'flashdeck_voice_settings_v2';
-  const LEGACY_KEY = 'flashdeck_voice_settings_v1';
+  const STORAGE_KEY = 'flashdeck_voice_settings_v3';
+  const LEGACY_V2_KEY = 'flashdeck_voice_settings_v2';
+  const LEGACY_V1_KEY = 'flashdeck_voice_settings_v1';
   const DEFAULT_LANG = 'en-US';
   const AI_CACHE_LIMIT = 64;
   const PREFETCH_AHEAD = 3;
   const IS_FILE_PROTO = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
 
-  // Curated English-only Kokoro-82M studio voices (zero non-English bloat)
-  const AI_VOICES = [
+  function detectMobileDevice() {
+    if (typeof navigator === 'undefined') return false;
+    const ua = String(navigator.userAgent || '');
+    if (/Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua)) return true;
+    try {
+      return Boolean(window.matchMedia && window.matchMedia('(pointer: coarse) and (max-width: 960px)').matches);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  const IS_MOBILE = detectMobileDevice();
+
+  // Curated English-only Kokoro-82M voices (PC studio default)
+  const KOKORO_VOICES = [
     { id: 'af_heart', label: 'Heart \u2014 US Female (Warm & Natural)' },
     { id: 'af_bella', label: 'Bella \u2014 US Female (Bright & Expressive)' },
     { id: 'af_nicole', label: 'Nicole \u2014 US Female (Calm & Clear)' },
@@ -28,15 +43,25 @@
     { id: 'bf_emma', label: 'Emma \u2014 UK Female (British English)' }
   ];
 
+  // Curated English-only Piper VITS voices (Fast mobile offline default)
+  const PIPER_VOICES = [
+    { id: 'en_US-hfc_female-medium', label: 'HFC Female \u2014 US (Clear & Natural)' },
+    { id: 'en_US-lessac-medium', label: 'Lessac \u2014 US Female (Crisp & Studio)' },
+    { id: 'en_US-ryan-medium', label: 'Ryan \u2014 US Male (Clear & Steady)' },
+    { id: 'en_GB-alba-medium', label: 'Alba \u2014 UK Female (British English)' },
+    { id: 'en_US-lessac-low', label: 'Lessac Lite \u2014 US Female (Ultra-Fast ~18 MB)' }
+  ];
+
   const DEFAULT_SETTINGS = {
-    engine: 'ai',          // 'ai' (Kokoro-82M) | 'browser' (Instant English TTS)
-    aiVoice: 'af_heart',
-    aiCached: false,       // Auto-warm AI worker from offline cache on entering slides
-    autoReadMode: 'off',   // 'off' | 'question' | 'qa'
+    engine: IS_MOBILE ? 'piper' : 'kokoro', // 'kokoro' | 'piper' | 'browser'
+    kokoroVoice: 'af_heart',
+    piperVoice: 'en_US-hfc_female-medium',
+    cachedEngines: { kokoro: false, piper: false },
+    autoReadMode: 'off',                    // 'off' | 'question' | 'qa'
     readChoices: true,
     readExplanation: true,
-    rate: 1.0,             // 0.7 - 1.5
-    voiceURI: ''           // '' = Auto (Best English Browser Voice)
+    rate: 1.0,                              // 0.7 - 1.5
+    voiceURI: ''                            // '' = Auto (Best English Browser Voice)
   };
 
   // Strict English-only browser voice filter (blocks Chinese & all non-English voices)
@@ -163,7 +188,7 @@
     typeof window !== 'undefined' &&
     Boolean(window.AudioContext || window.webkitAudioContext);
 
-  const canUseAI = !IS_FILE_PROTO && typeof Worker !== 'undefined' && hasAudioCtx;
+  const canUseNeural = !IS_FILE_PROTO && typeof Worker !== 'undefined' && hasAudioCtx;
 
   let settings = loadSettings();
   let englishBrowserVoices = [];
@@ -176,23 +201,37 @@
   let domDebounceTimer = null;
   let currentUtterance = null;
   let audioCtx = null;
+  let pitchAudioEl = null;
+  let pitchAudioUrl = '';
   const scheduledSources = new Set();
   let isSpeaking = false;
   let lastSlideSig = '';
   let lastRevealed = false;
   let wasVisible = false;
 
-  // Kokoro AI Worker state
-  let aiWorker = null;
-  let aiState = 'idle';   // 'idle' | 'loading' | 'ready' | 'error'
-  let aiDevice = 'wasm';  // 'webgpu' | 'wasm'
-  let aiProgressPct = 0;
-  let aiStatusText = '';
-  let aiLoadPromise = null;
-  let aiLoadResolve = null;
-  let aiLoadReject = null;
-  let aiReqSeq = 1;
-  const aiPending = new Map();
+  function createEngineSlot(name, scriptFile) {
+    return {
+      name,
+      scriptFile,
+      worker: null,
+      state: 'idle',        // 'idle' | 'loading' | 'ready' | 'error'
+      device: 'wasm',       // 'webgpu' | 'wasm'
+      loadedVoiceId: '',
+      progressPct: 0,
+      statusText: '',
+      loadPromise: null,
+      loadResolve: null,
+      loadReject: null,
+      reqSeq: 1,
+      pending: new Map()
+    };
+  }
+
+  const neuralEngines = {
+    kokoro: createEngineSlot('kokoro', 'plugins/voice/kokoro-worker.js'),
+    piper: createEngineSlot('piper', 'plugins/voice/piper-worker.js')
+  };
+
   const aiInFlight = new Map();
   const aiAudioCache = new Map();
 
@@ -200,13 +239,14 @@
     dockBtn: null,
     engineBtns: [],
     modeBtns: [],
-    aiGroup: null,
+    neuralGroup: null,
     browserGroup: null,
-    aiVoiceSelect: null,
-    aiStatusBox: null,
-    aiProgressWrap: null,
-    aiProgressFill: null,
-    btnLoadAI: null,
+    neuralLabel: null,
+    neuralVoiceSelect: null,
+    neuralStatusBox: null,
+    neuralProgressWrap: null,
+    neuralProgressFill: null,
+    btnLoadNeural: null,
     browserVoiceSelect: null,
     browserVoiceHint: null,
     rateSlider: null,
@@ -217,22 +257,41 @@
   };
 
   /* ------------------------------------------------------------------------
-     SETTINGS PERSISTENCE
+     SETTINGS PERSISTENCE (AUTO MOBILE -> PIPER, PC -> KOKORO)
      ------------------------------------------------------------------------ */
   function loadSettings() {
     try {
-      const v2 = localStorage.getItem(STORAGE_KEY);
-      const raw = v2 ? JSON.parse(v2) : JSON.parse(localStorage.getItem(LEGACY_KEY) || '{}');
-      const merged = Object.assign({}, DEFAULT_SETTINGS, raw || {});
-      merged.rate = Math.min(1.5, Math.max(0.7, Number(merged.rate) || 1.0));
-      if (!['off', 'question', 'qa'].includes(merged.autoReadMode)) merged.autoReadMode = 'off';
-      if (!['ai', 'browser'].includes(merged.engine)) merged.engine = 'ai';
-      if (!AI_VOICES.some((v) => v.id === merged.aiVoice)) merged.aiVoice = 'af_heart';
-      if (!v2) merged.voiceURI = '';
-      merged.aiCached = Boolean(merged.aiCached);
-      return merged;
+      const v3 = localStorage.getItem(STORAGE_KEY);
+      if (v3) {
+        const parsed = JSON.parse(v3) || {};
+        const merged = Object.assign({}, DEFAULT_SETTINGS, parsed);
+        merged.rate = Math.min(1.5, Math.max(0.7, Number(merged.rate) || 1.0));
+        if (!['off', 'question', 'qa'].includes(merged.autoReadMode)) merged.autoReadMode = 'off';
+        if (!['kokoro', 'piper', 'browser'].includes(merged.engine)) merged.engine = IS_MOBILE ? 'piper' : 'kokoro';
+        if (!KOKORO_VOICES.some((v) => v.id === merged.kokoroVoice)) merged.kokoroVoice = DEFAULT_SETTINGS.kokoroVoice;
+        if (!PIPER_VOICES.some((v) => v.id === merged.piperVoice)) merged.piperVoice = DEFAULT_SETTINGS.piperVoice;
+        merged.cachedEngines = {
+          kokoro: Boolean(parsed.cachedEngines && parsed.cachedEngines.kokoro),
+          piper: Boolean(parsed.cachedEngines && parsed.cachedEngines.piper)
+        };
+        return merged;
+      }
+
+      const v2Raw = localStorage.getItem(LEGACY_V2_KEY);
+      const legacy = v2Raw ? JSON.parse(v2Raw) : JSON.parse(localStorage.getItem(LEGACY_V1_KEY) || '{}');
+      return Object.assign({}, DEFAULT_SETTINGS, {
+        engine: legacy.engine === 'browser' ? 'browser' : (IS_MOBILE ? 'piper' : 'kokoro'),
+        kokoroVoice: KOKORO_VOICES.some((v) => v.id === legacy.aiVoice) ? legacy.aiVoice : DEFAULT_SETTINGS.kokoroVoice,
+        piperVoice: DEFAULT_SETTINGS.piperVoice,
+        cachedEngines: { kokoro: Boolean(legacy.aiCached), piper: false },
+        autoReadMode: ['off', 'question', 'qa'].includes(legacy.autoReadMode) ? legacy.autoReadMode : 'off',
+        readChoices: legacy.readChoices !== undefined ? Boolean(legacy.readChoices) : true,
+        readExplanation: legacy.readExplanation !== undefined ? Boolean(legacy.readExplanation) : true,
+        rate: Math.min(1.5, Math.max(0.7, Number(legacy.rate) || 1.0)),
+        voiceURI: v2Raw ? (legacy.voiceURI || '') : ''
+      });
     } catch (_) {
-      return Object.assign({}, DEFAULT_SETTINGS);
+      return Object.assign({}, DEFAULT_SETTINGS, { cachedEngines: { kokoro: false, piper: false } });
     }
   }
 
@@ -240,8 +299,12 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         engine: settings.engine,
-        aiVoice: settings.aiVoice,
-        aiCached: Boolean(settings.aiCached),
+        kokoroVoice: settings.kokoroVoice,
+        piperVoice: settings.piperVoice,
+        cachedEngines: {
+          kokoro: Boolean(settings.cachedEngines && settings.cachedEngines.kokoro),
+          piper: Boolean(settings.cachedEngines && settings.cachedEngines.piper)
+        },
         autoReadMode: settings.autoReadMode,
         readChoices: Boolean(settings.readChoices),
         readExplanation: Boolean(settings.readExplanation),
@@ -257,12 +320,29 @@
     }
   }
 
-  function isAIActive() {
-    return settings.engine === 'ai' && canUseAI;
+  function getActiveNeuralKey() {
+    if (!canUseNeural) return '';
+    if (settings.engine === 'kokoro' || settings.engine === 'piper') return settings.engine;
+    return '';
+  }
+
+  function isNeuralActive() {
+    return Boolean(getActiveNeuralKey());
+  }
+
+  function getSelectedVoiceId(engineKey) {
+    return engineKey === 'piper' ? settings.piperVoice : settings.kokoroVoice;
+  }
+
+  function isEngineReady(engineKey) {
+    const eng = neuralEngines[engineKey];
+    if (!eng || eng.state !== 'ready') return false;
+    if (engineKey === 'piper' && eng.loadedVoiceId !== settings.piperVoice) return false;
+    return true;
   }
 
   /* ------------------------------------------------------------------------
-     KOKORO-82M ENGLISH AI ENGINE (WEBGPU-FIRST + PREWARM + DEDUPED CACHE)
+     DUAL NEURAL WORKER MANAGER (KOKORO-82M + PIPER VITS)
      ------------------------------------------------------------------------ */
   function ensureAudioContext() {
     if (!hasAudioCtx) return null;
@@ -276,163 +356,212 @@
     return audioCtx;
   }
 
-  function getWorkerUrl() {
+  function ensurePitchAudioEl() {
+    if (!pitchAudioEl) {
+      pitchAudioEl = new Audio();
+      pitchAudioEl.preload = 'auto';
+    }
+    return pitchAudioEl;
+  }
+
+  function stopPitchAudio() {
+    if (pitchAudioEl) {
+      try {
+        pitchAudioEl.onended = null;
+        pitchAudioEl.onerror = null;
+        pitchAudioEl.pause();
+        pitchAudioEl.removeAttribute('src');
+        pitchAudioEl.load();
+      } catch (_) {}
+    }
+    if (pitchAudioUrl) {
+      try { URL.revokeObjectURL(pitchAudioUrl); } catch (_) {}
+      pitchAudioUrl = '';
+    }
+  }
+
+  function getWorkerUrl(scriptPath) {
     const vTag = document.getElementById('appVersion');
     const q = vTag ? '?v=' + encodeURIComponent(vTag.textContent.trim()) : '';
-    return new URL('plugins/voice/kokoro-worker.js' + q, window.location.href).href;
+    return new URL(scriptPath + q, window.location.href).href;
   }
 
-  function updateAIStatusUI() {
-    if (ui.aiStatusBox) {
+  function updateNeuralStatusUI() {
+    const key = settings.engine === 'piper' ? 'piper' : 'kokoro';
+    const eng = neuralEngines[key];
+    const ready = isEngineReady(key);
+
+    if (ui.neuralStatusBox) {
       if (IS_FILE_PROTO) {
-        ui.aiStatusBox.textContent = 'AI Voice runs on your live HTTPS site or localhost. Using English Browser Voice on file://.';
-      } else if (!canUseAI) {
-        ui.aiStatusBox.textContent = 'AI Voice is unavailable in this browser. Using English Browser Voice.';
-      } else if (aiState === 'loading') {
-        ui.aiStatusBox.textContent = `${aiStatusText || 'Loading English AI Voice...'} (${aiProgressPct}%)`;
-      } else if (aiState === 'ready') {
-        const hw = aiDevice === 'webgpu' ? 'WebGPU fast mode' : 'CPU mode';
-        ui.aiStatusBox.textContent = `English AI Voice ready (${hw}, cached offline). Slides pre-buffer automatically.`;
-      } else if (aiState === 'error') {
-        ui.aiStatusBox.textContent = aiStatusText || 'Could not load AI Voice. Check internet connection for the 1-time download.';
+        ui.neuralStatusBox.textContent = 'AI Voices run on HTTPS or localhost. Using English Browser Voice on file://.';
+      } else if (!canUseNeural) {
+        ui.neuralStatusBox.textContent = 'AI Voices are unavailable in this browser. Using English Browser Voice.';
+      } else if (eng.state === 'loading') {
+        ui.neuralStatusBox.textContent = `${eng.statusText || 'Loading English AI Voice...'} (${eng.progressPct}%)`;
+      } else if (ready) {
+        if (key === 'kokoro') {
+          const hw = eng.device === 'webgpu' ? 'WebGPU fast mode' : 'CPU mode';
+          ui.neuralStatusBox.textContent = `Kokoro-82M ready (${hw}, cached offline). Slides pre-buffer automatically.`;
+        } else {
+          ui.neuralStatusBox.textContent = 'Piper neural voice ready (OPFS offline cache). Fast mobile synthesis active.';
+        }
+      } else if (eng.state === 'error') {
+        ui.neuralStatusBox.textContent = eng.statusText || 'Could not load voice. Check internet for the 1-time download.';
+      } else if (key === 'piper') {
+        const sizeNote = settings.piperVoice.endsWith('-low') ? '~18 MB' : '~63 MB';
+        ui.neuralStatusBox.textContent = `Fast mobile neural English (${sizeNote} 1-time download, 100% offline after).`;
       } else {
-        ui.aiStatusBox.textContent = 'Studio-grade English AI voice (auto-uses WebGPU when available, cached offline).';
+        ui.neuralStatusBox.textContent = 'Studio-grade PC English AI (auto-uses WebGPU when available, 100% offline after).';
       }
     }
 
-    if (ui.aiProgressWrap && ui.aiProgressFill) {
-      const showBar = aiState === 'loading';
-      ui.aiProgressWrap.classList.toggle('hidden', !showBar);
-      ui.aiProgressFill.style.width = `${aiProgressPct}%`;
+    if (ui.neuralProgressWrap && ui.neuralProgressFill) {
+      const showBar = eng.state === 'loading';
+      ui.neuralProgressWrap.classList.toggle('hidden', !showBar);
+      ui.neuralProgressFill.style.width = `${eng.progressPct}%`;
     }
 
-    if (ui.btnLoadAI) {
-      ui.btnLoadAI.classList.toggle('hidden', !canUseAI);
-      if (aiState === 'ready') {
-        ui.btnLoadAI.textContent = aiDevice === 'webgpu' ? 'AI Ready (GPU) \u2713' : 'AI Ready \u2713';
-        ui.btnLoadAI.disabled = true;
-      } else if (aiState === 'loading') {
-        ui.btnLoadAI.textContent = `Loading ${aiProgressPct}%`;
-        ui.btnLoadAI.disabled = true;
+    if (ui.btnLoadNeural) {
+      ui.btnLoadNeural.classList.toggle('hidden', !canUseNeural);
+      if (ready) {
+        ui.btnLoadNeural.textContent = key === 'kokoro'
+          ? (eng.device === 'webgpu' ? 'Kokoro Ready (GPU) \u2713' : 'Kokoro Ready \u2713')
+          : 'Piper Ready \u2713';
+        ui.btnLoadNeural.disabled = true;
+      } else if (eng.state === 'loading') {
+        ui.btnLoadNeural.textContent = `Loading ${eng.progressPct}%`;
+        ui.btnLoadNeural.disabled = true;
       } else {
-        ui.btnLoadAI.textContent = 'Load AI Voice';
-        ui.btnLoadAI.disabled = false;
+        ui.btnLoadNeural.textContent = key === 'piper' ? 'Load Piper Voice' : 'Load Kokoro AI';
+        ui.btnLoadNeural.disabled = false;
       }
     }
 
-    if (ui.dockBtn && isSpeaking && aiState === 'loading') {
-      ui.dockBtn.textContent = `\u23F3 ${aiProgressPct}%`;
+    if (ui.dockBtn && isSpeaking && isNeuralActive() && eng.state === 'loading') {
+      ui.dockBtn.textContent = `\u23F3 ${eng.progressPct}%`;
     }
   }
 
-  function ensureAIWorker() {
-    if (!canUseAI) return null;
-    if (aiWorker) return aiWorker;
+  function ensureNeuralWorker(engineKey) {
+    if (!canUseNeural) return null;
+    const eng = neuralEngines[engineKey];
+    if (!eng) return null;
+    if (eng.worker) return eng.worker;
 
-    aiWorker = new Worker(getWorkerUrl(), { type: 'module' });
-    aiWorker.addEventListener('message', (event) => {
+    const worker = new Worker(getWorkerUrl(eng.scriptFile), { type: 'module' });
+    eng.worker = worker;
+
+    worker.addEventListener('message', (event) => {
       const msg = event.data || {};
       if (msg.type === 'progress') {
-        aiState = 'loading';
-        aiProgressPct = Math.min(99, Math.max(1, Number(msg.pct) || 1));
-        aiStatusText = msg.stage || 'Loading English AI voice...';
-        updateAIStatusUI();
+        eng.state = 'loading';
+        eng.progressPct = Math.min(99, Math.max(1, Number(msg.pct) || 1));
+        eng.statusText = msg.stage || 'Loading English voice...';
+        updateNeuralStatusUI();
         return;
       }
       if (msg.type === 'ready') {
-        aiState = 'ready';
-        aiDevice = msg.device === 'webgpu' ? 'webgpu' : 'wasm';
-        aiProgressPct = 100;
-        aiStatusText = '';
-        if (!settings.aiCached) {
-          settings.aiCached = true;
+        eng.state = 'ready';
+        eng.device = msg.device === 'webgpu' ? 'webgpu' : 'wasm';
+        if (msg.voiceId) eng.loadedVoiceId = msg.voiceId;
+        eng.progressPct = 100;
+        eng.statusText = '';
+        eng.loadPromise = null;
+        if (!settings.cachedEngines) settings.cachedEngines = { kokoro: false, piper: false };
+        if (!settings.cachedEngines[engineKey]) {
+          settings.cachedEngines[engineKey] = true;
           saveSettings();
         }
-        updateAIStatusUI();
-        if (aiLoadResolve) {
-          aiLoadResolve();
-          aiLoadResolve = null;
-          aiLoadReject = null;
+        updateNeuralStatusUI();
+        if (eng.loadResolve) {
+          eng.loadResolve();
+          eng.loadResolve = null;
+          eng.loadReject = null;
         }
         const fv = document.getElementById('flashView');
-        if (fv && isElemVisible(fv) && isAIActive() && !isSpeaking) {
+        if (fv && isElemVisible(fv) && getActiveNeuralKey() === engineKey && !isSpeaking) {
           prewarmCurrentAndNextSlide(fv);
         }
         return;
       }
       if (msg.type === 'error') {
-        aiState = 'error';
-        aiStatusText = msg.message || 'Failed to load AI voice.';
-        updateAIStatusUI();
-        if (aiLoadReject) {
-          aiLoadReject(new Error(aiStatusText));
-          aiLoadResolve = null;
-          aiLoadReject = null;
+        eng.state = 'error';
+        eng.statusText = msg.message || 'Failed to load neural voice.';
+        eng.loadPromise = null;
+        updateNeuralStatusUI();
+        if (eng.loadReject) {
+          eng.loadReject(new Error(eng.statusText));
+          eng.loadResolve = null;
+          eng.loadReject = null;
         }
-        aiLoadPromise = null;
         return;
       }
-      if (msg.type === 'audio' && aiPending.has(msg.id)) {
-        const p = aiPending.get(msg.id);
-        aiPending.delete(msg.id);
+      if (msg.type === 'audio' && eng.pending.has(msg.id)) {
+        const p = eng.pending.get(msg.id);
+        eng.pending.delete(msg.id);
         p.resolve(msg.wavBuffer);
         return;
       }
-      if (msg.type === 'cancelled' && aiPending.has(msg.id)) {
-        const p = aiPending.get(msg.id);
-        aiPending.delete(msg.id);
+      if (msg.type === 'cancelled' && eng.pending.has(msg.id)) {
+        const p = eng.pending.get(msg.id);
+        eng.pending.delete(msg.id);
         p.resolve(null);
         return;
       }
-      if (msg.type === 'gen_error' && aiPending.has(msg.id)) {
-        const p = aiPending.get(msg.id);
-        aiPending.delete(msg.id);
-        p.reject(new Error(msg.message || 'AI synthesis error'));
+      if (msg.type === 'gen_error' && eng.pending.has(msg.id)) {
+        const p = eng.pending.get(msg.id);
+        eng.pending.delete(msg.id);
+        p.reject(new Error(msg.message || 'Neural synthesis error'));
       }
     });
 
-    aiWorker.addEventListener('error', (err) => {
-      aiState = 'error';
-      aiStatusText = (err && err.message) || 'AI worker failed to start.';
-      updateAIStatusUI();
-      if (aiLoadReject) {
-        aiLoadReject(new Error(aiStatusText));
-        aiLoadResolve = null;
-        aiLoadReject = null;
+    worker.addEventListener('error', (err) => {
+      eng.state = 'error';
+      eng.statusText = (err && err.message) || 'Voice worker failed to start.';
+      eng.loadPromise = null;
+      updateNeuralStatusUI();
+      if (eng.loadReject) {
+        eng.loadReject(new Error(eng.statusText));
+        eng.loadResolve = null;
+        eng.loadReject = null;
       }
-      aiPending.forEach((p) => p.reject(new Error(aiStatusText)));
-      aiPending.clear();
-      aiInFlight.clear();
-      aiLoadPromise = null;
-      try { aiWorker.terminate(); } catch (_) {}
-      aiWorker = null;
+      eng.pending.forEach((p) => p.reject(new Error(eng.statusText)));
+      eng.pending.clear();
+      try { worker.terminate(); } catch (_) {}
+      eng.worker = null;
     });
 
-    return aiWorker;
+    return worker;
   }
 
-  function loadAIModel() {
-    if (!canUseAI) return Promise.reject(new Error('AI Voice requires HTTPS or localhost.'));
-    if (aiState === 'ready') return Promise.resolve();
-    if (aiLoadPromise) return aiLoadPromise;
+  function loadNeuralEngine(engineKey) {
+    if (!canUseNeural) return Promise.reject(new Error('AI Voice requires HTTPS or localhost.'));
+    const eng = neuralEngines[engineKey];
+    if (!eng) return Promise.reject(new Error('Unknown voice engine.'));
+    const targetVoice = getSelectedVoiceId(engineKey);
 
-    const w = ensureAIWorker();
-    aiState = 'loading';
-    aiProgressPct = 1;
-    aiStatusText = 'Starting English AI voice...';
-    updateAIStatusUI();
+    if (isEngineReady(engineKey)) return Promise.resolve();
+    if (eng.loadPromise) return eng.loadPromise;
 
-    aiLoadPromise = new Promise((resolve, reject) => {
-      aiLoadResolve = resolve;
-      aiLoadReject = reject;
-      w.postMessage({ type: 'load' });
+    const w = ensureNeuralWorker(engineKey);
+    eng.state = 'loading';
+    eng.progressPct = 1;
+    eng.statusText = engineKey === 'piper' ? 'Starting Piper voice...' : 'Starting Kokoro AI voice...';
+    updateNeuralStatusUI();
+
+    eng.loadPromise = new Promise((resolve, reject) => {
+      eng.loadResolve = resolve;
+      eng.loadReject = reject;
+      w.postMessage({ type: 'load', voice: targetVoice });
     });
 
-    return aiLoadPromise;
+    return eng.loadPromise;
   }
 
-  function getAICacheKey(voiceId, speed, text) {
-    return `${voiceId}|${speed.toFixed(2)}|${text}`;
+  function getAICacheKey(engineKey, voiceId, speed, text) {
+    // Piper generates at 1.0x and adjusts speed on playback, so 1 cached clip serves all speeds
+    const speedTag = engineKey === 'piper' ? '1.00' : speed.toFixed(2);
+    return `${engineKey}|${voiceId}|${speedTag}|${text}`;
   }
 
   function putAudioCache(key, entry) {
@@ -444,8 +573,8 @@
     }
   }
 
-  function requestWavFromWorker(text, voiceId, speed, priority, jobToken) {
-    const cacheKey = getAICacheKey(voiceId, speed, text);
+  function requestWavFromWorker(engineKey, text, voiceId, speed, priority, jobToken) {
+    const cacheKey = getAICacheKey(engineKey, voiceId, speed, text);
     if (aiAudioCache.has(cacheKey)) {
       const hit = aiAudioCache.get(cacheKey);
       putAudioCache(cacheKey, hit);
@@ -456,16 +585,17 @@
       return aiInFlight.get(cacheKey);
     }
 
+    const eng = neuralEngines[engineKey];
     const promise = (async () => {
-      await loadAIModel();
+      await loadNeuralEngine(engineKey);
       if (priority === 'high' && jobToken !== runToken) return null;
       if (priority === 'bg' && jobToken !== bgToken) return null;
 
-      const w = ensureAIWorker();
-      const id = aiReqSeq++;
+      const w = ensureNeuralWorker(engineKey);
+      const id = eng.reqSeq++;
 
       const wavBuffer = await new Promise((resolve, reject) => {
-        aiPending.set(id, { resolve, reject, token: jobToken, priority });
+        eng.pending.set(id, { resolve, reject, token: jobToken, priority });
         w.postMessage({ type: 'generate', id, token: jobToken, priority, text, voice: voiceId, speed });
       });
 
@@ -480,7 +610,8 @@
         }
       }
 
-      const entry = { wavBuffer: audioBuffer ? null : wavBuffer, audioBuffer };
+      const keepWav = engineKey === 'piper' || !audioBuffer;
+      const entry = { wavBuffer: keepWav ? wavBuffer : null, audioBuffer };
       putAudioCache(cacheKey, entry);
       return entry;
     })().finally(() => {
@@ -493,32 +624,36 @@
     return promise;
   }
 
-  async function synthesizeAIChunk(text, voiceId, speed, token) {
+  async function synthesizeNeuralChunk(engineKey, text, voiceId, speed, token) {
     if (token !== runToken) return null;
-    const entry = await requestWavFromWorker(text, voiceId, speed, 'high', token);
+    const entry = await requestWavFromWorker(engineKey, text, voiceId, speed, 'high', token);
     if (!entry || token !== runToken) return null;
 
-    if (entry.audioBuffer) return entry.audioBuffer;
-    if (!entry.wavBuffer) return null;
-
-    const ctx = ensureAudioContext();
-    if (!ctx) throw new Error('AudioContext unavailable.');
-    const decoded = await ctx.decodeAudioData(entry.wavBuffer.slice(0));
-    entry.audioBuffer = decoded;
-    entry.wavBuffer = null;
-    return decoded;
+    if (!entry.audioBuffer && entry.wavBuffer && hasAudioCtx) {
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        try {
+          entry.audioBuffer = await ctx.decodeAudioData(entry.wavBuffer.slice(0));
+          if (engineKey !== 'piper') entry.wavBuffer = null;
+        } catch (_) { /* fallback to wavBuffer */ }
+      }
+    }
+    return entry;
   }
 
   function cancelBackgroundPrewarm() {
     bgToken++;
-    if (aiWorker) {
-      try { aiWorker.postMessage({ type: 'cancel', scope: 'bg', minToken: bgToken }); } catch (_) {}
-    }
-    aiPending.forEach((p, id) => {
-      if (p.priority === 'bg' && p.token < bgToken) {
-        aiPending.delete(id);
-        p.resolve(null);
+    ['kokoro', 'piper'].forEach((key) => {
+      const eng = neuralEngines[key];
+      if (eng.worker) {
+        try { eng.worker.postMessage({ type: 'cancel', scope: 'bg', minToken: bgToken }); } catch (_) {}
       }
+      eng.pending.forEach((p, id) => {
+        if (p.priority === 'bg' && p.token < bgToken) {
+          eng.pending.delete(id);
+          p.resolve(null);
+        }
+      });
     });
   }
 
@@ -644,7 +779,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     FLUENT ENGLISH + STEM NORMALIZER & HARDWARE-BALANCED CHUNKER
+     FLUENT ENGLISH + STEM NORMALIZER & ENGINE-TUNED CHUNKER
      ------------------------------------------------------------------------ */
   function extractCleanText(node) {
     if (!node) return '';
@@ -669,10 +804,15 @@
   }
 
   function getChunkBudget() {
-    if (!isAIActive()) {
+    const key = getActiveNeuralKey();
+    if (!key) {
       return { firstMax: 185, nextMax: 195, intactMax: 195, choicePack: 185 };
     }
-    if (aiDevice === 'webgpu') {
+    if (key === 'piper') {
+      // Piper VITS runs fast on mobile WASM; compact first chunk prevents mobile tab memory spikes
+      return { firstMax: 120, nextMax: 170, intactMax: 190, choicePack: 155 };
+    }
+    if (neuralEngines.kokoro.device === 'webgpu') {
       return { firstMax: 155, nextMax: 240, intactMax: 225, choicePack: 220 };
     }
     return { firstMax: 115, nextMax: 150, intactMax: 175, choicePack: 135 };
@@ -746,7 +886,7 @@
 
   function packChoicesIntoQueue(queue, phrases) {
     const { choicePack } = getChunkBudget();
-    const chunkGap = isAIActive() ? 35 : 40;
+    const chunkGap = isNeuralActive() ? 35 : 40;
     let buf = '';
 
     for (let i = 0; i < phrases.length; i++) {
@@ -902,11 +1042,12 @@
   }
 
   function prewarmCurrentAndNextSlide(flashView) {
-    if (!isAIActive() || aiState !== 'ready' || !flashView || !isElemVisible(flashView)) return;
+    const engineKey = getActiveNeuralKey();
+    if (!engineKey || !isEngineReady(engineKey) || !flashView || !isElemVisible(flashView)) return;
     cancelBackgroundPrewarm();
 
     const token = bgToken;
-    const voiceId = settings.aiVoice || 'af_heart';
+    const voiceId = getSelectedVoiceId(engineKey);
     const speed = Math.min(1.5, Math.max(0.7, Number(settings.rate) || 1.0));
     const texts = [];
 
@@ -930,14 +1071,14 @@
 
     for (let i = 0; i < texts.length; i++) {
       const t = texts[i];
-      const key = getAICacheKey(voiceId, speed, t);
+      const key = getAICacheKey(engineKey, voiceId, speed, t);
       if (aiAudioCache.has(key) || aiInFlight.has(key)) continue;
-      requestWavFromWorker(t, voiceId, speed, 'bg', token).catch(() => {});
+      requestWavFromWorker(engineKey, t, voiceId, speed, 'bg', token).catch(() => {});
     }
   }
 
   /* ------------------------------------------------------------------------
-     GAPLESS SPEECH RUNNER (INSTANT CACHE HIT + 3-CHUNK PREFETCH + TIMELINE)
+     GAPLESS SPEECH RUNNER (KOKORO + PIPER + STRICT ENGLISH BROWSER FALLBACK)
      ------------------------------------------------------------------------ */
   function clearTimers() {
     if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
@@ -963,15 +1104,19 @@
     clearTimers();
     currentUtterance = null;
     stopScheduledSources();
+    stopPitchAudio();
 
-    if (aiWorker) {
-      try { aiWorker.postMessage({ type: 'cancel', scope: 'high', minToken: runToken }); } catch (_) {}
-    }
-    aiPending.forEach((p, id) => {
-      if (p.priority === 'high' && p.token < runToken) {
-        aiPending.delete(id);
-        p.resolve(null);
+    ['kokoro', 'piper'].forEach((key) => {
+      const eng = neuralEngines[key];
+      if (eng.worker) {
+        try { eng.worker.postMessage({ type: 'cancel', scope: 'high', minToken: runToken }); } catch (_) {}
       }
+      eng.pending.forEach((p, id) => {
+        if (p.priority === 'high' && p.token < runToken) {
+          eng.pending.delete(id);
+          p.resolve(null);
+        }
+      });
     });
 
     if (alsoCancelBg) cancelBackgroundPrewarm();
@@ -980,6 +1125,44 @@
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
     setSpeakingState(false);
+  }
+
+  function waitMs(ms, token) {
+    return new Promise((resolve) => {
+      if (ms <= 0 || token !== runToken) { resolve(); return; }
+      pauseTimer = setTimeout(resolve, ms);
+    });
+  }
+
+  function playWavWithPitchPreservedSpeed(wavBuffer, speed, token) {
+    return new Promise((resolve) => {
+      if (!wavBuffer || token !== runToken) { resolve(); return; }
+      stopPitchAudio();
+      const audio = ensurePitchAudioEl();
+      const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+      pitchAudioUrl = URL.createObjectURL(blob);
+      audio.src = pitchAudioUrl;
+      audio.playbackRate = speed;
+      audio.defaultPlaybackRate = speed;
+      if ('preservesPitch' in audio) audio.preservesPitch = true;
+      if ('mozPreservesPitch' in audio) audio.mozPreservesPitch = true;
+      if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
+
+      const done = () => {
+        audio.onended = null;
+        audio.onerror = null;
+        if (pitchAudioUrl) {
+          try { URL.revokeObjectURL(pitchAudioUrl); } catch (_) {}
+          pitchAudioUrl = '';
+        }
+        resolve();
+      };
+      audio.onended = done;
+      audio.onerror = done;
+
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') p.catch(done);
+    });
   }
 
   function runBrowserQueue(queue, token) {
@@ -1074,29 +1257,30 @@
     startTimer = setTimeout(speakNext, 25);
   }
 
-  async function runAIQueue(queue, token) {
+  async function runNeuralQueue(engineKey, queue, token) {
     if (token !== runToken) return;
     if (!queue || queue.length === 0) {
       setSpeakingState(false);
       return;
     }
 
-    const voiceId = settings.aiVoice || 'af_heart';
+    const eng = neuralEngines[engineKey];
+    const voiceId = getSelectedVoiceId(engineKey);
     const speed = Math.min(1.5, Math.max(0.7, Number(settings.rate) || 1.0));
-    const firstCached = aiAudioCache.has(getAICacheKey(voiceId, speed, queue[0].text));
+    const usePitchAudio = engineKey === 'piper' && Math.abs(speed - 1.0) > 0.02;
+    const firstCached = aiAudioCache.has(getAICacheKey(engineKey, voiceId, speed, queue[0].text));
 
     try {
-      if (aiState !== 'ready') {
-        setSpeakingState(true, `\u23F3 ${aiProgressPct || 1}%`);
-        await loadAIModel();
+      if (!isEngineReady(engineKey)) {
+        setSpeakingState(true, `\u23F3 ${eng.progressPct || 1}%`);
+        await loadNeuralEngine(engineKey);
         if (token !== runToken) return;
       } else if (!firstCached) {
         setSpeakingState(true, '\u23F3 Reading...');
       }
 
       const ctx = ensureAudioContext();
-      if (!ctx) throw new Error('AudioContext unavailable.');
-      if (ctx.state === 'suspended') {
+      if (ctx && ctx.state === 'suspended') {
         try { await ctx.resume(); } catch (_) {}
       }
 
@@ -1106,7 +1290,8 @@
         const target = Math.min(queue.length - 1, fromIdx + PREFETCH_AHEAD);
         while (prefetchedUpTo < target) {
           prefetchedUpTo++;
-          synthPromises[prefetchedUpTo] = synthesizeAIChunk(
+          synthPromises[prefetchedUpTo] = synthesizeNeuralChunk(
+            engineKey,
             queue[prefetchedUpTo].text,
             voiceId,
             speed,
@@ -1117,6 +1302,24 @@
 
       topUpPrefetch(0);
 
+      if (usePitchAudio) {
+        for (let i = 0; i < queue.length; i++) {
+          if (token !== runToken) return;
+          topUpPrefetch(i);
+          const entry = await synthPromises[i];
+          if (!entry || !entry.wavBuffer || token !== runToken) return;
+          if (i === 0) setSpeakingState(true, '\u23F9 Stop');
+          await playWavWithPitchPreservedSpeed(entry.wavBuffer, speed, token);
+          if (token !== runToken) return;
+          if (i < queue.length - 1 && queue[i].pauseAfterMs > 0) {
+            await waitMs(queue[i].pauseAfterMs, token);
+          }
+        }
+        if (token === runToken) setSpeakingState(false);
+        return;
+      }
+
+      if (!ctx) throw new Error('AudioContext unavailable.');
       let nextStartTime = 0;
       let lastSourceDone = null;
 
@@ -1124,8 +1327,8 @@
         if (token !== runToken) return;
         topUpPrefetch(i);
 
-        const audioBuf = await synthPromises[i];
-        if (!audioBuf || token !== runToken) return;
+        const entry = await synthPromises[i];
+        if (!entry || !entry.audioBuffer || token !== runToken) return;
 
         if (i === 0) setSpeakingState(true, '\u23F9 Stop');
 
@@ -1134,7 +1337,7 @@
         const gapSec = i < queue.length - 1 ? ((queue[i].pauseAfterMs || 0) / 1000) : 0;
 
         const src = ctx.createBufferSource();
-        src.buffer = audioBuf;
+        src.buffer = entry.audioBuffer;
         src.connect(ctx.destination);
         scheduledSources.add(src);
 
@@ -1146,7 +1349,7 @@
         });
 
         src.start(startAt);
-        nextStartTime = startAt + audioBuf.duration + gapSec;
+        nextStartTime = startAt + entry.audioBuffer.duration + gapSec;
         lastSourceDone = donePromise;
       }
 
@@ -1155,7 +1358,8 @@
     } catch (err) {
       if (token !== runToken) return;
       stopScheduledSources();
-      notify('AI Voice unavailable right now - using English Browser Voice.');
+      stopPitchAudio();
+      notify(`${engineKey === 'piper' ? 'Piper' : 'Kokoro'} AI unavailable right now - using English Browser Voice.`);
       if (hasBrowserTTS) {
         setSpeakingState(true, '\u23F9 Stop');
         runBrowserQueue(queue, token);
@@ -1169,14 +1373,14 @@
     stopSpeech(false);
     if (!queue || queue.length === 0) return;
 
-    const useAI = isAIActive();
-    if (useAI) ensureAudioContext();
+    const engineKey = getActiveNeuralKey();
+    if (engineKey) ensureAudioContext();
 
     const token = runToken;
     setSpeakingState(true);
 
-    if (useAI) {
-      runAIQueue(queue, token);
+    if (engineKey) {
+      runNeuralQueue(engineKey, queue, token);
     } else if (hasBrowserTTS) {
       runBrowserQueue(queue, token);
     } else {
@@ -1188,14 +1392,14 @@
     const flashView = document.getElementById('flashView');
     if (!flashView || !isElemVisible(flashView)) return;
     if (isSpeaking) { stopSpeech(false); return; }
-    if (isAIActive()) ensureAudioContext();
+    if (isNeuralActive()) ensureAudioContext();
     const revealed = isSlideRevealed(flashView);
     const queue = revealed ? buildAnswerQueue(flashView) : buildQuestionQueue(flashView);
     speakQueue(queue);
   }
 
   /* ------------------------------------------------------------------------
-     SLIDE LIFECYCLE OBSERVER (AUTO-WARM WORKER + SILENT SLIDE PRE-BUFFERING)
+     SLIDE LIFECYCLE OBSERVER (AUTO-WARM CACHED ENGINE + SILENT PRE-BUFFERING)
      ------------------------------------------------------------------------ */
   function isElemVisible(node) {
     if (!node || node.classList.contains('hidden')) return false;
@@ -1239,8 +1443,12 @@
     const justEntered = !wasVisible;
     wasVisible = true;
 
-    if (justEntered && isAIActive() && settings.aiCached && aiState === 'idle') {
-      loadAIModel().catch(() => {});
+    const engineKey = getActiveNeuralKey();
+    if (justEntered && engineKey && settings.cachedEngines && settings.cachedEngines[engineKey]) {
+      const eng = neuralEngines[engineKey];
+      if (eng && eng.state === 'idle') {
+        loadNeuralEngine(engineKey).catch(() => {});
+      }
     }
 
     const sig = getSlideSignature(flashView);
@@ -1253,7 +1461,7 @@
 
       if (settings.autoReadMode === 'question' || settings.autoReadMode === 'qa') {
         speakQueue(buildQuestionQueue(flashView));
-      } else if (isAIActive() && aiState === 'ready') {
+      } else if (engineKey && isEngineReady(engineKey)) {
         prewarmCurrentAndNextSlide(flashView);
       }
       return;
@@ -1284,7 +1492,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     SCOPED STYLES & UI INJECTION (MATCHES STUDIO SETTINGS CARDS + PILL SWITCHES)
+     SCOPED STYLES & UI INJECTION (STUDIO SETTINGS CARD + 3-ENGINE SELECTOR)
      ------------------------------------------------------------------------ */
   function injectStyles() {
     if (document.getElementById('flashdeckVoiceStyles')) return;
@@ -1299,11 +1507,6 @@
       .voice-seg-3 {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 0.42rem;
-      }
-      .voice-seg-2 {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
         gap: 0.42rem;
       }
       .voice-select {
@@ -1346,6 +1549,22 @@
     document.head.appendChild(style);
   }
 
+  function populateNeuralVoiceSelect() {
+    if (!ui.neuralVoiceSelect) return;
+    const isPiper = settings.engine === 'piper';
+    const list = isPiper ? PIPER_VOICES : KOKORO_VOICES;
+    const activeVal = isPiper ? settings.piperVoice : settings.kokoroVoice;
+
+    if (ui.neuralLabel) {
+      ui.neuralLabel.textContent = isPiper ? 'Piper English Voice (Fast Mobile)' : 'Kokoro English Voice (PC Studio)';
+    }
+
+    ui.neuralVoiceSelect.innerHTML = list
+      .map((v) => `<option value="${v.id}">${v.label}</option>`)
+      .join('');
+    ui.neuralVoiceSelect.value = activeVal;
+  }
+
   function injectSettingsUI() {
     const host = document.getElementById('settingsPaneGeneral')
       || document.querySelector('#settingsModal .modal-body');
@@ -1355,7 +1574,7 @@
     panel.id = 'voiceSettingsPanel';
     panel.className = 'settings-section-card voice-settings-panel';
 
-    if (!canUseAI && !hasBrowserTTS) {
+    if (!canUseNeural && !hasBrowserTTS) {
       panel.innerHTML = `
         <div class="settings-section-head">
           <div class="settings-section-meta">
@@ -1370,13 +1589,11 @@
       return;
     }
 
-    const aiOptionsHtml = AI_VOICES.map((v) => `<option value="${v.id}">${v.label}</option>`).join('');
-
     panel.innerHTML = `
       <div class="settings-section-head">
         <div class="settings-section-meta">
           <h4 class="settings-section-title">Voice Reading (English)</h4>
-          <p class="settings-section-sub">Read questions, choices, and explanations aloud with Kokoro AI or browser TTS.</p>
+          <p class="settings-section-sub">Offline neural English: Kokoro AI on PC, fast Piper VITS on mobile.</p>
         </div>
         <button id="btnVoiceTest" type="button" class="nb-btn nb-btn-xs nb-btn-subtle">Test Voice</button>
       </div>
@@ -1384,18 +1601,19 @@
       <div class="settings-section-body">
         <div class="setting-group">
           <span class="field-label">Voice Engine</span>
-          <div class="voice-seg-2">
-            <button type="button" class="seg-btn" data-voice-engine="ai">AI VOICE (KOKORO)</button>
-            <button type="button" class="seg-btn" data-voice-engine="browser">BROWSER (INSTANT)</button>
+          <div class="voice-seg-3">
+            <button type="button" class="seg-btn" data-voice-engine="kokoro">KOKORO (PC)</button>
+            <button type="button" class="seg-btn" data-voice-engine="piper">PIPER (MOBILE)</button>
+            <button type="button" class="seg-btn" data-voice-engine="browser">BROWSER</button>
           </div>
         </div>
 
         <div id="voiceAIGroup" class="setting-group">
           <div class="voice-ai-row">
-            <label class="field-label" for="selAIVoice" style="margin:0;">English AI Voice</label>
+            <label id="lblNeuralVoice" class="field-label" for="selAIVoice" style="margin:0;">English AI Voice</label>
             <button id="btnLoadAIVoice" type="button" class="nb-btn nb-btn-xs nb-btn-mint">Load AI Voice</button>
           </div>
-          <select id="selAIVoice" class="nb-input voice-select">${aiOptionsHtml}</select>
+          <select id="selAIVoice" class="nb-input voice-select"></select>
           <div id="voiceAIProgressWrap" class="voice-progress-track hidden">
             <div id="voiceAIProgressFill" class="voice-progress-fill"></div>
           </div>
@@ -1443,20 +1661,20 @@
       </div>
     `;
 
-    // Insert cleanly above the General footer bar so Reset General Defaults stays at the bottom
     const footerBar = host.querySelector('.settings-footer-bar');
     if (footerBar) host.insertBefore(panel, footerBar);
     else host.appendChild(panel);
 
     ui.engineBtns = Array.from(panel.querySelectorAll('[data-voice-engine]'));
     ui.modeBtns = Array.from(panel.querySelectorAll('[data-voice-mode]'));
-    ui.aiGroup = panel.querySelector('#voiceAIGroup');
+    ui.neuralGroup = panel.querySelector('#voiceAIGroup');
     ui.browserGroup = panel.querySelector('#voiceBrowserGroup');
-    ui.aiVoiceSelect = panel.querySelector('#selAIVoice');
-    ui.aiStatusBox = panel.querySelector('#voiceAIStatus');
-    ui.aiProgressWrap = panel.querySelector('#voiceAIProgressWrap');
-    ui.aiProgressFill = panel.querySelector('#voiceAIProgressFill');
-    ui.btnLoadAI = panel.querySelector('#btnLoadAIVoice');
+    ui.neuralLabel = panel.querySelector('#lblNeuralVoice');
+    ui.neuralVoiceSelect = panel.querySelector('#selAIVoice');
+    ui.neuralStatusBox = panel.querySelector('#voiceAIStatus');
+    ui.neuralProgressWrap = panel.querySelector('#voiceAIProgressWrap');
+    ui.neuralProgressFill = panel.querySelector('#voiceAIProgressFill');
+    ui.btnLoadNeural = panel.querySelector('#btnLoadAIVoice');
     ui.browserVoiceSelect = panel.querySelector('#selVoiceChoice');
     ui.browserVoiceHint = panel.querySelector('#voiceActiveHint');
     ui.rateSlider = panel.querySelector('#rngVoiceRate');
@@ -1467,7 +1685,8 @@
 
     ui.engineBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        settings.engine = btn.dataset.voiceEngine === 'browser' ? 'browser' : 'ai';
+        const next = btn.dataset.voiceEngine;
+        settings.engine = ['kokoro', 'piper', 'browser'].includes(next) ? next : (IS_MOBILE ? 'piper' : 'kokoro');
         saveSettings();
         syncSettingsUI();
         stopSpeech(true);
@@ -1483,16 +1702,28 @@
       });
     });
 
-    ui.aiVoiceSelect.addEventListener('change', () => {
-      settings.aiVoice = ui.aiVoiceSelect.value || 'af_heart';
+    ui.neuralVoiceSelect.addEventListener('change', () => {
+      if (settings.engine === 'piper') {
+        settings.piperVoice = ui.neuralVoiceSelect.value || DEFAULT_SETTINGS.piperVoice;
+        if (neuralEngines.piper.loadedVoiceId && neuralEngines.piper.loadedVoiceId !== settings.piperVoice) {
+          neuralEngines.piper.state = 'idle';
+          neuralEngines.piper.loadPromise = null;
+        }
+      } else {
+        settings.kokoroVoice = ui.neuralVoiceSelect.value || DEFAULT_SETTINGS.kokoroVoice;
+      }
       saveSettings();
+      updateNeuralStatusUI();
       const fv = document.getElementById('flashView');
-      if (fv && isElemVisible(fv) && aiState === 'ready') prewarmCurrentAndNextSlide(fv);
+      const key = getActiveNeuralKey();
+      if (fv && isElemVisible(fv) && key && isEngineReady(key)) prewarmCurrentAndNextSlide(fv);
     });
 
-    ui.btnLoadAI.addEventListener('click', () => {
+    ui.btnLoadNeural.addEventListener('click', () => {
+      const key = getActiveNeuralKey();
+      if (!key) return;
       ensureAudioContext();
-      loadAIModel().catch(() => {});
+      loadNeuralEngine(key).catch(() => {});
     });
 
     ui.browserVoiceSelect.addEventListener('change', () => {
@@ -1512,7 +1743,7 @@
 
     ui.btnTest.addEventListener('click', () => {
       if (isSpeaking) { stopSpeech(false); return; }
-      if (isAIActive()) ensureAudioContext();
+      if (isNeuralActive()) ensureAudioContext();
       const sample = [];
       appendBlock(sample, 'Which of the following is the standard acceleration due to gravity in English units?', { isFirstBlock: true, pauseAfterMs: 75 });
       appendBlock(sample, 'The answer is B, 32.2 fps\u00B2.', { isFirstBlock: false, pauseAfterMs: 0 });
@@ -1521,25 +1752,24 @@
 
     syncSettingsUI();
     populateBrowserVoiceSelect();
-    updateAIStatusUI();
   }
 
   function syncSettingsUI() {
-    const isAI = settings.engine === 'ai';
+    const isNeural = settings.engine === 'kokoro' || settings.engine === 'piper';
     ui.engineBtns.forEach((b) => b.classList.toggle('active', b.dataset.voiceEngine === settings.engine));
     ui.modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.voiceMode === settings.autoReadMode));
-    if (ui.aiGroup) ui.aiGroup.classList.toggle('hidden', !isAI);
-    if (ui.browserGroup) ui.browserGroup.classList.toggle('hidden', isAI && canUseAI);
-    if (ui.aiVoiceSelect) ui.aiVoiceSelect.value = settings.aiVoice;
+    if (ui.neuralGroup) ui.neuralGroup.classList.toggle('hidden', !isNeural);
+    if (ui.browserGroup) ui.browserGroup.classList.toggle('hidden', isNeural && canUseNeural);
+    if (isNeural) populateNeuralVoiceSelect();
     if (ui.rateSlider) ui.rateSlider.value = String(settings.rate);
     if (ui.rateLabel) ui.rateLabel.textContent = `${Number(settings.rate).toFixed(2).replace(/0$/, '')}x`;
     if (ui.chkChoices) ui.chkChoices.checked = Boolean(settings.readChoices);
     if (ui.chkExplanation) ui.chkExplanation.checked = Boolean(settings.readExplanation);
-    updateAIStatusUI();
+    updateNeuralStatusUI();
   }
 
   function injectDockButton() {
-    if (!canUseAI && !hasBrowserTTS) return;
+    if (!canUseNeural && !hasBrowserTTS) return;
     const dock = document.querySelector('.control-dock');
     if (!dock || document.getElementById('btnVoiceSpeak')) return;
 
@@ -1558,7 +1788,7 @@
   }
 
   function bindKeyboardShortcut() {
-    if (!canUseAI && !hasBrowserTTS) return;
+    if (!canUseNeural && !hasBrowserTTS) return;
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
