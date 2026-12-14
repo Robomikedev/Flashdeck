@@ -1,0 +1,442 @@
+Power Plant Refresher 3 (Elements)
+MULTIPLE CHOICE
+
+1. Which component in a combined cycle plant produces electricity first?
+a. Condenser
+b. Cooling tower
+c. Steam turbine
+d. Gas turbine
+
+ANS: D
+
+2. Which cycle governs the topping cycle in combined cycle plants?
+a. Carnot cycle
+b. Brayton cycle
+c. Otto cycle
+d. Rankine cycle
+
+ANS: B
+
+3. Which fuel is most commonly used in combined cycle plants?
+a. Biomass
+b. Coal
+c. Natural gas
+d. Heavy oil
+
+ANS: C
+
+4. What type of HRSG is most commonly used in large combined cycle plants?
+a. Direct-contact
+b. Regenerative
+c. Drum-type
+d. Once-through
+
+ANS: C
+
+5. Which cooling system is most common in combined cycle plants?
+a. No cooling system
+b. Wet cooling tower
+c. Dry cooling tower
+d. Once-through water cooling
+
+ANS: B
+
+6. Which cooling method is preferred in water-scarce regions for combined cycle plants?
+a. Spray pond
+b. Dry cooling tower
+c. Wet cooling tower
+d. Once-through cooling
+
+ANS: B
+
+7. Which advantage makes combined cycle plants suitable for base-load operation?
+a. Low availability
+b. High emissions
+c. High efficiency
+d. Short life
+
+ANS: C
+
+8. Which section of HRSG transfers heat to water at saturation temperature?
+a. Superheater
+b. Preheater
+c. Economizer
+d. Evaporator
+
+ANS: D
+
+9. Which factor affects steam turbine last stage blade erosion?
+a. Exhaust pressure
+b. Fuel sulfur content
+c. Blade material only
+d. Steam moisture content
+
+ANS: D
+
+10. Which part of combined cycle plant usually governs ramp rate?
+a. HRSG
+b. Steam turbine
+c. Gas turbine
+d. Condenser
+
+ANS: B
+
+11. What happens to steam turbine work if gas turbine efficiency decreases in a combined cycle?
+a. Constant
+b. Increases
+c. Zero
+d. Decreases
+
+ANS: D
+
+12. Which cycle arrangement gives maximum output in CCPP?
+a. Triple-pressure with reheat
+b. Single-pressure HRSG
+c. Once-through HRSG
+d. Single cycle gas turbine
+
+ANS: A
+
+13. Which law relates flow through orifices to velocity head?
+a. Boyle's law
+b. Bernoulli's law
+c. Newton's law
+d. Torricelli's theorem
+
+ANS: D
+
+14. Which type of hydroelectric plant has no storage reservoir?
+a. Storage plant
+b. Run-of-river plant
+c. Base load plant
+d. Pumped storage plant
+
+ANS: B
+
+15. Which hydroelectric plant uses water stored during off-peak for reuse?
+a. Pumped storage plant
+b. Base load plant
+c. Mini-hydro plant
+d. Run-of-river plant
+
+ANS: A
+
+16. What type of turbine is a Pelton wheel?
+a. Reaction turbine
+b. Mixed turbine
+c. Axial turbine
+d. Impulse turbine
+
+ANS: D
+
+17. What part of the impeller has the highest speed?
+a. Eye
+b. Shaft
+c. Tip
+d. Center
+
+ANS: C
+
+18. What part of a turbine is responsible for the main energy transformation?
+a. Shaft
+b. Runner
+c. Casing
+d. Impeller
+
+ANS: B
+
+19. Which code governs hydro turbine performance testing?
+a. ASME BPVC
+b. ISO 9001
+c. IEC 60193
+d. API 650
+
+ANS: C
+
+20. Which plant supplies quick power for peak demand?
+a. Base load hydro plant
+b. Diesel power plant
+c. Pumped storage hydro plant
+d. Run-of-river plant
+
+ANS: C
+
+21. Which law applies to velocity triangles in turbines?
+a. Newton's second law
+b. Boyle's law
+c. Pascal's law
+d. Euler's turbine equation
+
+ANS: D
+
+22. Which type of turbine is most suitable for tidal hydro power?
+a. Francis turbine
+b. Bulb turbine
+c. Pelton wheel
+d. Kaplan turbine
+
+ANS: B
+
+23. Which law relates to conservation of energy in fluid flow?
+a. Bernoulli's theorem
+b. Newton's law
+c. Boyle's law
+d. Pascal's law
+
+ANS: A
+
+24. Which type of dam is most economical for narrow valleys?
+a. Earthen dam
+b. Gravity dam
+c. Rock-fill dam
+d. Arch dam
+
+ANS: D
+
+25. Which dam type uses mass to resist water pressure?
+a. Gravity dam
+b. Arch dam
+c. Rock-fill dam
+d. Buttress dam
+
+ANS: A
+
+26. Which country is among the world leaders in geothermal electricity production?
+a. Brazil
+b. South Africa
+c. Philippines
+d. France
+
+ANS: C
+
+27. Which type of geothermal power plant is used when reservoir fluid is below boiling point?
+a. Flash steam plant
+b. Binary cycle plant
+c. Combined cycle
+d. Dry steam plant
+
+ANS: B
+
+28. Which geothermal field is one of the oldest in the world?
+a. Larderello (Italy)
+b. The Geysers (USA)
+c. Tiwi (Philippines)
+d. Cerro Prieto (Mexico)
+
+ANS: A
+
+29. Which code governs pressure vessels used in geothermal plants?
+a. API 650
+b. ISO 9001
+c. NEC Code
+d. ASME BPVC
+
+ANS: D
+
+30. Which geothermal system requires hydraulic fracturing to enhance permeability?
+a. Binary cycle system
+b. Flash steam plant
+c. Hot Dry Rock system
+d. Vapor-dominated reservoir
+
+ANS: C
+
+31. Which part of geothermal power plant rejects unused heat?
+a. Separator
+b. Turbine casing
+c. Condenser
+d. Reinjection well
+
+ANS: C
+
+32. Which standard applies to geothermal drilling safety?
+a. NEC Code
+b. ISO 14001
+c. API RP 53
+d. ASME BPVC
+
+ANS: C
+
+33. Which type of geothermal plant is most effective for low-temperature reservoirs?
+a. Flash steam plant
+b. Gas turbine plant
+c. Binary cycle plant
+d. Dry steam plant
+
+ANS: C
+
+34. Which geothermal plant type is most efficient for high-temperature reservoirs?
+a. Flash steam plant
+b. Pumped hydro
+c. Binary plant
+d. Dry steam plant
+
+ANS: A
+
+35. Which drilling method is commonly used for geothermal wells?
+a. Rotary drilling
+b. Percussion drilling
+c. Cable tool drilling
+d. Sonic drilling
+
+ANS: A
+
+36. Which geothermal field is the largest in the Philippines?
+a. Bacon-Manito Field
+b. Mak-Ban Geothermal Field
+c. Leyte Geothermal Field
+d. Tiwi Geothermal Field
+
+ANS: C
+
+37. What is the theoretical maximum efficiency of a wind turbine as per Betz's limit?
+a. 75%
+b. 59.3%
+c. 100%
+d. 85%
+
+ANS: B
+
+38. Which working principle governs photovoltaic cell operation?
+a. Thermionic emission
+b. Seebeck effect
+c. Photoelectric effect
+d. Electromagnetic induction
+
+ANS: C
+
+39. What is the most important factor in a tidal barrage system?
+a. Basin area
+b. Height of wave
+c. Speed of wind
+d. Tidal range
+
+ANS: D
+
+40. What is the preferred distance between wind turbines?
+a. Equal to tower height
+b. As far as possible
+c. About 7-10 rotor diameters
+d. Twice the blade length
+
+ANS: C
+
+41. Which renewable source depends on the kinetic energy of moving air?
+a. Solar PV
+b. Wind energy
+c. Biomass
+d. Tidal
+
+ANS: B
+
+42. Which device converts DC from PV panels to AC for grid use?
+a. Inverter
+b. Controller
+c. Rectifier
+d. Transformer
+
+ANS: A
+
+43. Which type of wind turbine rotor resembles an eggbeater?
+a. Kaplan rotor
+b. Savonius rotor
+c. Darrieus rotor
+d. Francis rotor
+
+ANS: C
+
+44. Which factor governs tidal energy output?
+a. Wind turbulence
+b. Biomass calorific value
+c. Tidal range and basin area
+d. Solar insolation
+
+ANS: C
+
+45. Which non-conventional source is directly linked with photosynthesis?
+a. Solar PV
+b. Tidal
+c. Biomass energy
+d. Wind
+
+ANS: C
+
+46. Which international standard applies to grid-connected PV inverters?
+a. IEC 62109
+b. ASME BPVC
+c. ISO 9001
+d. API 650
+
+ANS: A
+
+47. Which isotope of uranium is most commonly used as fuel in nuclear reactors?
+a. U-235
+b. U-238
+c. Pu-239
+d. Th-232
+
+ANS: A
+
+48. Which safety barrier is the last line of defense in nuclear plants?
+a. Fuel cladding
+b. Control rods
+c. Pressure vessel
+d. Containment structure
+
+ANS: D
+
+49. Which term refers to the sudden shutdown of a nuclear reactor?
+a. Cold shutdown
+b. Refueling outage
+c. SCRAM
+d. ECCS
+
+ANS: C
+
+50. Which cycle describes the thermodynamics of nuclear power plants?
+a. Otto cycle
+b. Rankine cycle
+c. Diesel cycle
+d. Brayton cycle
+
+ANS: B
+
+51. Which radioactive gas is a byproduct of fission and needs monitoring?
+a. Xenon-135
+b. Nitrogen-14
+c. Oxygen-18
+d. Argon-40
+
+ANS: A
+
+52. Which coolant is used in fast breeder reactors?
+a. Heavy water
+b. Liquid sodium
+c. Helium
+d. Light water
+
+ANS: B
+
+53. Which phenomenon occurs when reactor power increases rapidly due to voids in coolant?
+a. Positive void coefficient
+b. Negative temperature coefficient
+c. Xenon poisoning
+d. Cold shutdown
+
+ANS: A
+
+54. Which isotope is the main fissile product in plutonium fuel?
+a. Pu-239
+b. U-233
+c. Th-232
+d. Xe-135
+
+ANS: A
+
+55. Which fuel fabrication process shapes uranium dioxide into pellets?
+a. Sintering
+b. Conversion
+c. Enrichment
+d. Milling
+
+ANS: A

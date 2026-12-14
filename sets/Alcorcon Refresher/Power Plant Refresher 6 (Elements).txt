@@ -1,0 +1,442 @@
+Power Plant Refresher 6 (Elements)
+MULTIPLE CHOICE
+
+1. Which type of pump is commonly used for viscous fluids like oil?
+a. Axial flow pump
+b. Screw pump
+c. Centrifugal pump
+d. Jet pump
+
+ANS: B
+
+2. Which parameter represents the energy required at pump suction to avoid cavitation?
+a. Efficiency
+b. Specific speed
+c. NPSH
+d. Head
+
+ANS: C
+
+3. Which type of pump is classified as a positive displacement pump?
+a. Mixed flow pump
+b. Axial flow pump
+c. Centrifugal pump
+d. Reciprocating pump
+
+ANS: D
+
+4. Which is the point where pump curve and system curve intersect?
+a. Cavitation point
+b. Shutoff point
+c. Operating point
+d. Maximum efficiency point
+
+ANS: C
+
+5. Which type of pump is commonly used for boiler feed applications?
+a. Gear pump
+b. Axial flow pump
+c. Reciprocating pump
+d. Multistage centrifugal pump
+
+ANS: D
+
+6. Which pump type uses a flexible tube squeezed by rollers?
+a. Gear pump
+b. Screw pump
+c. Peristaltic pump
+d. Centrifugal pump
+
+ANS: C
+
+7. Which code specifies centrifugal pump standards for petroleum industries?
+a. ISO 14001
+b. ASTM E119
+c. API 610
+d. ASME Section VIII
+
+ANS: C
+
+8. What happens to volume flow rate as head increases in a pump curve?
+a. Increases
+b. Constant
+c. Zero
+d. Decreases
+
+ANS: D
+
+9. What happens to pump power when speed is doubled?
+a. Becomes twice
+b. Remains the same
+c. Becomes four times
+d. Becomes eight times
+
+ANS: D
+
+10. What determines the motor power required for a pump?
+a. Temperature only
+b. Pressure only
+c. Head and efficiency
+d. Volume only
+
+ANS: C
+
+11. Which type of seal is most reliable for high-pressure pumps?
+a. Lip seal
+b. O-ring
+c. Mechanical seal
+d. Gland packing
+
+ANS: C
+
+12. The efficiency of a fan is defined as:
+a. η = Input shaft power / Output air power
+b. η = Output air power / Input shaft power
+c. η = Shaft torque / Air volume
+d. η = Air velocity / Shaft speed
+
+ANS: B
+
+13. What fan type is best for handling large volumes of clean air at low pressure?
+a. Roots blower
+b. Propeller fan
+c. Centrifugal fan
+d. Regenerative blower
+
+ANS: B
+
+14. Which blower type creates vacuum as well as pressure applications?
+a. Forward-curved fan
+b. Axial blower
+c. Centrifugal blower
+d. Regenerative blower
+
+ANS: D
+
+15. Which instrument is commonly used to measure airflow in ducts?
+a. Manometer
+b. Hygrometer
+c. Pitot tube
+d. Barometer
+
+ANS: C
+
+16. Which is a common method of fan speed control?
+a. Changing blade material
+b. Variable frequency drive
+c. Adjusting shaft length
+d. Adding dampers permanently
+
+ANS: B
+
+17. Which type of fan impeller is most prone to erosion in dusty conditions?
+a. Backward-curved blades
+b. Radial blades
+c. Forward-curved blades
+d. Aerofoil blades
+
+ANS: C
+
+18. Which is a common standard for testing fan performance?
+a. ASTM E84
+b. ISO 9001
+c. ASME Section VIII
+d. AMCA Standard 210
+
+ANS: D
+
+19. Which application requires high-pressure blowers?
+a. Dust collection in homes
+b. HVAC room ventilation
+c. Pneumatic conveying
+d. Cooling towers
+
+ANS: C
+
+20. Which type of fan is best suited for medium pressure and medium volume?
+a. Tube axial fan
+b. Propeller fan
+c. Backward-curved centrifugal fan
+d. Roots blower
+
+ANS: C
+
+21. Which fan type is characterized by low efficiency but compact design?
+a. Axial flow fan
+b. Forward-curved centrifugal fan
+c. Roots blower
+d. Backward-curved fan
+
+ANS: B
+
+22. Which compressor type is best for transporting natural gas in pipelines?
+a. Screw compressor
+b. Reciprocating compressor
+c. Centrifugal compressor
+d. Vane compressor
+
+ANS: C
+
+23. Which standard covers centrifugal compressors for petroleum and gas industries?
+a. ISO 1217
+b. API 617
+c. API 618
+d. ASME PTC 10
+
+ANS: B
+
+24. Which standard covers performance testing of compressors?
+a. ISO 14000
+b. API 617
+c. ASME PTC 10
+d. ASTM A36
+
+ANS: C
+
+25. Which problem occurs when compressor flow drops below surge limit?
+a. Flooding
+b. Surge
+c. Cavitation
+d. Choke
+
+ANS: B
+
+26. Which part of centrifugal compressor imparts kinetic energy to gas?
+a. Bearing
+b. Shaft
+c. Impeller
+d. Diffuser
+
+ANS: C
+
+27. Which failure occurs due to liquid entering compressor cylinders?
+a. Stall
+b. Cavitation
+c. Surge
+d. Liquid slugging
+
+ANS: D
+
+28. What compressor is suitable for large office towers that require reliability and low maintenance?
+a. Open type compressor
+b. Single stage centrifugal compressor with gear drive
+c. Twin screw compressor with belt drive
+d. Reciprocating compressor with sliding vane
+
+ANS: B
+
+29. What causes choking in a compressor?
+a. Low suction pressure
+b. Excess cooling
+c. High lubrication rate
+d. Flow reaching sonic velocity
+
+ANS: D
+
+30. What is the optimal intercooler pressure for a two-stage compressor?
+a. Arithmetic mean pressure
+b. Geometric mean pressure
+c. Maximum pressure
+d. Minimum pressure
+
+ANS: B
+
+31. Which term describes the temperature difference between hot water entering and cold water leaving the tower?
+a. Wet bulb temperature
+b. Cooling range
+c. Approach
+d. Effectiveness
+
+ANS: B
+
+32. Cooling tower effectiveness is defined as:
+a. (Approach / Range) × 100%
+b. (Flow / Head) × 100%
+c. (Range / (Range + Approach)) × 100%
+d. (Heat lost / Heat supplied) × 100%
+
+ANS: C
+
+33. What is the limiting temperature in cooling tower analysis?
+a. ADP
+b. DPT
+c. WBT
+d. DBT
+
+ANS: C
+
+34. Which material is commonly used for cooling tower fill?
+a. Glass
+b. Aluminum
+c. PVC
+d. Cast iron
+
+ANS: C
+
+35. Which problem occurs due to microbial contamination in cooling towers?
+a. Air entrainment
+b. Cavitation
+c. Legionella growth
+d. Surge
+
+ANS: C
+
+36. Which cooling tower problem causes uneven water distribution?
+a. High fan speed
+b. Small basin depth
+c. Nozzle clogging
+d. Larger drift eliminators
+
+ANS: C
+
+37. Which type of cooling tower is least affected by wind direction?
+a. Spray pond
+b. Natural draft pond
+c. Induced draft tower
+d. Crossflow tower
+
+ANS: C
+
+38. Which parameter is minimized in efficient cooling towers?
+a. Airflow rate
+b. Heat load
+c. Range
+d. Approach temperature
+
+ANS: D
+
+39. What heat exchanger type has concentric tubes, one fluid inside and one outside?
+a. Shell-and-tube heat exchanger
+b. Air-cooled heat exchanger
+c. Double-pipe heat exchanger
+d. Plate heat exchanger
+
+ANS: C
+
+40. Which dimensionless number represents heat exchanger effectiveness?
+a. Nusselt number
+b. Reynolds number
+c. NTU (Number of Transfer Units)
+d. Prandtl number
+
+ANS: C
+
+41. Which code provides standards for shell-and-tube heat exchangers?
+a. NFPA 30
+b. API 610
+c. TEMA
+d. ASME Section IX
+
+ANS: C
+
+42. Which heat exchanger type is best for compact, high-efficiency service?
+a. Shell-and-tube
+b. Plate heat exchanger
+c. Double-pipe exchanger
+d. Air-cooled exchanger
+
+ANS: B
+
+43. What type of reboiler is commonly used in distillation columns?
+a. Falling film evaporator
+b. Plate heat exchanger
+c. Kettle reboiler
+d. Forced circulation evaporator
+
+ANS: C
+
+44. Which parameter is reduced by using baffled shell-and-tube exchangers?
+a. Pressure drop
+b. Dead zones
+c. Fouling
+d. Gas velocity
+
+ANS: C
+
+45. Which type of exchanger is best for heat recovery from exhaust gases?
+a. Air-cooled condenser
+b. Economizer
+c. Jet condenser
+d. Falling film evaporator
+
+ANS: B
+
+46. What determines the capacity of a conveyor?
+a. Pressure only
+b. Power only
+c. Temperature only
+d. Area, velocity, and density
+
+ANS: D
+
+47. Which type of conveyor is used for vertical lifting of bulk solids?
+a. Roller conveyor
+b. Pneumatic conveyor
+c. Bucket elevator
+d. Screw conveyor
+
+ANS: C
+
+48. Which type of conveyor uses a rotating helical blade inside a tube?
+a. Belt conveyor
+b. Chain conveyor
+c. Screw conveyor
+d. Roller conveyor
+
+ANS: C
+
+49. What is the purpose of a snub pulley?
+a. Increase belt wrap angle
+b. Increase belt tension
+c. Align shaft
+d. Reduce belt speed
+
+ANS: A
+
+50. Which crane is mounted on a wall or column?
+a. Gantry crane
+b. Tower crane
+c. Jib crane
+d. Overhead crane
+
+ANS: C
+
+51. Which type of conveyor is most energy-intensive?
+a. Screw conveyor
+b. Chain conveyor
+c. Belt conveyor
+d. Pneumatic conveyor
+
+ANS: D
+
+52. What is the reason for using a 3-15 psi range in pneumatic control systems?
+a. Minimum operating value
+b. Safety requirement only
+c. Standard signal range
+d. Maximum pressure limit
+
+ANS: C
+
+53. Which device prevents reverse movement of bucket elevators?
+a. Snub pulley
+b. Backstop
+c. Idler
+d. Counterweight
+
+ANS: B
+
+54. A steam pipe is insulated using two layers of insulating materials, where the material with better insulating property is placed on the outer layer. If the positions of the two insulating layers are interchanged, what happens to the heat conducted through the pipe?
+a. Decreases
+b. Increases
+c. Remains unchanged
+d. May increase or decrease depending on thickness
+
+ANS: A
+
+55. Which of the following materials offers the least propagation of heat energy through conduction?
+a. Lead
+b. Copper
+c. Water
+d. Air
+
+ANS: D

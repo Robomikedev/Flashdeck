@@ -1,0 +1,523 @@
+Power Plant Refresher 8 (Elements)
+MULTIPLE CHOICE
+
+1. What is the path of cooling and dehumidification on a psychrometric chart?
+a. Vertical line
+b. Horizontal line
+c. Upward to the right
+d. Downward to the left
+
+ANS: D
+
+2. What happens to absolute humidity during cooling and dehumidification?
+a. Increases
+b. Remains constant
+c. Decreases
+d. Becomes zero
+
+ANS: C
+
+3. What is the Gross Sensible Heat Factor (GSHF)?
+a. Ratio of latent heat to total heat
+b. Cooling capacity
+c. Ratio of sensible heat to total heat
+d. Heat transfer rate
+
+ANS: C
+
+4. Which instrument is used to measure both dry-bulb and wet-bulb temperatures?
+a. Manometer
+b. Sling psychrometer
+c. Pitot tube
+d. Mercury barometer
+
+ANS: B
+
+5. Which property is the ratio of actual mass of water vapor in air to the mass of dry air?
+a. Relative humidity
+b. Humidity ratio
+c. Specific humidity
+d. Enthalpy
+
+ANS: B
+
+6. Which line on a psychrometric chart represents constant dry-bulb temperature?
+a. Curved lines
+b. Diagonal lines
+c. Vertical lines
+d. Horizontal lines
+
+ANS: C
+
+7. Which psychrometric property remains nearly constant during adiabatic saturation?
+a. Dry-bulb temperature
+b. Dew point temperature
+c. Wet-bulb temperature
+d. Enthalpy
+
+ANS: C
+
+8. What is the relationship between dry-bulb and wet-bulb temperatures at saturation?
+a. Tdb > Twb
+b. Tdb < Twb
+c. Tdb = Tdp only
+d. Tdb = Twb = Tdp
+
+ANS: D
+At saturation, the dry-bulb, wet-bulb, and dew point temperatures are equal.
+
+9. What process occurs when air is cooled without change in its moisture content?
+a. Cooling and dehumidification
+b. Humidification
+c. Sensible cooling
+d. Evaporative cooling
+
+ANS: C
+
+10. Which property remains constant during sensible heating?
+a. Enthalpy
+b. Dew point
+c. Humidity ratio
+d. Relative humidity
+
+ANS: C
+
+11. What happens when air passes over a surface warmer than its dry-bulb temperature?
+a. Adiabatic humidification
+b. Evaporative cooling
+c. Sensible heating
+d. Cooling and dehumidification
+
+ANS: C
+
+12. What happens to the humidity ratio during sensible heating?
+a. Increases
+b. Decreases
+c. Remains constant
+d. Becomes zero
+
+ANS: C
+
+13. Which air-conditioning process is applied in winter heating with humidifiers?
+a. Heating and humidification
+b. Sensible cooling
+c. Cooling and reheating
+d. Dehumidification
+
+ANS: A
+
+14. Which air-conditioning process is commonly used in data centers?
+a. Heating and humidification
+b. Cooling and dehumidification
+c. Adiabatic cooling
+d. Evaporative cooling
+
+ANS: B
+
+15. What process is essential in hospitals to maintain sterile conditions?
+a. Sensible heating only
+b. Cooling and dehumidification with reheating
+c. Evaporative cooling
+d. Adiabatic humidification
+
+ANS: B
+
+16. Which process is needed in air-conditioning of cinemas and theaters?
+a. Adiabatic cooling
+b. Humidification
+c. Sensible heating
+d. Cooling and dehumidification
+
+ANS: D
+
+17. Which environmental factor affects heat loss by evaporation of perspiration?
+a. Noise level
+b. Clothing color
+c. Relative humidity
+d. Dry-bulb temperature
+
+ANS: C
+
+18. What factor increases discomfort in air-conditioned spaces at high velocity?
+a. Dew point temperature
+b. Enthalpy
+c. Draft
+d. Dry-bulb temperature
+
+ANS: C
+
+19. What is the effect of low humidity on human comfort?
+a. Better cooling
+b. Increase in sweating
+c. Dryness of skin and throat
+d. Increased noise perception
+
+ANS: C
+
+20. Which air quality factor can cause drowsiness in poorly ventilated rooms?
+a. Low dry-bulb temperature
+b. Low humidity ratio
+c. High CO₂ levels
+d. Low noise level
+
+ANS: C
+
+21. What discomfort occurs when mean radiant temperature is too low?
+a. Feeling of heat stress
+b. High sweating
+c. Feeling of chill
+d. Dryness of throat
+
+ANS: C
+
+22. Which factor causes draft discomfort at head or leg level in air-conditioned spaces?
+a. High relative humidity
+b. Low dew point
+c. High local air velocity
+d. High radiant temperature
+
+ANS: C
+
+23. Which type of duct system ensures equal static pressure at all outlets?
+a. Equal friction method
+b. Velocity reduction method
+c. Static regain method
+d. Tapered duct method
+
+ANS: C
+
+24. Which duct design method assumes uniform friction loss per unit length?
+a. Equivalent length method
+b. Velocity reduction method
+c. Equal friction method
+d. Static regain method
+
+ANS: C
+
+25. What device regulates airflow in branch ducts?
+a. Grilles
+b. Coils
+c. Dampers
+d. Diffusers
+
+ANS: C
+
+26. Which duct shape offers the lowest frictional resistance?
+a. Flat duct
+b. Square duct
+c. Circular duct
+d. Rectangular duct with high aspect ratio
+
+ANS: C
+
+27. Which factor increases when duct length and roughness increase?
+a. Relative humidity
+b. Pressure loss
+c. Radiant heat
+d. Enthalpy
+
+ANS: B
+
+28. Which component is used to control airflow direction in diffusers?
+a. Filters
+b. Dampers
+c. Vanes
+d. Silencers
+
+ANS: C
+
+29. Which property is calculated using duct velocity and density?
+a. Static pressure
+b. Enthalpy
+c. Velocity pressure
+d. Wet-bulb depression
+
+ANS: C
+
+30. Which duct material is most widely used in commercial air-conditioning?
+a. Steel sheet
+b. CPVC
+c. Galvanized steel
+d. Black steel
+
+ANS: C
+
+31. Which ventilation rate is recommended for offices?
+a. 20–30 L/s per person
+b. 1–2 L/s per person
+c. 8–10 L/s per person
+d. 0.5 L/s per person
+
+ANS: C
+
+32. Which factor determines drying rate in HVAC drying equipment?
+a. Clo insulation
+b. Lighting wattage
+c. Air temperature, velocity, and humidity
+d. Noise level of fans and vibrations
+
+ANS: C
+
+33. Which equipment is commonly used for drying air in HVAC systems?
+a. Register
+b. Diffuser
+c. Dehumidifier
+d. Fan coil
+
+ANS: C
+
+34. Which drying method uses hot air to remove moisture?
+a. Freeze drying
+b. Radiation drying
+c. Convective drying
+d. Adsorption drying
+
+ANS: C
+
+35. What is the effect of a ventilation rate lower than required?
+a. Higher heating load
+b. Poor indoor air quality
+c. Reduced duct size
+d. Improved comfort always
+
+ANS: B
+
+36. Which type of drying uses desiccants?
+a. Freeze drying
+b. Radiant drying
+c. Adsorption drying
+d. Convective drying
+
+ANS: C
+
+37. Which heating system uses radiation from hot panels or pipes?
+a. Hydronic heating
+b. Radiant heating
+c. Forced-air heating
+d. Gas-fired heating
+
+ANS: B
+
+38. Which equipment is commonly used for local exhaust ventilation?
+a. Registers
+b. Diffusers
+c. Fume hoods
+d. Filters
+
+ANS: C
+
+39. Which method is commonly used for cooling load estimation in buildings?
+a. Newton-Raphson method
+b. Fourier series method
+c. CLTD/SCL/CLF method
+d. Laplace transform method
+
+ANS: C
+
+40. What is the internal cooling load due to?
+a. Solar gain and glazing value
+b. Occupants, equipment, and lighting
+c. Conduction through roof
+d. Sensible heat due to infiltration
+
+ANS: B
+
+41. Which parameter is used to calculate infiltration load?
+a. Clo value
+b. Lighting lux
+c. Air changes per hour (ACH)
+d. Refrigerant pressure
+
+ANS: C
+
+42. Which factor contributes most to cooling load in glass façade buildings?
+a. Infiltration
+b. Equipment load
+c. Solar heat gain
+d. Lighting
+
+ANS: C
+
+43. What does SCL stand for in load estimation methods?
+a. Sensible Cooling Loss
+b. Standard Cooling Law
+c. Solar Cooling Load
+d. Specific Cooling Level
+
+ANS: C
+
+44. Which process contributes both sensible and latent heat to cooling load?
+a. Roof conduction
+b. Equipment radiation
+c. Occupancy
+d. Lighting
+
+ANS: C
+
+45. What is the approximate sensible-to-latent ratio in office cooling load?
+a. 50:50
+b. 90:10
+c. 70:30
+d. 30:70
+
+ANS: C
+
+46. Which cooling load factor accounts for orientation and shading?
+a. Cooling Load Factor (CLF)
+b. Ventilation Load Factor (VLF)
+c. Solar Cooling Load (SCL)
+d. Cooling Load Temperature Difference (CLTD)
+
+ANS: C
+
+47. Which instrument is used to measure dry-bulb and wet-bulb temperatures in air-conditioning?
+a. Thermostat
+b. Barometer
+c. Psychrometer
+d. Anemometer
+
+ANS: C
+
+48. Which control system allows variable fan speeds for energy savings?
+a. Pneumatic control
+b. Manual damper control
+c. Variable Frequency Drive
+d. On-off switch only
+
+ANS: C
+
+49. Which device is used to control damper positions in ducts?
+a. Thermostat
+b. Actuator
+c. Hygrometer
+d. Barometer
+
+ANS: B
+
+50. Which device measures duct static pressure?
+a. Psychrometer
+b. Hygrometer
+c. Manometer
+d. Thermostat
+
+ANS: C
+
+51. Which type of actuator is widely used in motorized dampers?
+a. Hydraulic actuator
+b. Pneumatic actuator only
+c. Electric actuator
+d. Thermal actuator
+
+ANS: C
+
+52. Which instrument is used for airflow balancing in ducts?
+a. Thermostat
+b. Hygrometer
+c. Balometer
+d. Manometer
+
+ANS: C
+
+53. Which type of control prevents simultaneous heating and cooling in HVAC systems?
+a. Humidistat
+b. Differential pressure control
+c. Interlock control
+d. Manual switch only
+
+ANS: C
+
+54. Which type of air filter is highly efficient for removing very fine particles in clean rooms?
+a. Mesh filter
+b. Bag filter
+c. HEPA filter
+d. Carbon filter
+
+ANS: C
+
+55. Recovered refrigerants must be filtered and __________ before being used to recharge the unit from which they were removed.
+a. dried
+b. reconfigured
+c. decontaminated
+d. purified
+
+ANS: B
+
+56. Which refrigerant is used most frequently in large industrial plants?
+a. ammonia
+b. sulfur dioxide
+c. calcium chloride
+d. carbon dioxide
+
+ANS: A
+
+57. Which refrigerant is not commonly used in domestic refrigeration units?
+a. ethyl chloride
+b. methyl chloride
+c. ammonia
+d. water
+
+ANS: A
+
+58. The blended refrigerant R-134a is a long-term, HFC alternative with similar properties to which of the following?
+a. R-12
+b. R-22
+c. R-20
+d. R-21
+
+ANS: A
+
+59. Where do you commonly find R-134a refrigerant used today?
+a. in ice-cream freezers
+b. in truck refrigeration systems
+c. in commercial installations
+d. in automobile A/C systems
+
+ANS: D
+
+60. What is another refrigerant, other than 134a, that can be substituted for R-12?
+a. R-401A
+b. R-22
+c. R-414
+d. R-717
+
+ANS: A
+
+61. What kind of toxic gas is produced when Freon is heated?
+a. Propane
+b. Boron
+c. Chlorine
+d. Phosgene
+
+ANS: D
+
+62. What are the two basic distribution systems for a chilled water system?
+a. the modulated valve control and the two-pipe return control
+b. the two-pipe return and the two-pipe direct return arrangement
+c. the one-pipe return and the one-pipe direct return arrangement
+d. the one-pipe return and the two-pipe direct return arrangement
+
+ANS: B
+
+63. Which of the following is the common temperature range in °F for chilled water designs?
+a. 42 to 46
+b. 34 to 54
+c. 24 to 64
+d. 64 to 72
+
+ANS: A
+
+64. What is meant by equal friction in a duct system?
+a. this method of sizing supply duct systems figures constant pressure loss per unit length
+b. this method of sizing return duct systems figures constant pressure loss per unit length
+c. this method of design is computer-operated
+d. this describes the unit of measure in which air flow is gauged
+
+ANS: A
+
+65. What are the three primary tasks for the HVAC system of a building?
+a. to cool air, to heat air, to move air
+b. to deliver air, to return air, to make up air
+c. to make air move, to overcome friction in ductwork, to return air
+d. to make air move and to deliver air only
+
+ANS: B

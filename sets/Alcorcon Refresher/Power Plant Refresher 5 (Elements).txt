@@ -1,0 +1,402 @@
+Power Plant Refresher 5 (Elements)
+MULTIPLE CHOICE
+
+1. What type of feasibility report is prepared when site layout and process are already defined?
+a. Detailed feasibility
+b. Preliminary study
+c. Screening study
+d. Conceptual study
+
+ANS: A
+
+2. Which element of feasibility study considers laws, zoning, and permits?
+a. Technical feasibility
+b. Legal feasibility
+c. Financial feasibility
+d. Market feasibility
+
+ANS: B
+
+3. What phase includes preparation of a feasibility report?
+a. Construction phase
+b. Planning phase
+c. Operation phase
+d. Commissioning phase
+
+ANS: B
+
+4. Which project dimension studies the demand-supply gap?
+a. Environmental feasibility
+b. Market feasibility
+c. Legal feasibility
+d. Technical feasibility
+
+ANS: B
+
+5. Which tool is used to forecast future demand in project studies?
+a. Payback analysis
+b. Trend analysis
+c. Sensitivity analysis
+d. Break-even chart
+
+ANS: B
+
+6. Which plant engineering document shows equipment arrangement?
+a. Gantt chart
+b. PERT chart
+c. Cash flow diagram
+d. Plant layout drawing
+
+ANS: D
+
+7. Which analysis estimates time-phased project activities?
+a. Break-even analysis
+b. BCR analysis
+c. PERT/CPM
+d. NPV analysis
+
+ANS: C
+
+8. Which factor is NOT usually considered in technical feasibility?
+a. Site facilities
+b. Machinery selection
+c. Market size
+d. Plant technology
+
+ANS: C
+
+9. Which tool is commonly used to monitor project schedule?
+a. BOM
+b. PERT Diagram
+c. Gantt chart
+d. Schedule Chart
+
+ANS: C
+
+10. Which tool is best for project scheduling under uncertainty?
+a. Sensitivity analysis
+b. PERT
+c. Break-even chart
+d. Gantt chart
+
+ANS: B
+
+11. What safety program ensures machines are de-energized before maintenance?
+a. Permit-to-work
+b. PPE inspection
+c. Lockout/Tagout
+d. Fire watch
+
+ANS: C
+
+12. What safety device prevents machinery from operating without guards?
+a. Ventilation system
+b. Alarm system
+c. Interlock system
+d. Relief valve
+
+ANS: C
+
+13. Which gas is commonly linked with confined space accidents?
+a. Carbon monoxide
+b. Nitrogen
+c. Oxygen
+d. Argon
+
+ANS: A
+
+14. Which fire extinguisher type is suitable for electrical fires?
+a. Foam extinguisher
+b. CO₂ extinguisher
+c. Water extinguisher
+d. Wet chemical extinguisher
+
+ANS: B
+
+15. Which standard provides guidelines for occupational health and safety management systems?
+a. ISO 45001
+b. ASME Section IX
+c. ISO 9001
+d. API 570
+
+ANS: A
+
+16. Which fire class involves flammable liquids?
+a. Class C
+b. Class D
+c. Class B
+d. Class A
+
+ANS: C
+
+17. Which fire class involves metals like magnesium and sodium?
+a. Class A
+b. Class D
+c. Class B
+d. Class C
+
+ANS: B
+
+18. Which standard addresses process safety management of highly hazardous chemicals?
+a. ISO 9001
+b. API 650
+c. ASME BPVC
+d. OSHA 29 CFR 1910.119
+
+ANS: D
+
+19. Which color coding is used for potable water pipes in plants?
+a. Yellow
+b. Blue
+c. Green
+d. Red
+
+ANS: C
+
+20. Which document outlines safe handling of chemicals?
+a. Chemicals Inventory List
+b. Safety Data Sheet
+c. Inspection checklist
+d. Safety Permit
+
+ANS: C
+
+21. What does Per Million Man-Hours measure?
+a. Safety performance
+b. Energy efficiency
+c. Production rate
+d. Power consumption
+
+ANS: A
+
+22. Which factor is prevented by maintaining Net Positive Suction Head?
+a. Choking
+b. Backflow
+c. Cavitation
+d. Surging
+
+ANS: C
+
+23. Which turbine is suitable for high heads and low discharge?
+a. Francis turbine
+b. Pelton wheel
+c. Kaplan turbine
+d. Propeller turbine
+
+ANS: B
+
+24. What type of turbine converts pressure head into kinetic energy before striking the runner?
+a. Kaplan turbine
+b. Reaction turbine
+c. Impulse turbine
+d. Francis turbine
+
+ANS: C
+
+25. Which fan is widely used in power plant induced draft?
+a. Axial fan
+b. Roots blower
+c. Centrifugal fan
+d. Positive displacement fan
+
+ANS: A
+
+26. Which pump delivers fluid using a rotating screw?
+a. Centrifugal pump
+b. Gear pump
+c. Screw pump
+d. Vane pump
+
+ANS: C
+
+27. Which turbine is most efficient for medium head?
+a. Pelton wheel
+b. Crossflow turbine
+c. Francis turbine
+d. Kaplan turbine
+
+ANS: C
+
+28. Which law defines relation between pump power and speed?
+a. P ∝ N²
+b. P ∝ N
+c. P ∝ N³
+d. P ∝ 1/N
+
+ANS: C
+
+29. Which pump has self-priming capability?
+a. Axial flow pump
+b. Mixed flow pump
+c. Centrifugal pump
+d. Positive displacement pump
+
+ANS: D
+
+30. Choking in compressors occurs when:
+a. Pressure ratio is too low
+b. Mach number at throat = 1
+c. Velocity decreases below critical
+d. Clearance volume increases
+
+ANS: B
+
+31. What is the preferred frequency of a machine foundation relative to the machine?
+a. Equal to machine's frequency
+b. Far from the machine's frequency
+c. Half the machine's frequency
+d. Twice the machine's frequency
+
+ANS: B
+
+32. What property of soil determines its ability to resist loads from machinery foundations?
+a. Permeability
+b. Void ratio
+c. Bearing capacity
+d. Compressibility
+
+ANS: C
+
+33. Which type of vibration must be avoided in foundation design?
+a. Damping
+b. Free vibration
+c. Resonance
+d. Forced vibration
+
+ANS: C
+
+34. Which type of foundation is commonly used for large reciprocating machines?
+a. Pile foundation
+b. Block foundation
+c. Raft foundation
+d. Spring foundation
+
+ANS: B
+
+35. What type of foundation is used when soil has low bearing capacity?
+a. Shallow foundation
+b. Isolated footing
+c. Pile foundation
+d. Block foundation
+
+ANS: C
+
+36. What is the recommended factor of safety for foundation bearing capacity?
+a. 0.5
+b. 1.2
+c. 5
+d. 3
+
+ANS: C
+
+37. Which type of foundation is suitable for turbo-machinery?
+a. Pile foundation
+b. Strip foundation
+c. Raft foundation
+d. Block foundation
+
+ANS: C
+
+38. A machine foundation supporting a high-speed turbine has insufficient damping. Which of the following effects is most likely during operation near critical speed?
+a. Reduced vibration amplitude
+b. Excessive vibration amplitude
+c. Zero transmissibility
+d. Increased structural stiffness
+
+ANS: B
+
+39. What factor increases foundation settlement?
+a. High damping
+b. Balanced mass distribution
+c. Weak soil compressibility
+d. Heavy reinforcement
+
+ANS: C
+
+40. Which machine foundation requires special analysis for horizontal forces?
+a. Light fans
+b. Reciprocating machines
+c. Centrifugal machines
+d. Impact machines
+
+ANS: C
+
+41. Which type of DC motor has high starting torque?
+a. Compound motor
+b. Synchronous motor
+c. Series motor
+d. Shunt motor
+
+ANS: C
+
+42. What machine can operate as both motor and generator?
+a. Stepper motor
+b. Synchronous motor
+c. DC machine
+d. Induction motor
+
+ANS: C
+
+43. What is the formula for synchronous speed of AC machines?
+a. Ns = 60f / P
+b. Ns = 2f / P
+c. Ns = 120f / P
+d. Ns = f / P
+
+ANS: C
+
+44. Which type of induction motor is widely used in industry?
+a. Universal motor
+b. Slip ring motor
+c. Synchronous motor
+d. Squirrel cage induction motor
+
+ANS: D
+
+45. Which factor improves power factor of induction motors?
+a. Reducing load
+b. Increasing slip
+c. Capacitor banks
+d. Lowering frequency
+
+ANS: C
+
+46. Which test determines voltage regulation of alternators?
+a. Brake test
+b. Swinburne's test
+c. Hopkinson's test
+d. Open circuit and short circuit tests
+
+ANS: D
+
+47. What is the starting problem of synchronous motors?
+a. They run at variable speed
+b. They are not self-starting
+c. They have poor power factor
+d. They draw excessive current
+
+ANS: B
+
+48. Which test is used to determine efficiency of large DC machines?
+a. Brake test
+b. Swinburne's test
+c. Open circuit test
+d. Hopkinson's test
+
+ANS: D
+
+49. What is the application of capacitor-start single-phase motors?
+a. Ceiling fans
+b. Elevators
+c. Traction
+d. Refrigerators and compressors
+
+ANS: D
+
+50. Which industrial safety device automatically disconnects electrical power during leakage current conditions?
+a. Circuit breaker
+b. Fuse
+c. Transformer
+d. Ground fault interrupter
+
+ANS: D

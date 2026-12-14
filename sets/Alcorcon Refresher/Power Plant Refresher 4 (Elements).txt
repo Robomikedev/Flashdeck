@@ -1,0 +1,442 @@
+Power Plant Refresher 4 (Elements)
+MULTIPLE CHOICE
+
+1. Which type of valve is best for throttling steam flow?
+a. Gate valve
+b. Globe valve
+c. Check valve
+d. Ball valve
+
+ANS: B
+
+2. What is the purpose of adding antioxidants to lubricating oil?
+a. Reduce friction
+b. Prevent oxidation
+c. Increase viscosity
+d. Improve density
+
+ANS: B
+
+3. Which support type allows vertical movement but restrains horizontal motion?
+a. Spring support
+b. Guide support
+c. Anchor
+d. Rigid hanger
+
+ANS: A
+
+4. Which device prevents reverse flow in piping?
+a. Butterfly valve
+b. Ball valve
+c. Gate valve
+d. Check valve
+
+ANS: D
+
+5. Which valve provides tight shutoff in steam lines?
+a. Butterfly valve
+b. Needle valve
+c. Gate valve
+d. Globe valve
+
+ANS: C
+
+6. Which ASME code covers welding qualifications for piping?
+a. ISO 9001
+b. ASME Section IX
+c. API 650
+d. ASME B31.1
+
+ANS: B
+
+7. Which valve is quick-operating and quarter-turn?
+a. Globe valve
+b. Ball valve
+c. Needle valve
+d. Gate valve
+
+ANS: B
+
+8. Which piping accessory removes air pockets from water lines?
+a. Globe valve
+b. Air vent valve
+c. Pressure relief valve
+d. Strainer
+
+ANS: B
+
+9. Which type of stress is caused by internal pressure in pipes?
+a. Bending stress
+b. Thermal stress
+c. Hoop stress
+d. Shear stress
+
+ANS: C
+
+10. Which piping code governs maintenance of in-service piping?
+a. ASME B31.1
+b. API 570
+c. ASTM A106
+d. ISO 9001
+
+ANS: B
+
+11. What is the reason for using a 3-15 psi range in pneumatic control systems?
+a. Safety requirement only
+b. Standard signal range
+c. Maximum pressure limit
+d. Minimum operating value
+
+ANS: B
+
+12. The working principle of a pyroelectric sensor is most nearly based on:
+a. Conductivity impedance
+b. Potentiometric principle
+c. Mechanical action with polymer film
+d. Calorimetric principle
+
+ANS: D
+
+13. Which of the following statements is false?
+a. A thermocouple consists of two dissimilar conductors producing voltage when heated
+b. Transient responses are obtained using Fourier transforms
+c. Gage factor is the ratio of change in electrical resistance to the change in length
+d. Signal conditioning of analog signals is often required to minimize measurement errors
+
+ANS: B
+
+14. What is the most important control variable in a data center?
+a. Pressure filter drop
+b. Temperature
+c. Airflow rate
+d. Enthalpy drop
+
+ANS: B
+
+15. What device is commonly used to measure turbine inlet temperature?
+a. Orifice plate
+b. Tachometer
+c. Thermocouple
+d. Manometer
+
+ANS: C
+
+16. Which type of control loop is used in boiler drum level control?
+a. On-off control
+b. Ratio control
+c. Adaptive control
+d. Three-element control
+
+ANS: D
+
+17. Which standard is followed for instrumentation symbols in P&IDs?
+a. API 650
+b. ISO 9001
+c. ISA S5.1
+d. ASME Section IX
+
+ANS: C
+
+18. Which sensor principle is used in RTDs?
+a. Resistance changes with temperature
+b. Pressure varies with flow
+c. Voltage generated with temperature
+d. Capacitance varies with level
+
+ANS: A
+
+19. Which logic system is used in interlocks for power plant safety?
+a. AI neural logic
+b. Arithmetic logic
+c. AND/OR logic
+d. Fuzzy logic
+
+ANS: C
+
+20. What device is installed in boiler flue gas ducts to measure flow?
+a. Strain gauge
+b. RTD
+c. Pitot tube
+d. Thermocouple
+
+ANS: C
+
+21. Which control system supervises plant-wide operations?
+a. PID controller
+b. Relay logic
+c. DCS
+d. SCADA
+
+ANS: C
+
+22. Which device monitors generator output voltage?
+a. Frequency meter
+b. Voltmeter
+c. Ammeter
+d. Wattmeter
+
+ANS: B
+
+23. What causes an increase of silicon in lubricants?
+a. Additive breakdown
+b. Moisture ingress
+c. Dirt contamination
+d. Oil oxidation
+
+ANS: C
+
+24. What type of lubrication occurs when the lubricant film completely separates the moving surfaces?
+a. Mixed lubrication
+b. Boundary lubrication
+c. Hydrodynamic lubrication
+d. Solid lubrication
+
+ANS: C
+
+25. Which test is used to determine oil flash and fire point?
+a. Redwood viscometer
+b. Cleveland open cup test
+c. Pensky-Martens test
+d. Saybolt viscometer
+
+ANS: B
+
+26. Which law relates frictional force to normal load in boundary lubrication?
+a. Newton's law
+b. Boyle's law
+c. Pascal's law
+d. Amontons' law
+
+ANS: D
+
+27. Which method prevents lubricant contamination by particles?
+a. Foaming
+b. Filtration
+c. Heating
+d. Dilution
+
+ANS: B
+
+28. What parameter indicates lubricating oil's ability to separate contaminants?
+a. Flash point
+b. Pour point
+c. Demulsibility
+d. Viscosity
+
+ANS: C
+
+29. Which lubricant is commonly used in high-temperature furnace chain drives?
+a. Mineral oil
+b. Graphite
+c. MoS₂
+d. Lithium grease
+
+ANS: B
+
+30. Which lubrication system uses a rotating component to splash oil onto parts?
+a. Mist lubrication
+b. Hydrostatic lubrication
+c. Splash lubrication
+d. Forced-feed lubrication
+
+ANS: C
+
+31. Which device supplies oil under pressure in centralized lubrication systems?
+a. Wick
+b. Splash tray
+c. Oil pump
+d. Mist nozzle
+
+ANS: C
+
+32. Which additive neutralizes acidic by-products in lubricating oils?
+a. Detergent additive
+b. Anti-oxidant additive
+c. Dispersant additive
+d. Pour point depressant
+
+ANS: A
+
+33. What mode of heat transfer requires no medium?
+a. Conduction
+b. Evaporation
+c. Radiation
+d. Convection
+
+ANS: C
+
+34. Which law governs convection heat transfer?
+a. Stefan-Boltzmann law
+b. Fourier's law
+c. Planck's law
+d. Newton's law of cooling
+
+ANS: D
+
+35. Which convection occurs due to buoyancy forces from density differences?
+a. Radiation
+b. Natural convection
+c. Forced convection
+d. Mixed convection
+
+ANS: B
+
+36. Which property defines a surface's deviation from a blackbody?
+a. Reflectivity
+b. Absorptivity
+c. Emissivity
+d. Transmissivity
+
+ANS: C
+
+37. Which dimensionless number represents ratio of momentum to thermal diffusivity?
+a. Reynolds number
+b. Prandtl number
+c. Nusselt number
+d. Grashof number
+
+ANS: B
+
+38. Which number correlates convection heat transfer coefficient?
+a. Reynolds number
+b. Biot number
+c. Nusselt number
+d. Prandtl number
+
+ANS: C
+
+39. Which number indicates significance of internal conduction resistance?
+a. Peclet number
+b. Reynolds number
+c. Biot number
+d. Nusselt number
+
+ANS: C
+
+40. What does a small Biot number (Bi << 1) imply?
+a. Radiation dominates
+b. Heat transfer negligible
+c. Lumped system assumption is valid
+d. Conduction dominates
+
+ANS: C
+
+41. Which law gives monochromatic emissive power of a blackbody?
+a. Fourier's law
+b. Newton's law
+c. Planck's law
+d. Stefan-Boltzmann law
+
+ANS: C
+
+42. Which number represents ratio of buoyancy to viscous forces?
+a. Prandtl number
+b. Peclet number
+c. Grashof number
+d. Reynolds number
+
+ANS: C
+
+43. Which correlation is used for natural convection along vertical plates?
+a. Zuber correlation
+b. Churchill-Chu correlation
+c. Dittus-Boelter
+d. McAdams formula
+
+ANS: B
+
+44. What factor directly affects convective heat transfer?
+a. Pressure only
+b. Temperature only
+c. Density only
+d. Fluid velocity
+
+ANS: D
+
+45. What happens to the convection heat transfer coefficient when air velocity increases?
+a. Remains constant
+b. Decreases
+c. Increases
+d. Becomes zero
+
+ANS: C
+
+46. Which law in the Philippines is known as the Clean Air Act?
+a. RA 9275
+b. RA 9003
+c. RA 6969
+d. RA 8749
+
+ANS: D
+
+47. Which law is known as the Clean Water Act of the Philippines?
+a. RA 7586
+b. RA 8749
+c. RA 9275
+d. RA 9003
+
+ANS: C
+
+48. Which pollutant is measured by Ringelmann chart?
+a. CO₂ concentration
+b. Noise levels
+c. Smoke opacity
+d. SO₂ emissions
+
+ANS: C
+
+49. What is the ideal BOD5/COD ratio for biodegradable wastewater?
+a. 0.1-0.2
+b. >0.5
+c. 0.2-0.3
+d. <0.2
+
+ANS: B
+
+50. Which is the main disadvantage of incineration of solid waste?
+a. Pathogen destruction
+b. Volume reduction
+c. Air pollution emissions
+d. Energy recovery
+
+ANS: C
+
+51. What does the acronym PID stand for?
+a. Piping and Instrument Designing
+b. Piping and Instrumentation Drawing
+c. Process Control and Installation Drawing
+d. Proportional, Integral and Derivative control
+
+ANS: B
+
+52. Which control device removes fine mist and droplets from gases?
+a. Bag filter
+b. ESP
+c. Wet scrubber
+d. Cyclone separator
+
+ANS: C
+
+53. What document is issued by the DENR-EMB to certify that a proposed project is not covered by the Environmental Impact Statement (EIS) System and therefore does not need an Environmental Compliance Certificate (ECC)?
+a. Environmental Exemption Permit
+b. Certificate of Project Exclusion
+c. Certificate of Non-Coverage (CNC)
+d. Environmental Waiver Certificate
+
+ANS: C
+
+54. Under the Philippine Clean Air Act (RA 8749), what certification is granted by the DENR to vehicle manufacturers, assemblers, or importers as proof that a new motor vehicle or vehicle type satisfies the prescribed emission standards?
+a. Environmental Permit Certificate
+b. Certificate of Conformity
+c. Vehicle Emission Clearance
+d. Pollution Compliance Certificate
+
+ANS: B
+
+55. According to RA 8749 or the Philippine Clean Air Act, the Pollution Adjudication Board (PAB) may impose a penalty of up to ___________ per day for violations of pollution or air quality standards until compliance is attained.
+a. ₱120,000.00
+b. ₱150,000.00
+c. ₱50,000.00
+d. ₱100,000.00
+
+ANS: D

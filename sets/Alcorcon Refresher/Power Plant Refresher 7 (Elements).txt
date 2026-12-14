@@ -1,0 +1,522 @@
+Power Plant Refresher 7 (Elements)
+MULTIPLE CHOICE
+
+1. Which equation defines the coefficient of performance (COP) of a refrigerator?
+a. COP = Heat rejected / Work input
+b. COP = Refrigeration effect / Work input
+c. COP = Work input / Refrigeration effect
+d. COP = Power × Time
+
+ANS: B
+
+2. What improves the efficiency of a refrigeration system?
+a. Increase evaporator temperature
+b. Increase throttling loss
+c. Increase condenser pressure
+d. Decrease refrigerant flow
+
+ANS: A
+
+3. What causes slugging in a compressor?
+a. High discharge pressure
+b. Excess oil circulation
+c. Liquid refrigerant entering suction
+d. Low evaporator temperature
+
+ANS: C
+
+4. What is the purpose of a suction accumulator?
+a. Improve lubrication
+b. Prevent liquid from entering compressor
+c. Increase discharge pressure
+d. Reduce condenser load
+
+ANS: B
+
+5. Which component compresses the refrigerant in VCRS?
+a. Condenser
+b. Compressor
+c. Expansion valve
+d. Evaporator
+
+ANS: B
+
+6. What does TXV stand for?
+a. Temperature Expansion Valve
+b. Thermal exchange valve
+c. Thermostatic expansion valve
+d. Throttle Expansion Valve
+
+ANS: C
+
+7. What type of ice is used in the fish industry that requires portability?
+a. Tube
+b. Plate
+c. Flake
+d. Block
+
+ANS: C
+
+8. What material is used in ammonia service valves?
+a. Aluminum and its alloy
+b. Stainless steel
+c. Brass
+d. Copper and its alloy
+
+ANS: B
+
+9. Which type of compressor is widely used in small refrigerators?
+a. Axial compressor
+b. Rotary screw compressor
+c. Hermetic reciprocating compressor
+d. Centrifugal compressor
+
+ANS: C
+
+10. What type of compressor is used in large refrigeration plants?
+a. Rotary vane compressor
+b. Scroll compressor
+c. Centrifugal compressor
+d. Reciprocating compressor
+
+ANS: C
+
+11. Which refrigerant is eco-friendly and has zero ODP?
+a. R12
+b. R22
+c. R134a
+d. Ammonia
+
+ANS: C
+
+12. Which natural refrigerant is commonly used in food preservation?
+a. R12
+b. Freon 11
+c. Ammonia
+d. R22
+
+ANS: C
+
+13. Which refrigerant is flammable but eco-friendly?
+a. R22
+b. R134a
+c. R600a (isobutane)
+d. R12
+
+ANS: C
+
+14. Which factor contributes to latent heat load in cooling load?
+a. Heat gain from lights
+b. Solar radiation
+c. Moisture in infiltration air
+d. Heat conduction through walls
+
+ANS: C
+
+15. What does CLTD stand for in cooling load calculations?
+a. Cooling Loss Thermal Difference
+b. Cooling Load Temperature Difference
+c. Coefficient of Load Transfer Design
+d. Central Load Temperature Distribution
+
+ANS: B
+
+16. Which method uses CLTD and CLF to calculate cooling load?
+a. Mollier diagram
+b. ASHRAE method
+c. Energy balance
+d. Ventilation calculation
+
+ANS: B
+
+17. Which load results from outside air intentionally supplied indoors?
+a. Infiltration load
+b. Equipment load
+c. Ventilation load
+d. Lighting load
+
+ANS: C
+
+18. Which factor reduces cooling load in building design?
+a. High U-value walls
+b. Poor sealing
+c. Insulation
+d. Large glass areas facing west
+
+ANS: C
+
+19. Which is the cooling load due to food products stored?
+a. Occupancy load
+b. Product load
+c. Equipment load
+d. Lighting load
+
+ANS: B
+
+20. What does ETD stand for?
+a. Energy Transfer Distribution
+b. Equivalent Temperature Difference
+c. Evaporative Temperature Difference
+d. External Temperature Data
+
+ANS: B
+
+21. Which method estimates infiltration by number of air changes per hour?
+a. Crack length method
+b. CLF method
+c. Air change method
+d. CLTD method
+
+ANS: C
+
+22. Which factor is critical in designing air conditioning for auditoriums?
+a. Lighting load
+b. Ventilation load
+c. Occupancy load
+d. Infiltration load
+
+ANS: C
+
+23. Which factor determines the cooling load in cold storages for vegetables?
+a. Lighting load
+b. Respiration load
+c. Ventilation
+d. Infiltration load
+
+ANS: B
+
+24. Which factor reduces respiration load in cold storages?
+a. Frequent door openings
+b. High humidity
+c. Lower temperature
+d. Poor insulation
+
+ANS: C
+
+25. What is aseptic packaging?
+a. Refrigerated storage
+b. Sterile packaging process
+c. Pressurized sealing
+d. Vacuum packaging
+
+ANS: B
+
+26. Which type of ice is commonly produced in traditional ice plants?
+a. Plate ice
+b. Flake ice
+c. Block ice
+d. Tube ice
+
+ANS: C
+
+27. Which load occurs when doors of cold storage are opened frequently?
+a. Occupancy load
+b. Infiltration load
+c. Lighting load
+d. Solar load
+
+ANS: B
+
+28. Which refrigerant is commonly used in large ice rinks?
+a. R134a
+b. R22
+c. Ammonia (NH₃)
+d. R12
+
+ANS: C
+
+29. Which factor reduces infiltration load in cold storages?
+a. High traffic
+b. Poor sealing
+c. Air locks and vestibules
+d. Frequent door opening
+
+ANS: C
+
+30. Refrigerant pipe systems are constructed of __________ pipe for freons.
+a. copper
+b. iron
+c. plastic
+d. galvanized
+
+ANS: A
+
+31. Which flooring prevents moisture migration into cold storage slabs?
+a. Asphalt flooring
+b. Steel plates
+c. Glass flooring
+d. Vapor barrier flooring
+
+ANS: D
+
+32. Which type of ice is produced continuously and has hollow cylindrical shape?
+a. Flake ice
+b. Block ice
+c. Tube ice
+d. Plate ice
+
+ANS: C
+
+33. What is the purpose of the condenser in a refrigeration system?
+a. to cool hot refrigerant vapor
+b. to dehumidify refrigerant vapor
+c. to dry refrigerant
+d. to condense the cooled refrigerant
+
+ANS: A
+
+34. Which insulation is widely used in rink floors?
+a. Glass wool
+b. Concrete only
+c. Polystyrene foam
+d. Cork
+
+ANS: C
+
+35. Which factor prevents moisture penetration in cold storage walls?
+a. Increased ventilation
+b. Solar coatings
+c. Vapor barriers
+d. Poor insulation
+
+ANS: C
+
+36. Which compressor type is best suited for large industrial refrigeration plants?
+a. Scroll compressor
+b. Screw or centrifugal compressor
+c. Rotary vane compressor
+d. Hermetic reciprocating compressor
+
+ANS: B
+
+37. Which expansion device automatically adjusts refrigerant flow to match load?
+a. Orifice plate
+b. Capillary tube
+c. Fixed restrictor
+d. Thermostatic expansion valve
+
+ANS: D
+
+38. Which expansion device is most common in small domestic refrigerators?
+a. TXV
+b. Capillary tube
+c. Orifice valve
+d. Electronic expansion valve
+
+ANS: B
+
+39. Which refrigerant is classified as A1 (low toxicity, low flammability)?
+a. R600a (isobutane)
+b. R290 (propane)
+c. R134a
+d. Ammonia (R717)
+
+ANS: C
+
+40. Which factor reduces condenser size requirements?
+a. Poor airflow
+b. High fouling
+c. Lower condensing temperature
+d. Higher ambient temperature
+
+ANS: C
+
+41. Which type of condenser is preferred in regions with water scarcity?
+a. Evaporative condenser
+b. Shell-and-tube condenser
+c. Air-cooled condenser
+d. Water-cooled condenser
+
+ANS: C
+
+42. Which property of refrigerants is critical for safety classification?
+a. Specific volume
+b. Lubrication compatibility
+c. Flammability and toxicity
+d. Latent heat
+
+ANS: C
+
+43. Which compressor type is compact and widely used in residential and commercial air-conditioning?
+a. Screw compressor
+b. Scroll compressor
+c. Centrifugal compressor
+d. Open-type reciprocating compressor
+
+ANS: B
+
+44. Which expansion device offers highest precision in large modern systems?
+a. Thermostatic Expansion Valve (TXV)
+b. Manual Expansion Valve
+c. Electronic expansion valve (EEV)
+d. Capillary tube
+
+ANS: C
+
+45. Which device is commonly used to prevent short cycling of compressors?
+a. Relief valve
+b. Time delay relay
+c. Sight glass
+d. Flow switch
+
+ANS: B
+
+46. Which device prevents refrigerant migration during compressor off-cycle?
+a. Flow meter
+b. Pressure gauge
+c. Crankcase heater
+d. Solenoid valve
+
+ANS: C
+
+47. Which device is used for measuring relative humidity in cold storage?
+a. Thermostat
+b. Hygrometer
+c. Flow switch
+d. Manometer
+
+ANS: B
+
+48. Which instrument is essential for measuring airflow across evaporator coils?
+a. Thermostat
+b. Hygrometer
+c. Flow meter
+d. Anemometer
+
+ANS: D
+
+49. Which device prevents compressor startup during low oil differential pressure?
+a. Thermostat
+b. Oil safety switch
+c. Humidistat
+d. Solenoid valve
+
+ANS: B
+
+50. Which device prevents system start if condenser water flow is insufficient?
+a. Solenoid valve
+b. Thermostat
+c. Oil separator
+d. Flow switch interlock
+
+ANS: D
+
+51. Which instrument is used to measure suction and discharge line current simultaneously?
+a. Hygrometer
+b. Solenoid
+c. Clamp-on ammeter
+d. Manometer
+
+ANS: C
+
+52. Which instrument is used to measure the temperature of refrigerant lines?
+a. Pressure gauge
+b. Flow meter
+c. Thermocouple
+d. Manostat
+
+ANS: C
+
+53. Which control device regulates refrigerant flow into evaporators?
+a. Relief valve
+b. Receiver
+c. Expansion valve
+d. Solenoid valve
+
+ANS: C
+
+54. A thermostat in a refrigeration system primarily functions to:
+a. Control condenser pressure and temperature
+b. Control refrigerant flow
+c. Maintain desired temperature
+d. Increase compressor speed and temperature
+
+ANS: C
+
+55. In a refrigeration plant, what happens to the compressor power input when the condenser temperature increases?
+a. Increases
+b. Decreases
+c. Remains constant
+d. Becomes unpredictable
+
+ANS: A
+
+56. For a vapor compression refrigeration system used in ice production, the condensing temperature for achieving higher COP should:
+a. Be near the critical temperature of the refrigerant
+b. Be above the critical temperature of the refrigerant
+c. Be much lower than the critical temperature of the refrigerant
+d. Have no effect on COP
+
+ANS: C
+
+57. Periodic defrosting is necessary in domestic refrigerators because frosting:
+a. Causes corrosion of evaporator tubes
+b. Reduces heat transfer rate
+c. Spoils stored food
+d. Restricts condenser airflow
+
+ANS: B
+
+58. When the lower temperature limit is fixed, the COP of a refrigeration machine can be improved by:
+a. Increasing compressor speed
+b. Operating at lower speed
+c. Raising condenser temperature
+d. Lowering condenser temperature
+
+ANS: D
+
+59. In a vapor compression refrigeration system, what is the primary purpose of a liquid-to-suction heat exchanger?
+a. Maintain constant COP
+b. Prevent liquid refrigerant from entering the compressor
+c. Subcool the liquid refrigerant leaving the condenser
+d. Subcool the vapor refrigerant leaving the evaporator
+
+ANS: C
+
+60. Why is air cooling commonly used for Freon compressors while water jacketing is preferred for ammonia compressors?
+a. Because ammonia has a higher latent heat than Freon
+b. Because water has higher thermal conductivity than air
+c. Because water has higher specific heat than air
+d. Because ammonia cycles have larger superheat region
+
+ANS: A
+
+61. A desirable refrigerant should possess which of the following properties?
+a. Large latent heat of vaporization and low operating pressures
+b. Small latent heat of vaporization and high operating pressures
+c. Large latent heat of vaporization and high operating pressures
+d. Small latent heat of vaporization and low operating pressures
+
+ANS: A
+
+62. Which of the following refrigerants contributes the most to ozone depletion in the stratosphere?
+a. Ammonia
+b. Carbon dioxide
+c. Sulphur dioxide
+d. Fluorine
+
+ANS: D
+
+63. In milk chilling plants, which of the following is commonly used as the secondary refrigerant?
+a. Ammonia solution
+b. Sodium silicate
+c. Propylene glycol
+d. Brine
+
+ANS: D
+
+64. Leakage in a Freon-based refrigeration system is commonly detected using a:
+a. Oxy-acetylene torch
+b. Halide torch
+c. Sulphur torch
+d. Blue litmus paper
+
+ANS: A
+
+65. Which of the following statements does NOT apply to the volumetric efficiency of a reciprocating air compressor?
+a. It decreases with increase in inlet temperature
+b. It increases with decrease in clearance ratio
+c. It increases with decrease in pressure ratio
+d. It decreases with increase in clearance-to-stroke ratio
+
+ANS: A

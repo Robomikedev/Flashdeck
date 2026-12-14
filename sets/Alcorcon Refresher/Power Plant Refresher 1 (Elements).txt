@@ -1,0 +1,402 @@
+Power Plant Refresher 1 (Elements)
+MULTIPLE CHOICE
+
+1. Which boundary condition represents constant surface temperature?
+a. Dirichlet condition
+b. Robin condition
+c. Neumann condition
+d. Fourier condition
+
+ANS: A
+
+2. What parameters are inversely related when enthalpy is constant?
+a. Pressure and volume
+b. Density and pressure
+c. Temperature and pressure
+d. Volume and temperature
+
+ANS: A
+
+3. What is "spinning reserve" in variable load management?
+a. Extra rotating equipment kept offline
+b. Spare condenser tubes
+c. Reserve of fuel oil in storage tanks
+d. Backup capacity kept running and synchronized
+
+ANS: D
+
+4. Which solid fuel generally has the highest volatile matter?
+a. Anthracite
+b. Bituminous coal
+c. Lignite
+d. Peat
+
+ANS: D
+
+5. The ASTM standard for coal proximate analysis is:
+a. ASTM D3172
+b. ASTM D240
+c. ASTM D86
+d. ASTM D93
+
+ANS: A
+
+6. The main cause of smoke in combustion is:
+a. Excess air
+b. Insufficient air
+c. Low sulfur content
+d. High hydrogen content
+
+ANS: B
+
+7. In boiler combustion, a low CO₂ percentage with high O₂ indicates:
+a. Perfect combustion
+b. Excess air
+c. Deficient air
+d. High carbon monoxide
+
+ANS: B
+
+8. Which dimensionless number is used to calculate radiative heat transfer between surfaces?
+a. Biot number
+b. View factor
+c. Nusselt number
+d. Radiation shape factor
+
+ANS: D
+
+9. ASTM D240 is the standard test for:
+a. Flash point of oils
+b. Heat of combustion of liquid hydrocarbons
+c. Sulfur in coal
+d. Smoke point of kerosene
+
+ANS: B
+
+10. What determines the mean effective pressure in an engine cycle?
+a. Work per cycle
+b. Fuel type only
+c. Cylinder volume only
+d. Compression ratio only
+
+ANS: A
+
+11. For safe storage of liquid fuels, the container should be:
+a. Unvented
+b. Well-sealed and vented
+c. Heated continuously
+d. Transparent
+
+ANS: B
+
+12. Which type of control valve is preferred for fast response in variable load steam lines?
+a. Globe valve
+b. Butterfly valve
+c. Ball valve
+d. Gate valve
+
+ANS: A
+
+13. The higher heating value (HHV) of a fuel assumes that:
+a. Water formed remains as vapor
+b. Water formed is condensed to liquid
+c. Fuel contains no hydrogen
+d. Combustion occurs without excess air
+
+ANS: B
+
+14. Which cycle efficiency depends only on compression ratio?
+a. Otto cycle
+b. Diesel cycle
+c. Dual cycle
+d. Rankine cycle
+
+ANS: A
+
+15. Given two plants of similar capacity where one has lower load demand and the other has higher load demand, which plant operates more efficiently?
+a. Plant with higher load factor
+b. Plant with lower load factor
+c. Both are equal
+d. Depends on fuel type
+
+ANS: A
+
+16. Which control method is commonly used to match generation with variable electrical load?
+a. Boiler blowdown control
+b. Automatic generation control
+c. Condenser vacuum adjustment
+d. Economizer bypass
+
+ANS: B
+
+17. What is the primary constituent of natural gas?
+a. Methane
+b. Ethane
+c. Propane
+d. Butane
+
+ANS: A
+
+18. What is "load factor" in power plant economics?
+a. Ratio of maximum demand to average demand
+b. Ratio of average load to maximum demand
+c. Ratio of base load to peak load
+d. Ratio of installed capacity to connected load
+
+ANS: B
+
+19. What is the relation between variable load operation and plant maintenance cost?
+a. Maintenance cost decreases
+b. Maintenance cost remains constant
+c. Maintenance cost increases
+d. Maintenance cost becomes negligible
+
+ANS: C
+
+20. What is the reason producer gas requires more air than natural gas?
+a. Lower calorific value
+b. Higher density
+c. Higher pressure
+d. Lower temperature
+
+ANS: A
+
+21. Which non-dimensional number compares conduction resistance to convection resistance?
+a. Reynolds number
+b. Nusselt number
+c. Biot number
+d. Prandtl number
+
+ANS: C
+
+22. What happens to generator excitation when load increases?
+a. Excitation decreases
+b. Excitation remains constant
+c. Excitation increases
+d. Excitation becomes zero
+
+ANS: C
+
+23. What heat transfer law states that heat transfer is proportional to temperature difference?
+a. Stefan-Boltzmann law
+b. Fourier's law
+c. Newton's law of cooling
+d. Kirchhoff's law
+
+ANS: C
+
+24. Which law of thermodynamics defines the concept of temperature?
+a. Zeroth law
+b. First law
+c. Second law
+d. Third law
+
+ANS: A
+
+25. The Orsat apparatus is used to measure:
+a. Fuel calorific value
+b. Flue-gas analysis (CO₂, O₂, CO)
+c. Flash point
+d. Moisture content
+
+ANS: B
+
+26. What is an example of an extensive property?
+a. Volume
+b. Temperature
+c. Pressure
+d. Density
+
+ANS: A
+
+27. What is the term for a system that can exchange energy but not mass with its surroundings?
+a. Closed system
+b. Open system
+c. Isolated system
+d. Adiabatic system
+
+ANS: A
+
+28. What is meant by "variable load" in a power plant?
+a. Sudden change in steam quality
+b. Fluctuation in electrical demand over time
+c. Variation in boiler drum level
+d. Change in fuel composition
+
+ANS: B
+
+29. Which type of system does not exchange either mass or energy with its surroundings?
+a. Closed system
+b. Isolated system
+c. Open system
+d. Control volume
+
+ANS: B
+
+30. What happens to the convection heat transfer coefficient when air velocity increases?
+a. Increases
+b. Decreases
+c. Remains constant
+d. Becomes zero
+
+ANS: A
+
+31. What is the term for the energy that can be converted into work?
+a. Entropy
+b. Enthalpy
+c. Exergy
+d. Latent heat
+
+ANS: C
+
+32. What is the relation between internal energy change and enthalpy change for constant pressure processes?
+a. Δu = Δh + pΔv
+b. Δh = Δu – pΔv
+c. Δh = Δu + pΔv
+d. Δu = Δh – pΔv
+
+ANS: C
+
+33. What is the effect of increasing cut-off ratio in a Diesel cycle?
+a. Efficiency increases
+b. Efficiency remains constant
+c. Efficiency decreases
+d. Efficiency doubles
+
+ANS: C
+
+34. What parameter primarily affects Diesel cycle efficiency?
+a. Cut-off ratio
+b. Pressure only
+c. Volume only
+d. Temperature only
+
+ANS: A
+
+35. What is the term for rapid decrease in load due to sudden disconnection of a major consumer?
+a. Peak shaving
+b. Load rejection
+c. Load shedding
+d. Load factor
+
+ANS: B
+
+36. Which device regulates the air-fuel mixture in a carbureted SI engine?
+a. Injector
+b. Governor
+c. Carburetor
+d. Supercharger
+
+ANS: C
+
+37. Which property is an intensive property of a system?
+a. Volume
+b. Temperature
+c. Mass
+d. Total energy
+
+ANS: B
+
+38. Which thermodynamic property is a measure of disorder?
+a. Enthalpy
+b. Entropy
+c. Internal energy
+d. Exergy
+
+ANS: B
+
+39. Which engine efficiency is always lower than the air-standard efficiency?
+a. Thermal efficiency
+b. Mechanical efficiency
+c. Indicated efficiency
+d. Brake efficiency
+
+ANS: D
+
+40. What is the main purpose of peak-load plants in a variable load system?
+a. To provide base power at constant rate
+b. To supply extra power during demand peaks
+c. To regulate condenser vacuum
+d. To dry the fuel before combustion
+
+ANS: B
+
+41. Which type of scavenging is used in most two-stroke engines?
+a. Cross scavenging
+b. Loop scavenging
+c. Uniflow scavenging
+d. Radial scavenging
+
+ANS: B
+
+42. Which type of convection occurs when a fan is used to cool a heated surface?
+a. Natural convection
+b. Forced convection
+c. Boiling convection
+d. Radiation
+
+ANS: B
+
+43. What law states that heat flux is proportional to the negative temperature gradient?
+a. Stefan-Boltzmann law
+b. Newton's law of cooling
+c. Fourier's law
+d. Planck's law
+
+ANS: C
+
+44. What is the effect of increasing compression ratio in SI engines?
+a. Efficiency decreases
+b. Efficiency remains constant
+c. Efficiency increases
+d. Efficiency becomes independent of ratio
+
+ANS: C
+
+45. What factor directly affects convective heat transfer?
+a. Fluid velocity
+b. Density only
+c. Pressure only
+d. Temperature only
+
+ANS: A
+
+46. What is the main advantage of a two-stroke engine over a four-stroke engine?
+a. Higher efficiency
+b. More power output per unit weight
+c. Lower fuel consumption
+d. Cleaner exhaust gases
+
+ANS: B
+
+47. What is the mechanism of heat transfer in fluids due to bulk motion?
+a. Conduction
+b. Radiation
+c. Convection
+d. Evaporation
+
+ANS: C
+
+48. What does the second law of thermodynamics establish?
+a. Conservation of energy
+b. Direction of heat transfer
+c. Relation between Cp and Cv
+d. Definition of enthalpy
+
+ANS: B
+
+49. What is the basic mode of heat transfer in solids?
+a. Conduction
+b. Convection
+c. Radiation
+d. Advection
+
+ANS: A
+
+50. What does the term "stoichiometric air-fuel ratio" mean?
+a. Maximum air supply to minimize power
+b. Minimum air required for complete combustion
+c. Exact air required for complete combustion
+d. Excess air supplied to reduce emissions
+
+ANS: C
