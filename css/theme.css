@@ -2932,6 +2932,55 @@ html[data-ui-style="classic"] .settings-preview-card,
 .deck-title-bar .deck-strip-title {
   flex: 1 1 auto;
 }
+/* ==========================================================================
+   REVEALED ANSWER BOX (SHADE OF GREEN + THICKER OUTLINE)
+   ========================================================================== */
+html .choice-row.is-correct,
+html .choice-row.is-correct:hover,
+html #flashView.mode-brutalist .choice-row.is-correct,
+html[data-ui-style="classic"] .choice-row.is-correct {
+  background: #E4F5EA;
+  border: 3px solid #1E8E4E;
+  color: var(--ink-black);
+}
+
+html[data-ui-style="classic"] .choice-row.is-correct {
+  border-width: 3.5px;
+}
+
+html .choice-row.is-correct .choice-letter {
+  color: #146B3A;
+}
+
+html .direct-answer-box {
+  background: #E4F5EA;
+  border: 3px solid #1E8E4E;
+}
+
+html[data-theme="dark"] .choice-row.is-correct,
+html[data-theme="dark"] .choice-row.is-correct:hover,
+html[data-theme="dark"] #flashView.mode-brutalist .choice-row.is-correct,
+html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-correct {
+  background: rgba(46, 184, 108, 0.16);
+  border-color: #34C77B;
+  color: var(--ink-black);
+}
+
+html[data-theme="dark"] .choice-row.is-correct .choice-letter {
+  color: #5CE09B;
+}
+
+html[data-theme="dark"] .direct-answer-box {
+  background: rgba(46, 184, 108, 0.16);
+  border-color: #34C77B;
+}
+
+#printExportRoot .choice-row.is-correct,
+#printExportRoot .direct-answer-box {
+  background: #E4F5EA !important;
+  border: 3px solid #1E8E4E !important;
+  color: #111111 !important;
+}
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */
 .print-stage .explanation-box {
   background: #FFFFFF;
