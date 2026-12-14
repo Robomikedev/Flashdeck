@@ -2887,15 +2887,7 @@ html[data-theme="dark"][data-ui-style="classic"] .settings-preview-choice.is-cor
   gap: 0.4rem;
 }
 
-/* Seamless Integration for Voice & Feedback Plugin Panels inside General Tab */
-#settingsPaneGeneral .voice-settings-panel {
-  background: var(--bg-surface);
-  border: var(--line-width-sm) solid var(--border-color);
-  border-radius: var(--ui-radius);
-  padding: 0.85rem 0.95rem;
-  box-shadow: var(--shadow-sm);
-}
-
+/* Seamless Integration for Feedback Plugin Panel inside General Tab */
 #settingsModal .fb-settings-row {
   background: var(--bg-surface);
   border: var(--line-width-sm) solid var(--border-color);

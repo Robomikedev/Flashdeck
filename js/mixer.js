@@ -59,12 +59,7 @@
     if (!btn || !dock) return;
     btn.classList.add('nb-btn', 'nb-btn-sm', 'dock-report-btn');
     if (!dock.contains(btn)) {
-      const voiceBtn = document.getElementById('btnVoiceSpeak');
-      if (voiceBtn && voiceBtn.parentNode === dock) {
-        dock.insertBefore(btn, voiceBtn);
-      } else {
-        dock.appendChild(btn);
-      }
+      dock.appendChild(btn);
     }
   }
 
