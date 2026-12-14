@@ -2933,7 +2933,7 @@ html[data-ui-style="classic"] .settings-preview-card,
   flex: 1 1 auto;
 }
 /* ==========================================================================
-   REVEALED ANSWER BOX (SHADE OF GREEN + THICKER OUTLINE)
+   REVEALED ANSWER BOXES (GREEN & RED + THICKER OUTLINES)
    ========================================================================== */
 html .choice-row.is-correct,
 html .choice-row.is-correct:hover,
@@ -2944,12 +2944,30 @@ html[data-ui-style="classic"] .choice-row.is-correct {
   color: var(--ink-black);
 }
 
-html[data-ui-style="classic"] .choice-row.is-correct {
+html .choice-row.is-wrong,
+html .choice-row.is-wrong:hover,
+html #flashView.mode-brutalist .choice-row.is-wrong,
+html[data-ui-style="classic"] .choice-row.is-wrong,
+html .choice-row.is-incorrect,
+html .choice-row.is-incorrect:hover {
+  background: #FDECEC;
+  border: 3px solid #D63A3A;
+  color: var(--ink-black);
+}
+
+html[data-ui-style="classic"] .choice-row.is-correct,
+html[data-ui-style="classic"] .choice-row.is-wrong,
+html[data-ui-style="classic"] .choice-row.is-incorrect {
   border-width: 3.5px;
 }
 
 html .choice-row.is-correct .choice-letter {
   color: #146B3A;
+}
+
+html .choice-row.is-wrong .choice-letter,
+html .choice-row.is-incorrect .choice-letter {
+  color: #A82020;
 }
 
 html .direct-answer-box {
@@ -2962,17 +2980,39 @@ html[data-theme="dark"] .choice-row.is-correct:hover,
 html[data-theme="dark"] #flashView.mode-brutalist .choice-row.is-correct,
 html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-correct {
   background: rgba(46, 184, 108, 0.16);
-  border-color: #34C77B;
+  border: 3px solid #34C77B;
   color: var(--ink-black);
+}
+
+html[data-theme="dark"] .choice-row.is-wrong,
+html[data-theme="dark"] .choice-row.is-wrong:hover,
+html[data-theme="dark"] #flashView.mode-brutalist .choice-row.is-wrong,
+html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong,
+html[data-theme="dark"] .choice-row.is-incorrect,
+html[data-theme="dark"] .choice-row.is-incorrect:hover {
+  background: rgba(235, 87, 87, 0.16);
+  border: 3px solid #EF5A5A;
+  color: var(--ink-black);
+}
+
+html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-correct,
+html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong,
+html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-incorrect {
+  border-width: 3.5px;
 }
 
 html[data-theme="dark"] .choice-row.is-correct .choice-letter {
   color: #5CE09B;
 }
 
+html[data-theme="dark"] .choice-row.is-wrong .choice-letter,
+html[data-theme="dark"] .choice-row.is-incorrect .choice-letter {
+  color: #FF8585;
+}
+
 html[data-theme="dark"] .direct-answer-box {
   background: rgba(46, 184, 108, 0.16);
-  border-color: #34C77B;
+  border: 3px solid #34C77B;
 }
 
 #printExportRoot .choice-row.is-correct,
