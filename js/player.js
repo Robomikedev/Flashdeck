@@ -388,11 +388,12 @@ function applyThemeCustomization(s) {
     }
   });
 
-  // Live Contrast Ratio Badge (WCAG AA/AAA check between Primary Text & Card Surface)
+  // Live Text Readability Badge (contrast ratio between Primary Text & Card Surface)
   if (el.settingsContrastBadge) {
     const ratio = computeContrastRatio(effInk, effSurface);
-    const grade = ratio >= 7 ? 'AAA' : (ratio >= 4.5 ? 'AA' : 'LOW');
-    el.settingsContrastBadge.textContent = `${grade} ${ratio.toFixed(1)}:1`;
+    const label = ratio >= 7 ? 'Great Contrast' : (ratio >= 4.5 ? 'OK Contrast' : 'Low Contrast');
+    el.settingsContrastBadge.textContent = `${label} (${ratio.toFixed(1)}:1)`;
+    el.settingsContrastBadge.title = 'Text-to-background readability contrast (4.5:1 or higher recommended)';
     el.settingsContrastBadge.classList.toggle('is-warn', ratio < 4.5);
     el.settingsContrastBadge.classList.toggle('is-good', ratio >= 7);
   }
