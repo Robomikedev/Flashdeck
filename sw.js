@@ -1,6 +1,7 @@
 'use strict';
 
-const CACHE_NAME = 'flashdeck-shell-v2';
+const CACHE_NAME = 'flashdeck-shell-v3';
+const KATEX_CACHE = 'flashdeck-katex-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -23,21 +24,29 @@ const CORE_ASSETS = [
   './js/mixer.js',
   './plugins/feedback/feedback.js'
 ];
+const KATEX_CORE = [
+  'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
+  'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => Promise.all(
-        CORE_ASSETS.map((url) => cache.add(url).catch(() => {}))
-      ))
-      .then(() => self.skipWaiting())
+    Promise.all([
+      caches.open(CACHE_NAME).then((cache) =>
+        Promise.all(CORE_ASSETS.map((url) => cache.add(url).catch(() => {})))
+      ),
+      caches.open(KATEX_CACHE).then((cache) =>
+        Promise.all(KATEX_CORE.map((url) => cache.add(url).catch(() => {})))
+      )
+    ]).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
+  const keep = new Set([CACHE_NAME, KATEX_CACHE]);
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -47,6 +56,21 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+
+  // Cache-first for immutable KaTeX CSS, JS, and .woff2 math fonts
+  if (url.origin === 'https://cdn.jsdelivr.net' && url.pathname.startsWith('/npm/katex@')) {
+    event.respondWith(
+      caches.open(KATEX_CACHE).then(async (cache) => {
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      })
+    );
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(

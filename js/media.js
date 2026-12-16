@@ -292,11 +292,259 @@ function parseRichTokens(text) {
   return tokens;
 }
 
+/* --- LaTeX Math Rendering (KaTeX + Readable Offline/PDF Fallback) --- */
+const _MATH_SUP = { '0': '\u2070', '1': '\u00B9', '2': '\u00B2', '3': '\u00B3', '4': '\u2074', '5': '\u2075', '6': '\u2076', '7': '\u2077', '8': '\u2078', '9': '\u2079', '+': '\u207A', '-': '\u207B', '=': '\u207C', '(': '\u207D', ')': '\u207E', 'n': '\u207F', 'i': '\u2071' };
+const _MATH_SUB = { '0': '\u2080', '1': '\u2081', '2': '\u2082', '3': '\u2083', '4': '\u2084', '5': '\u2085', '6': '\u2086', '7': '\u2087', '8': '\u2088', '9': '\u2089', '+': '\u208A', '-': '\u208B', '=': '\u208C', '(': '\u208D', ')': '\u208E' };
+
+function _toMathScript(str, map, prefix) {
+  const clean = String(str || '').trim();
+  if (!clean) return '';
+  let out = '';
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (map[ch]) out += map[ch];
+    else return clean.length === 1 ? `${prefix}${clean}` : `${prefix}(${clean})`;
+  }
+  return out;
+}
+
+function latexToReadableUnicode(tex) {
+  let s = String(tex || '').trim();
+  if (!s) return '';
+
+  for (let pass = 0; pass < 3; pass++) {
+    s = s.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|rm|bf)\{([^{}]*)\}/g, '$1');
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    s = s.replace(/\\d?frac\{([^{}]+)\}\{([^{}]+)\}/g, (_, num, den) => {
+      const n = num.trim();
+      const d = den.trim();
+      const nWrap = /[+\-\s]/.test(n) ? `(${n})` : n;
+      const dWrap = /[+\-\s]/.test(d) ? `(${d})` : d;
+      return `${nWrap}/${dWrap}`;
+    });
+  }
+  s = s.replace(/\\sqrt\{([^{}]+)\}/g, '\u221A($1)');
+  s = s.replace(/\\(?:left|right|big|Big|bigg|Bigg)\s*/g, '');
+  s = s.replace(/\\[,;:! ]/g, ' ');
+  s = s.replace(/\\quad|\\qquad/g, '  ');
+  s = s.replace(/\\%/g, '%');
+
+  const symMap = [
+    [/\\Delta\b/g, '\u0394'], [/\\delta\b/g, '\u03B4'], [/\\sigma\b/g, '\u03C3'],
+    [/\\eta\b/g, '\u03B7'], [/\\pi\b/g, '\u03C0'], [/\\theta\b/g, '\u03B8'],
+    [/\\alpha\b/g, '\u03B1'], [/\\beta\b/g, '\u03B2'], [/\\gamma\b/g, '\u03B3'],
+    [/\\lambda\b/g, '\u03BB'], [/\\mu\b/g, '\u03BC'], [/\\rho\b/g, '\u03C1'],
+    [/\\omega\b/g, '\u03C9'], [/\\Omega\b/g, '\u03A9'], [/\\phi\b/g, '\u03C6'],
+    [/\\epsilon\b|\\varepsilon\b/g, '\u03B5'], [/\\infty\b/g, '\u221E'],
+    [/\\rightarrow\b|\\to\b/g, '\u2192'], [/\\leftarrow\b/g, '\u2190'],
+    [/\\leftrightarrow\b/g, '\u2194'], [/\\times\b/g, '\u00D7'],
+    [/\\cdot\b/g, '\u00B7'], [/\\div\b/g, '\u00F7'], [/\\pm\b/g, '\u00B1'],
+    [/\\ge\b|\\geq\b/g, '\u2265'], [/\\le\b|\\leq\b/g, '\u2264'],
+    [/\\ne\b|\\neq\b/g, '\u2260'], [/\\approx\b/g, '\u2248'],
+    [/\\propto\b/g, '\u221D'], [/\\partial\b/g, '\u2202'],
+    [/\\circ\b/g, '\u00B0'], [/\\sum\b/g, '\u2211'], [/\\int\b/g, '\u222B']
+  ];
+  for (let i = 0; i < symMap.length; i++) {
+    s = s.replace(symMap[i][0], symMap[i][1]);
+  }
+
+  s = s.replace(/\^\{([^{}]+)\}/g, (_, g) => _toMathScript(g, _MATH_SUP, '^'));
+  s = s.replace(/\^([A-Za-z0-9])/g, (_, g) => _toMathScript(g, _MATH_SUP, '^'));
+  s = s.replace(/_\{([^{}]+)\}/g, (_, g) => _toMathScript(g, _MATH_SUB, '_'));
+  s = s.replace(/_([A-Za-z0-9])/g, (_, g) => _toMathScript(g, _MATH_SUB, '_'));
+
+  return s.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function parseMathSegments(text) {
+  const s = String(text || '');
+  const n = s.length;
+  const out = [];
+  let buf = '';
+  let i = 0;
+
+  const flush = () => {
+    if (buf) {
+      out.push({ type: 'text', value: buf });
+      buf = '';
+    }
+  };
+
+  while (i < n) {
+    const ch = s[i];
+
+    if (ch === '\\' && i + 1 < n && s[i + 1] === '$') {
+      buf += '$';
+      i += 2;
+      continue;
+    }
+
+    if (ch === '$' && i + 1 < n && s[i + 1] === '$') {
+      const end = s.indexOf('$$', i + 2);
+      if (end !== -1) {
+        const inner = s.slice(i + 2, end).trim();
+        if (inner) {
+          flush();
+          out.push({ type: 'display', value: inner });
+          i = end + 2;
+          continue;
+        }
+      }
+    }
+
+    if (ch === '\\' && i + 1 < n && s[i + 1] === '[') {
+      const end = s.indexOf('\\]', i + 2);
+      if (end !== -1) {
+        const inner = s.slice(i + 2, end).trim();
+        if (inner) {
+          flush();
+          out.push({ type: 'display', value: inner });
+          i = end + 2;
+          continue;
+        }
+      }
+    }
+
+    if (ch === '\\' && i + 1 < n && s[i + 1] === '(') {
+      const end = s.indexOf('\\)', i + 2);
+      if (end !== -1) {
+        const inner = s.slice(i + 2, end).trim();
+        if (inner) {
+          flush();
+          out.push({ type: 'inline', value: inner });
+          i = end + 2;
+          continue;
+        }
+      }
+    }
+
+    if (ch === '$' && i + 1 < n && !/\s/.test(s[i + 1]) && s[i + 1] !== '$') {
+      let j = i + 1;
+      let found = -1;
+      while (j < n && s[j] !== '\n' && s[j] !== '\r') {
+        if (s[j] === '\\') { j += 2; continue; }
+        if (s[j] === '$') {
+          if (!/\s/.test(s[j - 1]) && (j + 1 >= n || !/\d/.test(s[j + 1]))) {
+            found = j;
+          }
+          break;
+        }
+        j++;
+      }
+      if (found !== -1) {
+        const inner = s.slice(i + 1, found);
+        const isCurrencyPair = /^\d[\d,.]*\s+[a-zA-Z]{2,}/.test(inner) && !/[\\^_=+\-*/<>]/.test(inner);
+        if (!isCurrencyPair) {
+          flush();
+          out.push({ type: 'inline', value: inner });
+          i = found + 1;
+          continue;
+        }
+      }
+    }
+
+    buf += ch;
+    i++;
+  }
+
+  flush();
+  return out;
+}
+
+function formatMathForPlainText(text) {
+  const segs = parseMathSegments(text);
+  let out = '';
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    if (seg.type === 'text') {
+      out += seg.value;
+    } else if (seg.type === 'display') {
+      const readable = latexToReadableUnicode(seg.value);
+      out += (out && !out.endsWith('\n') ? '\n' : '') + readable;
+    } else {
+      out += latexToReadableUnicode(seg.value);
+    }
+  }
+  return out;
+}
+
+function enhanceKatexSubscripts(root) {
+  if (!root || !root.querySelectorAll) return;
+  const spans = root.querySelectorAll('.msupsub > .vlist-t2 > .vlist-r > .vlist > span');
+  for (let i = 0; i < spans.length; i++) {
+    const sp = spans[i];
+    const topStr = sp.style && sp.style.top;
+    if (!topStr || !topStr.endsWith('em')) continue;
+    const topVal = parseFloat(topStr);
+    // KaTeX vlist baseline is -3em: subscripts sit > -2.98em, superscripts sit < -3.0em
+    if (Number.isFinite(topVal) && topVal > -2.98 && topVal < -2.0) {
+      sp.style.top = (topVal + 0.11).toFixed(4) + 'em';
+      sp.classList.add('fd-katex-sub');
+    }
+  }
+}
+
+function appendRichTextWithMath(container, rawText) {
+  const segs = parseMathSegments(rawText);
+  const hasKatex = typeof window !== 'undefined' && window.katex && typeof window.katex.render === 'function';
+
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    if (seg.type === 'text') {
+      let val = seg.value;
+      if (i > 0 && segs[i - 1].type === 'display') val = val.replace(/^\r?\n+/, '');
+      if (i < segs.length - 1 && segs[i + 1].type === 'display') val = val.replace(/\r?\n+$/, '');
+      if (val.length > 0) {
+        container.appendChild(document.createTextNode(val));
+      }
+      continue;
+    }
+
+    const isDisplay = seg.type === 'display';
+    const node = document.createElement('span');
+    node.className = isDisplay ? 'fd-math-display' : 'fd-math-inline';
+
+    // Upgrade inline \frac to \dfrac so fractions stay full-size and legible
+    const renderTex = isDisplay
+      ? seg.value
+      : seg.value.replace(/(^|[^a-zA-Z\\])\\frac(?=\s*\{)/g, '$1\\dfrac');
+
+    if (hasKatex) {
+      try {
+        window.katex.render(renderTex, node, {
+          displayMode: isDisplay,
+          throwOnError: false,
+          strict: false,
+          trust: false,
+          output: 'htmlAndMathml'
+        });
+        enhanceKatexSubscripts(node);
+        const kHtml = !isDisplay ? node.querySelector('.katex-html') : null;
+        if (kHtml && kHtml.textContent.trim().length > 34) {
+          node.classList.add('is-long-inline');
+        }
+        if (!isDisplay && node.querySelector('.mfrac, .sqrt, .op-limits, .delimsizing')) {
+          node.classList.add('has-tall-math');
+        }
+      } catch (_) {
+        node.classList.add('fd-math-fallback');
+        node.textContent = latexToReadableUnicode(seg.value);
+      }
+    } else {
+      node.classList.add('fd-math-fallback');
+      node.textContent = latexToReadableUnicode(seg.value);
+    }
+
+    container.appendChild(node);
+  }
+}
 function stripImageTokensForPreview(text) {
-  return String(text || '')
+  const noImgs = String(text || '')
     .replace(/\[\[IMG_STACK:[^\]]+\]\]/g, '[IMG]')
     .replace(/\[\[IMG:[^\]]+\]\]/g, '[IMG]')
-    .replace(/!\[([^\]]*)\]\([^)\s]+\)/g, (_, alt) => (alt ? `[IMG: ${alt}]` : '[IMG]'))
+    .replace(/!\[([^\]]*)\]\([^)\s]+\)/g, (_, alt) => (alt ? `[IMG: ${alt}]` : '[IMG]'));
+  return formatMathForPlainText(noImgs)
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -371,7 +619,7 @@ function renderRichContent(container, text, options = {}) {
       if (i > 0 && tokens[i - 1].type !== 'text') val = val.replace(/^\n+/, '');
       if (i < tokens.length - 1 && tokens[i + 1].type !== 'text') val = val.replace(/\n+$/, '');
       if (val.length > 0) {
-        container.appendChild(document.createTextNode(val));
+        appendRichTextWithMath(container, val);
       }
       continue;
     }

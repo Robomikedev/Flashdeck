@@ -557,7 +557,8 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgM
         if (!val) continue;
 
         ctx.font = fontSpec;
-        const wrapped = wrapCanvasText(ctx, val, maxW);
+        const printableVal = typeof formatMathForPlainText === 'function' ? formatMathForPlainText(val) : val;
+        const wrapped = wrapCanvasText(ctx, printableVal, maxW);
         maxUsedW = Math.max(maxUsedW, wrapped.maxLineW);
         if (doDraw) {
           ctx.fillStyle = color;

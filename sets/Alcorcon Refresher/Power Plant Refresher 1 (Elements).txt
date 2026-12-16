@@ -8,6 +8,10 @@ c. Neumann condition
 d. Fourier condition
 
 ANS: A
+A boundary condition tells what happens at the surface.
+Dirichlet: fixed temperature ($T = T_s$).
+Neumann: fixed heat flux ($-k\,\frac{dT}{dx} = q''$).
+Robin: surface convection ($-k\,\frac{dT}{dx} = h(T - T_\infty)$).
 
 2. What parameters are inversely related when enthalpy is constant?
 a. Pressure and volume
@@ -16,6 +20,7 @@ c. Temperature and pressure
 d. Volume and temperature
 
 ANS: A
+For an ideal gas, $h = c_p T$, so constant enthalpy means constant temperature. Boyle's law then applies: $P_1 V_1 = P_2 V_2$.
 
 3. What is "spinning reserve" in variable load management?
 a. Extra rotating equipment kept offline
@@ -24,6 +29,7 @@ c. Reserve of fuel oil in storage tanks
 d. Backup capacity kept running and synchronized
 
 ANS: D
+A generator already spinning in step with the grid can pick up load within seconds if demand jumps or another unit trips.
 
 4. Which solid fuel generally has the highest volatile matter?
 a. Anthracite
@@ -32,6 +38,7 @@ c. Lignite
 d. Peat
 
 ANS: D
+Volatile matter is the part that escapes as gas when heated. It decreases as fuel ages: peat > lignite > bituminous > anthracite.
 
 5. The ASTM standard for coal proximate analysis is:
 a. ASTM D3172
@@ -40,6 +47,8 @@ c. ASTM D86
 d. ASTM D93
 
 ANS: A
+Proximate analysis finds moisture, volatile matter, ash, and fixed carbon:
+$$\text{FC} = 100\% - (M + \text{VM} + \text{Ash})$$
 
 6. The main cause of smoke in combustion is:
 a. Excess air
@@ -48,14 +57,16 @@ c. Low sulfur content
 d. High hydrogen content
 
 ANS: B
+Without enough oxygen, some carbon does not burn completely and leaves as soot.
 
-7. In boiler combustion, a low CO₂ percentage with high O₂ indicates:
+7. In boiler combustion, a low $\text{CO}_2$ percentage with high $\text{O}_2$ indicates:
 a. Perfect combustion
 b. Excess air
 c. Deficient air
 d. High carbon monoxide
 
 ANS: B
+Unused air leaves extra $\text{O}_2$ in the flue gas and dilutes the $\text{CO}_2$.
 
 8. Which dimensionless number is used to calculate radiative heat transfer between surfaces?
 a. Biot number
@@ -64,6 +75,8 @@ c. Nusselt number
 d. Radiation shape factor
 
 ANS: D
+It is the fraction of radiation leaving one surface that reaches another. For black surfaces:
+$$Q = \sigma \, A_1 F_{12} \left(T_1^4 - T_2^4\right)$$
 
 9. ASTM D240 is the standard test for:
 a. Flash point of oils
@@ -72,6 +85,7 @@ c. Sulfur in coal
 d. Smoke point of kerosene
 
 ANS: B
+A bomb calorimeter burns a fuel sample and measures the heat released.
 
 10. What determines the mean effective pressure in an engine cycle?
 a. Work per cycle
@@ -80,6 +94,7 @@ c. Cylinder volume only
 d. Compression ratio only
 
 ANS: A
+MEP is the average pressure that would produce the same work: $\text{MEP} = \frac{W_{\text{net}}}{V_d}$, where $V_d$ is the displacement volume.
 
 11. For safe storage of liquid fuels, the container should be:
 a. Unvented
@@ -88,6 +103,7 @@ c. Heated continuously
 d. Transparent
 
 ANS: B
+Sealing prevents leaks, while the vent relieves pressure or vacuum caused by temperature changes, filling, and draining.
 
 12. Which type of control valve is preferred for fast response in variable load steam lines?
 a. Globe valve
@@ -96,6 +112,7 @@ c. Ball valve
 d. Gate valve
 
 ANS: A
+A globe valve has a short stem travel and gives precise throttling, so it can follow load changes well.
 
 13. The higher heating value (HHV) of a fuel assumes that:
 a. Water formed remains as vapor
@@ -104,6 +121,9 @@ c. Fuel contains no hydrogen
 d. Combustion occurs without excess air
 
 ANS: B
+Condensing the water recovers its latent heat:
+$$\text{HHV} = \text{LHV} + m_w \, h_{fg}$$
+where $m_w$ is the mass of water ($\text{H}_2\text{O}$) formed per kg of fuel.
 
 14. Which cycle efficiency depends only on compression ratio?
 a. Otto cycle
@@ -112,6 +132,8 @@ c. Dual cycle
 d. Rankine cycle
 
 ANS: A
+For a given working gas (fixed $k$):
+$$e = 1 - \frac{1}{r^{k-1}}$$
 
 15. Given two plants of similar capacity where one has lower load demand and the other has higher load demand, which plant operates more efficiently?
 a. Plant with higher load factor
@@ -120,6 +142,7 @@ c. Both are equal
 d. Depends on fuel type
 
 ANS: A
+A higher load factor means steadier operation nearer the best efficiency point, and fixed costs are spread over more kWh.
 
 16. Which control method is commonly used to match generation with variable electrical load?
 a. Boiler blowdown control
@@ -128,6 +151,7 @@ c. Condenser vacuum adjustment
 d. Economizer bypass
 
 ANS: B
+AGC watches grid frequency and power flows, then raises or lowers generator output automatically.
 
 17. What is the primary constituent of natural gas?
 a. Methane
@@ -136,6 +160,7 @@ c. Propane
 d. Butane
 
 ANS: A
+Natural gas is mostly methane ($\text{CH}_4$), typically about 70 to 95%.
 
 18. What is "load factor" in power plant economics?
 a. Ratio of maximum demand to average demand
@@ -144,6 +169,8 @@ c. Ratio of base load to peak load
 d. Ratio of installed capacity to connected load
 
 ANS: B
+It shows how steadily the plant is used:
+$$\text{LF} = \frac{\text{Average Load}}{\text{Peak Load}} \le 1$$
 
 19. What is the relation between variable load operation and plant maintenance cost?
 a. Maintenance cost decreases
@@ -152,6 +179,7 @@ c. Maintenance cost increases
 d. Maintenance cost becomes negligible
 
 ANS: C
+Frequent load changes repeatedly heat and cool parts, causing thermal stress and faster wear.
 
 20. What is the reason producer gas requires more air than natural gas?
 a. Lower calorific value
@@ -160,6 +188,7 @@ c. Higher pressure
 d. Lower temperature
 
 ANS: A
+Note: per $\text{m}^3$, producer gas actually needs LESS air (about $1.2\ \text{m}^3$ vs $9.5\ \text{m}^3$). Its low calorific value means more fuel gas is needed for the same heat.
 
 21. Which non-dimensional number compares conduction resistance to convection resistance?
 a. Reynolds number
@@ -168,6 +197,8 @@ c. Biot number
 d. Prandtl number
 
 ANS: C
+$$\text{Bi} = \frac{L_c / k}{1 / h} = \frac{h L_c}{k}$$
+If $\text{Bi} < 0.1$, the body's temperature is nearly uniform.
 
 22. What happens to generator excitation when load increases?
 a. Excitation decreases
@@ -176,6 +207,7 @@ c. Excitation increases
 d. Excitation becomes zero
 
 ANS: C
+Excitation is the DC current that makes the rotor's magnetic field. More (usually lagging) load drops the voltage, so more field current is needed.
 
 23. What heat transfer law states that heat transfer is proportional to temperature difference?
 a. Stefan-Boltzmann law
@@ -184,6 +216,7 @@ c. Newton's law of cooling
 d. Kirchhoff's law
 
 ANS: C
+It applies to convection between a surface and a fluid: $Q = hA(T_s - T_\infty)$.
 
 24. Which law of thermodynamics defines the concept of temperature?
 a. Zeroth law
@@ -192,14 +225,16 @@ c. Second law
 d. Third law
 
 ANS: A
+If A and B are each in thermal equilibrium with C, they are in equilibrium with each other. This is why thermometers work.
 
 25. The Orsat apparatus is used to measure:
 a. Fuel calorific value
-b. Flue-gas analysis (CO₂, O₂, CO)
+b. Flue-gas analysis ($\text{CO}_2$, $\text{O}_2$, $\text{CO}$)
 c. Flash point
 d. Moisture content
 
 ANS: B
+Chemicals absorb each gas in turn, and the drop in volume gives its percentage on a dry basis.
 
 26. What is an example of an extensive property?
 a. Volume
@@ -208,6 +243,7 @@ c. Pressure
 d. Density
 
 ANS: A
+Extensive properties depend on the amount of matter. Twice the mass at the same state has twice the volume.
 
 27. What is the term for a system that can exchange energy but not mass with its surroundings?
 a. Closed system
@@ -216,6 +252,7 @@ c. Isolated system
 d. Adiabatic system
 
 ANS: A
+Example: gas in a sealed piston-cylinder can receive heat and do work, but no gas enters or leaves.
 
 28. What is meant by "variable load" in a power plant?
 a. Sudden change in steam quality
@@ -224,6 +261,7 @@ c. Variation in boiler drum level
 d. Change in fuel composition
 
 ANS: B
+People and industries use different amounts of power by hour and season, and the plant must follow.
 
 29. Which type of system does not exchange either mass or energy with its surroundings?
 a. Closed system
@@ -232,6 +270,7 @@ c. Open system
 d. Control volume
 
 ANS: B
+It is completely cut off, like an ideal perfectly insulated, sealed, and rigid container.
 
 30. What happens to the convection heat transfer coefficient when air velocity increases?
 a. Increases
@@ -240,6 +279,7 @@ c. Remains constant
 d. Becomes zero
 
 ANS: A
+Faster air thins the slow boundary layer next to the surface, so heat escapes more easily. This raises $h$ in $Q = hA(T_s - T_\infty)$.
 
 31. What is the term for the energy that can be converted into work?
 a. Entropy
@@ -248,14 +288,16 @@ c. Exergy
 d. Latent heat
 
 ANS: C
+Exergy is the maximum useful work possible as a system comes to equilibrium with its surroundings.
 
 32. What is the relation between internal energy change and enthalpy change for constant pressure processes?
-a. Δu = Δh + pΔv
-b. Δh = Δu – pΔv
-c. Δh = Δu + pΔv
-d. Δu = Δh – pΔv
+a. $\Delta u = \Delta h + p\,\Delta v$
+b. $\Delta h = \Delta u - p\,\Delta v$
+c. $\Delta h = \Delta u + p\,\Delta v$
+d. $\Delta u = \Delta h - p\,\Delta v$
 
 ANS: C
+From $h = u + pv$. At constant pressure, $\Delta h = \Delta u + p\,\Delta v$, where $p\,\Delta v$ is the boundary work.
 
 33. What is the effect of increasing cut-off ratio in a Diesel cycle?
 a. Efficiency increases
@@ -264,6 +306,8 @@ c. Efficiency decreases
 d. Efficiency doubles
 
 ANS: C
+Cut-off ratio $r_c = \frac{V_3}{V_2}$. Heat added later has less room to expand:
+$$e = 1 - \frac{1}{r^{k-1}} \left[ \frac{r_c^k - 1}{k(r_c - 1)} \right]$$
 
 34. What parameter primarily affects Diesel cycle efficiency?
 a. Cut-off ratio
@@ -272,6 +316,7 @@ c. Volume only
 d. Temperature only
 
 ANS: A
+Compression ratio also matters, but among these choices, cut-off ratio appears directly in the Diesel efficiency equation.
 
 35. What is the term for rapid decrease in load due to sudden disconnection of a major consumer?
 a. Peak shaving
@@ -280,6 +325,7 @@ c. Load shedding
 d. Load factor
 
 ANS: B
+The turbine can suddenly speed up, so the governor must quickly cut steam or fuel. Load shedding is a deliberate disconnection.
 
 36. Which device regulates the air-fuel mixture in a carbureted SI engine?
 a. Injector
@@ -288,6 +334,7 @@ c. Carburetor
 d. Supercharger
 
 ANS: C
+Air speeding through a narrow venturi lowers the pressure, which draws fuel into the airstream.
 
 37. Which property is an intensive property of a system?
 a. Volume
@@ -296,6 +343,7 @@ c. Mass
 d. Total energy
 
 ANS: B
+Intensive properties do not depend on size. Half a cup of hot water has the same temperature as the full cup.
 
 38. Which thermodynamic property is a measure of disorder?
 a. Enthalpy
@@ -304,6 +352,7 @@ c. Internal energy
 d. Exergy
 
 ANS: B
+More random molecular arrangements mean higher entropy. For a reversible process: $dS = \frac{\delta Q}{T}$.
 
 39. Which engine efficiency is always lower than the air-standard efficiency?
 a. Thermal efficiency
@@ -312,6 +361,8 @@ c. Indicated efficiency
 d. Brake efficiency
 
 ANS: D
+Brake output suffers both cycle losses and friction:
+$$\eta_{\text{brake}} = \eta_{\text{indicated}} \times \eta_{\text{mechanical}}$$
 
 40. What is the main purpose of peak-load plants in a variable load system?
 a. To provide base power at constant rate
@@ -320,6 +371,7 @@ c. To regulate condenser vacuum
 d. To dry the fuel before combustion
 
 ANS: B
+Units such as gas turbines start quickly, so they run only during the few high-demand hours.
 
 41. Which type of scavenging is used in most two-stroke engines?
 a. Cross scavenging
@@ -328,6 +380,7 @@ c. Uniflow scavenging
 d. Radial scavenging
 
 ANS: B
+Scavenging is pushing out exhaust with fresh charge. In loop scavenging, the charge sweeps up and back down the cylinder using simple ports.
 
 42. Which type of convection occurs when a fan is used to cool a heated surface?
 a. Natural convection
@@ -336,6 +389,7 @@ c. Boiling convection
 d. Radiation
 
 ANS: B
+An outside device moves the fluid. In natural convection, only density differences move it.
 
 43. What law states that heat flux is proportional to the negative temperature gradient?
 a. Stefan-Boltzmann law
@@ -344,6 +398,7 @@ c. Fourier's law
 d. Planck's law
 
 ANS: C
+$q'' = -k\,\frac{dT}{dx}$. The negative sign shows heat flows toward lower temperature.
 
 44. What is the effect of increasing compression ratio in SI engines?
 a. Efficiency decreases
@@ -352,6 +407,7 @@ c. Efficiency increases
 d. Efficiency becomes independent of ratio
 
 ANS: C
+From $e = 1 - \frac{1}{r^{k-1}}$, a larger $r$ gives higher efficiency. Engine knock limits how high $r$ can be.
 
 45. What factor directly affects convective heat transfer?
 a. Fluid velocity
@@ -360,6 +416,7 @@ c. Pressure only
 d. Temperature only
 
 ANS: A
+Velocity changes the coefficient $h$: faster flow carries heat away more effectively.
 
 46. What is the main advantage of a two-stroke engine over a four-stroke engine?
 a. Higher efficiency
@@ -368,6 +425,7 @@ c. Lower fuel consumption
 d. Cleaner exhaust gases
 
 ANS: B
+It has a power stroke every crankshaft revolution, while a four-stroke has one every two revolutions.
 
 47. What is the mechanism of heat transfer in fluids due to bulk motion?
 a. Conduction
@@ -376,14 +434,16 @@ c. Convection
 d. Evaporation
 
 ANS: C
+The moving fluid physically carries heat from one place to another, like warm air rising.
 
 48. What does the second law of thermodynamics establish?
 a. Conservation of energy
 b. Direction of heat transfer
-c. Relation between Cp and Cv
+c. Relation between $C_p$ and $C_v$
 d. Definition of enthalpy
 
 ANS: B
+Heat flows naturally from hot to cold, never the reverse without work input. Total entropy change is $\Delta S_{\text{total}} \ge 0$.
 
 49. What is the basic mode of heat transfer in solids?
 a. Conduction
@@ -392,6 +452,7 @@ c. Radiation
 d. Advection
 
 ANS: A
+Vibrating particles (and free electrons in metals) pass energy to their neighbors without bulk movement.
 
 50. What does the term "stoichiometric air-fuel ratio" mean?
 a. Maximum air supply to minimize power
@@ -400,3 +461,5 @@ c. Exact air required for complete combustion
 d. Excess air supplied to reduce emissions
 
 ANS: C
+It is the chemically balanced amount, with no leftover fuel or oxygen:
+$$\text{CH}_4 + 2\text{O}_2 \rightarrow \text{CO}_2 + 2\text{H}_2\text{O}$$

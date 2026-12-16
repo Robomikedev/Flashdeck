@@ -2949,6 +2949,143 @@ html[data-theme="dark"] .control-dock #btnReportQuestion.dock-report-btn:hover {
   color: #FF8585;
   border-color: #EF5A5A;
 }
+/* ==========================================================================
+   EQUATION & KATEX MATH RENDERING (READABLE SCALE, CLEAR SUBSCRIPTS, 0 OVERLAP)
+   ========================================================================== */
+.slide-question,
+.choice-text,
+.direct-answer-text,
+.explanation-text {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.explanation-box,
+.direct-answer-box {
+  max-width: min(960px, 100%);
+  box-sizing: border-box;
+}
+
+html #flashView .explanation-text {
+  font-size: calc(clamp(1.02rem, min(1.5vw, 2.4vh), 1.24rem) * var(--slide-scale));
+  line-height: 1.65;
+}
+
+.fd-math-inline {
+  display: inline;
+  white-space: nowrap;
+}
+
+.fd-math-inline .katex {
+  font-size: 1.15em;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.fd-math-inline .katex .base {
+  white-space: nowrap;
+}
+
+.fd-math-inline.is-long-inline,
+.fd-math-inline.is-long-inline .katex {
+  white-space: normal;
+}
+
+/* Prevent stacked inline fractions/radicals from colliding across consecutive lines */
+.fd-math-inline.has-tall-math .katex {
+  font-size: 1.08em;
+}
+
+.fd-math-inline.has-tall-math .katex .base {
+  margin-top: 0.34em;
+  margin-bottom: 0.34em;
+}
+
+.fd-math-display {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.65em 0.9em;
+  margin: 0.48em 0;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: var(--bg-subtle);
+  border-left: 3px solid var(--accent-orange);
+  white-space: normal;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-theme="dark"] .fd-math-display {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.fd-math-display .katex-display {
+  margin: 0 !important;
+  text-align: left;
+  overflow: visible;
+}
+
+.fd-math-display .katex-display > .katex {
+  display: inline-block;
+  text-align: left;
+  font-size: 1.38em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Keep symbols after subscripts visually separated & prevent uppercase subscripts towering over lowercase bases */
+.katex .msupsub {
+  margin-right: 0.08em;
+}
+
+.katex .fd-katex-sub .mord.text {
+  font-size: 0.82em;
+}
+
+.fd-math-fallback {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.98em;
+  letter-spacing: 0.01em;
+}
+
+@media screen and (max-width: 768px) {
+  .fd-math-inline .katex {
+    font-size: 1.1em;
+  }
+
+  .fd-math-inline.has-tall-math .katex {
+    font-size: 1.04em;
+  }
+
+  .fd-math-display {
+    padding: 0.55em 0.72em;
+  }
+
+  .fd-math-display .katex-display > .katex {
+    font-size: 1.22em;
+  }
+}
+
+@media print {
+  .fd-math-inline.has-tall-math .katex .base {
+    margin-top: 0.28em;
+    margin-bottom: 0.28em;
+  }
+
+  .fd-math-display {
+    overflow: visible !important;
+    background: #F7F7F5 !important;
+    border-left: 3px solid #D9602B !important;
+    padding: 0.38em 0.65em !important;
+  }
+
+  .fd-math-display .katex-display > .katex {
+    font-size: 1.12em;
+  }
+}
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */
 .print-stage .explanation-box {
   background: #FFFFFF;
