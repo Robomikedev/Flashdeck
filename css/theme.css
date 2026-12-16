@@ -2950,8 +2950,37 @@ html[data-theme="dark"][data-ui-style="classic"] .settings-preview-choice.is-cor
   flex: 1 1 auto;
 }
 /* ==========================================================================
-   REVEALED ANSWER BOXES (GREEN & RED + THICKER OUTLINES)
+   REVEALED ANSWER BOXES (ZERO-SHIFT GEOMETRY + GREEN & RED 3PX OUTLINES)
    ========================================================================== */
+html #flashView .choice-row,
+html #flashView .choice-row:hover,
+html #printExportRoot .choice-row {
+  box-sizing: border-box;
+  border-style: solid !important;
+  border-width: 3px !important;
+  border-color: transparent;
+  transform: none !important;
+}
+
+html[data-ui-style="classic"] #flashView .choice-row,
+html[data-ui-style="classic"] #flashView .choice-row:hover,
+html[data-ui-style="classic"] #printExportRoot .choice-row {
+  border-width: 3.5px !important;
+}
+
+html #flashView .slide-canvas {
+  scrollbar-gutter: stable;
+}
+
+html .settings-preview-choice {
+  box-sizing: border-box;
+  border-width: 3px;
+}
+
+html[data-ui-style="classic"] .settings-preview-choice {
+  border-width: 3.5px;
+}
+
 html .choice-row.is-wrong:not(.is-correct),
 html .choice-row.is-incorrect:not(.is-correct),
 html .choice-row.is-picked-wrong:not(.is-correct),
@@ -2975,6 +3004,7 @@ html .choice-row.is-wrong-picked:not(.is-correct):hover {
   background: #FDECEC !important;
   border: 3px solid #D63A3A !important;
   color: var(--ink-black);
+  transform: none !important;
 }
 
 html .choice-row.is-wrong:not(.is-correct) .choice-letter,
@@ -3008,6 +3038,7 @@ html[data-theme="dark"] .choice-row.is-wrong-picked:not(.is-correct):hover {
   background: rgba(235, 87, 87, 0.16) !important;
   border: 3px solid #EF5A5A !important;
   color: var(--ink-black);
+  transform: none !important;
 }
 
 html[data-theme="dark"] .choice-row.is-wrong:not(.is-correct) .choice-letter,
@@ -3038,6 +3069,7 @@ html[data-ui-style="classic"] .choice-row.is-correct {
   background: #E4F5EA !important;
   border: 3px solid #1E8E4E !important;
   color: var(--ink-black);
+  transform: none !important;
 }
 
 html .choice-row.is-correct .choice-letter {
@@ -3056,6 +3088,7 @@ html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-correct {
   background: rgba(46, 184, 108, 0.16) !important;
   border: 3px solid #34C77B !important;
   color: var(--ink-black);
+  transform: none !important;
 }
 
 html[data-theme="dark"] .choice-row.is-correct .choice-letter {
