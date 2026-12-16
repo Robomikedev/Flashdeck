@@ -669,19 +669,40 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgM
 
       if (doDraw) {
         if (isCorrect) {
-          ctx.fillStyle = '#FFFCE6';
-          ctx.fillRect(padX + cIndent, y, boxW, boxH);
-          ctx.strokeStyle = '#B80000';
-          const cLw = Math.min(4, Math.max(1, Number(state.settings.lineWidth) || (state.settings.uiStyle === 'classic' ? 3 : 1.5)));
-          ctx.lineWidth = Math.max(1, cLw * fitScale);
-          ctx.strokeRect(padX + cIndent, y, boxW, boxH);
+          ((rx, ry, rw, rh) => {
+          const crRaw = state.settings.cornerRadius !== undefined ? Number(state.settings.cornerRadius) : 6;
+          const baseR = Number.isFinite(crRaw) ? Math.min(14, Math.max(0, crRaw)) : 6;
+          const r = Math.min(baseR * fitScale, rw / 2, rh / 2);
+          ctx.beginPath();
+          if (r > 0) {
+            ctx.moveTo(rx + r, ry);
+            ctx.lineTo(rx + rw - r, ry);
+            ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + r);
+            ctx.lineTo(rx + rw, ry + rh - r);
+            ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - r, ry + rh);
+            ctx.lineTo(rx + r, ry + rh);
+            ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - r);
+            ctx.lineTo(rx, ry + r);
+            ctx.quadraticCurveTo(rx, ry, rx + r, ry);
+          } else {
+            ctx.rect(rx, ry, rw, rh);
+          }
+          ctx.closePath();
+          ctx.fillStyle = '#E4F5EA';
+          ctx.fill();
+          ctx.strokeStyle = '#1E8E4E';
+          const boxLw = state.settings.uiStyle === 'classic' ? 3.5 : 3;
+          ctx.lineWidth = Math.max(2, boxLw * fitScale);
+          ctx.stroke();
+        })(padX + cIndent, y, boxW, boxH);
         }
 
-        ctx.fillStyle = '#000000';
+        ctx.fillStyle = isCorrect ? '#146B3A' : '#000000';
         ctx.textBaseline = 'top';
         ctx.textAlign = 'left';
         ctx.font = `500 ${cFont}px ${fontSlide}`;
         ctx.fillText(`${ch.letter}.`, padX + cIndent + cPadL, y + cPadV);
+        ctx.fillStyle = '#000000';
 
         layoutRichBlock(
           ch.text,
@@ -725,17 +746,17 @@ function renderSlideToJpegBytes(pageCanvas, inkCanvas, item, deckLen, opts, imgM
       const boxH = padV * 2 + badgeH + Math.round(8 * fitScale) + ansMeasure.height;
 
       if (doDraw) {
-        ctx.fillStyle = '#FFFCE6';
+        ctx.fillStyle = '#E4F5EA';
         traceRoundRect(ctx, boxX, y, boxW, boxH, 6, 6, 6, 6);
         ctx.fill();
-        ctx.strokeStyle = '#B80000';
+        ctx.strokeStyle = '#1E8E4E';
         const dLw = Math.min(4, Math.max(1, Number(state.settings.lineWidth) || (state.settings.uiStyle === 'classic' ? 3 : 1.5)));
         ctx.lineWidth = Math.max(1, dLw * fitScale);
         ctx.stroke();
 
         ctx.font = `800 ${badgeFont}px ${fontUi}`;
         const badgeW = Math.round(ctx.measureText('ANSWER').width + 16 * fitScale);
-        ctx.fillStyle = '#B80000';
+        ctx.fillStyle = '#146B3A';
         traceRoundRect(ctx, boxX + padH, y + padV, badgeW, badgeH, 4, 4, 4, 4);
         ctx.fill();
 

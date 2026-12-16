@@ -3076,7 +3076,18 @@ html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-correct {
 #printExportRoot .direct-answer-box {
   background: #E4F5EA !important;
   border: 3px solid #1E8E4E !important;
+  border-radius: var(--ui-radius, 6px) !important;
   color: #111111 !important;
+}
+
+html[data-ui-style="classic"] #printExportRoot .choice-row.is-correct,
+html[data-ui-style="classic"] #printExportRoot .direct-answer-box {
+  border-width: 3.5px !important;
+}
+
+#printExportRoot .choice-row.is-correct .choice-letter,
+html[data-theme="dark"] #printExportRoot .choice-row.is-correct .choice-letter {
+  color: #146B3A !important;
 }
 /* ==========================================================================
    DOCK-ALIGNED REPORT BUTTON (SYMMETRIC MOBILE & DESKTOP LAYOUT)
