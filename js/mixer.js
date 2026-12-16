@@ -307,13 +307,33 @@
     return records;
   }
 
+  const _parsedDeckCache = new Map();
+
+  function getCachedParsedQuestions(uid, rawText, preParsed) {
+    if (Array.isArray(preParsed) && preParsed.length > 0) return preParsed;
+    const text = String(rawText || '');
+    if (!text.trim()) return [];
+    const sig = `${text.length}:${text.slice(0, 80)}:${text.slice(-80)}`;
+    const hit = _parsedDeckCache.get(uid);
+    if (hit && hit.sig === sig) return hit.qs;
+    const qs = parseDeckText(text);
+    _parsedDeckCache.set(uid, { sig, qs });
+    return qs;
+  }
+
   function countEstimate(rec, rawText) {
     if (Array.isArray(rec.questions) && rec.questions.length > 0) return rec.questions.length;
     if (Array.isArray(rec.cards) && rec.cards.length > 0) return rec.cards.length;
     if (typeof rec.cards === 'number' && rec.cards > 0) return rec.cards;
     if (typeof rec.cardCount === 'number' && rec.cardCount > 0) return rec.cardCount;
     if (typeof rec.count === 'number' && rec.count > 0) return rec.count;
-    return parseDeckText(rawText).length;
+    const text = String(rawText || '').trim();
+    if (!text) return 0;
+    const qMatches = text.match(/^\s*\d+[\.\)]\s+\S/gm);
+    if (qMatches && qMatches.length > 0) return qMatches.length;
+    const ansMatches = text.match(/^\s*ANS(?:WER)?\s*:/gim);
+    if (ansMatches && ansMatches.length > 0) return ansMatches.length;
+    return 0;
   }
 
   async function refreshDeckCatalog() {
@@ -465,9 +485,7 @@
       const deck = chosenDecks[i];
       await hydrateDeckMediaIfAny(deck.rawRecord);
 
-      const qs = Array.isArray(deck.questions) && deck.questions.length > 0
-        ? deck.questions
-        : parseDeckText(deck.rawText);
+      const qs = getCachedParsedQuestions(deck.uid, deck.rawText, deck.questions);
 
       if (!Array.isArray(qs) || qs.length === 0) continue;
 

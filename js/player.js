@@ -78,6 +78,7 @@ function renderSetupPreview() {
   state.questions.forEach((q, idx) => {
     const item = document.createElement('div');
     item.className = 'preview-item';
+    item.dataset.slideIdx = String(idx);
     item.title = 'Click to start flashing from this question';
 
     const qText = document.createElement('div');
@@ -99,20 +100,33 @@ function renderSetupPreview() {
       repBtn.title = 'Report an error in this question';
       repBtn.setAttribute('aria-label', `Report error in question ${numLabel}`);
       repBtn.textContent = '\u2691';
-      repBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        window.openDeckErrorReport(q, state.activeOfficialDeck);
-      });
       item.appendChild(repBtn);
     }
 
-    item.addEventListener('click', () => {
-      startPresentation(idx);
-    });
 
     frag.appendChild(item);
   });
   el.previewList.appendChild(frag);
+  if (!el.previewList.dataset.delegated) {
+    el.previewList.dataset.delegated = '1';
+    el.previewList.addEventListener('click', (e) => {
+      const repBtn = e.target.closest('.preview-report-btn');
+      if (repBtn) {
+        const row = repBtn.closest('.preview-item');
+        const idx = row ? Number(row.dataset.slideIdx) : -1;
+        const card = idx >= 0 ? state.questions[idx] : null;
+        if (card && state.activeOfficialDeck && typeof window.openDeckErrorReport === 'function') {
+          e.stopPropagation();
+          window.openDeckErrorReport(card, state.activeOfficialDeck);
+        }
+        return;
+      }
+      const row = e.target.closest('.preview-item');
+      if (!row || !el.previewList.contains(row)) return;
+      const idx = Number(row.dataset.slideIdx);
+      if (Number.isInteger(idx) && idx >= 0) startPresentation(idx);
+    });
+  }
 }
 
 /* -------------------------------------------------------------------
@@ -541,6 +555,7 @@ function renderCurrentSlide() {
   q.choices.forEach((choice) => {
     const row = document.createElement('div');
     row.className = 'choice-row';
+    row.dataset.choiceLetter = String(choice.letter || '');
     row.setAttribute('role', 'button');
     row.setAttribute('tabindex', '0');
 
@@ -561,16 +576,23 @@ function renderCurrentSlide() {
     row.appendChild(letterSpan);
     row.appendChild(textSpan);
 
-    row.addEventListener('click', () => {
-      if (!state.isRevealed) {
-        state.pickedChoice = choice.letter;
-        revealAnswer(true);
-      }
-    });
 
     choicesFrag.appendChild(row);
   });
   el.slideChoices.appendChild(choicesFrag);
+  if (!el.slideChoices.dataset.delegated) {
+    el.slideChoices.dataset.delegated = '1';
+    el.slideChoices.addEventListener('click', (e) => {
+      if (state.isRevealed) return;
+      const row = e.target.closest('.choice-row');
+      if (!row || !el.slideChoices.contains(row)) return;
+      const letter = row.dataset.choiceLetter;
+      if (letter) {
+        state.pickedChoice = letter;
+        revealAnswer(true);
+      }
+    });
+  }
   el.slideChoices.classList.toggle('hidden', q.choices.length === 0);
 
   // Direct Answer (for 2-column Flashcards World / Anki image & text cards)
