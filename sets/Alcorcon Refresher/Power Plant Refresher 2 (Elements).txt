@@ -8,6 +8,7 @@ c. Diesel cycle
 d. Brayton cycle
 
 ANS: C
+Diesel compresses air hot enough to ignite fuel at constant pressure. (Otto: gasoline; Brayton: gas turbine; Rankine: steam.)
 
 2. Which component converts engine mechanical output to electricity?
 a. Turbocharger
@@ -16,6 +17,7 @@ c. Alternator
 d. Governor
 
 ANS: C
+The engine spins a magnetized rotor inside wire coils to generate AC electricity.
 
 3. Which fuel injection system is widely used in modern diesel engines for precise control?
 a. Spill-port pump
@@ -24,6 +26,7 @@ c. Unit injector
 d. Common-rail injection
 
 ANS: D
+One high-pressure fuel rail feeds all injectors so a computer times each fuel pulse precisely.
 
 4. What parameter is primarily indicated by cetane number of diesel fuel?
 a. Calorific value
@@ -32,6 +35,7 @@ c. Ignition quality
 d. Anti-knock quality
 
 ANS: C
+Diesel has no spark plugs; higher cetane means faster self-ignition in hot air and smoother burning.
 
 5. Which type of alternator is most common in gensets?
 a. Induction generator
@@ -40,6 +44,8 @@ c. Synchronous alternator
 d. DC generator
 
 ANS: C
+It locks electrical frequency ($f$) to engine speed ($N$) and pole count ($P$):
+$$f = \frac{P\,N}{120}$$
 
 6. What parameter primarily affects Diesel cycle efficiency?
 a. Volume only
@@ -48,6 +54,8 @@ c. Temperature only
 d. Cut-off ratio
 
 ANS: D
+Cut-off ratio ($r_c$) is how long fuel burns during expansion; compression ratio ($r$) also matters:
+$$e = 1 - \frac{1}{r^{k-1}} \left[ \frac{r_c^k - 1}{k(r_c - 1)} \right]$$
 
 7. What does octane number represent?
 a. Volatility
@@ -56,14 +64,16 @@ c. Energy content
 d. Resistance to knocking
 
 ANS: D
+Knocking is gasoline self-igniting before the spark plug fires. Higher octane resists this early explosion.
 
 8. What is the usual frequency of grid-synchronized diesel plants in many countries?
-a. 75 Hz
-b. 50 Hz or 60 Hz
-c. 25 Hz
-d. 90 Hz
+a. $75\,\text{Hz}$
+b. $50\,\text{Hz}$ or $60\,\text{Hz}$
+c. $25\,\text{Hz}$
+d. $90\,\text{Hz}$
 
 ANS: B
+AC grids standardize on $50\,\text{Hz}$ or $60\,\text{Hz}$, so synced gensets must spin at that exact frequency.
 
 9. Which device protects the engine from overspeed during load rejection?
 a. Overspeed trip
@@ -72,6 +82,7 @@ c. AVR
 d. Pre-lube pump
 
 ANS: A
+Sudden load loss makes the engine race; the trip cuts fuel before overspeed wrecks it.
 
 10. What does the term "black start" refer to in diesel power plants?
 a. Starting at low ambient temperature
@@ -80,22 +91,25 @@ c. Starting without external power supply
 d. Starting after maintenance
 
 ANS: C
+Starting during a total blackout using on-site batteries or compressed air, with no outside grid power.
 
 11. Which emission is MAINLY reduced by Exhaust Gas Recirculation (EGR)?
 a. PM only
-b. CO₂
-c. SO₂
-d. NOx
+b. $\text{CO}_2$
+c. $\text{SO}_2$
+d. $\text{NO}_x$
 
 ANS: D
+$\text{NO}_x$ forms at extreme flame heat. EGR routes cooled exhaust back into the intake to lower peak temperature.
 
-12. Which control ensures equal kW sharing among multiple generators?
+12. Which control ensures equal $\text{kW}$ sharing among multiple generators?
 a. Speed governor droop
 b. AVR droop
 c. Temperature controller
 d. Power factor controller
 
 ANS: A
+Droop lets speed dip slightly with load so parallel engines share $\text{kW}$ smoothly. (AVR droop shares $\text{kVAR}$.)
 
 13. Which instrument measures insulation resistance of generator windings?
 a. Tachometer
@@ -104,6 +118,7 @@ c. Stroboscope
 d. Megohmmeter (megger)
 
 ANS: D
+A megger applies high DC voltage to catch tiny insulation leaks, reading resistance in $\text{M}\Omega$.
 
 14. What is the likely cause of blue exhaust smoke?
 a. High sulfur fuel
@@ -112,6 +127,7 @@ c. Lube oil burning
 d. Unburnt diesel fuel
 
 ANS: C
+Worn rings or seals let lube oil burn blue. (Black: excess fuel; white: coolant or unburnt mist.)
 
 15. Which standard commonly covers on-site generator installation practices (electrical)?
 a. API 610
@@ -120,14 +136,16 @@ c. ASME VIII
 d. NFPA 110
 
 ANS: D
+NFPA 110 covers standby generator installation and testing. (API 610: pumps; ASME VIII: pressure vessels.)
 
 16. Which device measures generator reactive power?
-a. VAR meter
+a. $\text{VAR}$ meter
 b. Frequency meter
 c. Ammeter
 d. Wattmeter
 
 ANS: A
+Reactive power ($Q$, in $\text{VAR}$) builds magnetic fields in motors and transformers: $Q = V\,I\sin\theta$.
 
 17. Which type of gas turbine cycle is also called the Brayton cycle?
 a. Constant volume cycle
@@ -136,6 +154,7 @@ c. Dual cycle
 d. Constant pressure cycle
 
 ANS: D
+Gas turbines burn fuel in the combustor at roughly constant pressure. (Constant volume is the Otto cycle.)
 
 18. Which component compresses the inlet air in a gas turbine?
 a. Turbine
@@ -144,6 +163,7 @@ c. Diffuser
 d. Compressor
 
 ANS: D
+Spinning blade rows squeeze outside air to high pressure before it enters the combustor.
 
 19. Which cycle modification improves gas turbine efficiency by cooling compressed air before combustion?
 a. Regeneration
@@ -152,6 +172,7 @@ c. Supercharging
 d. Intercooling
 
 ANS: A
+Note: regeneration heats (not cools) air using exhaust; intercooling cools it. Key picks regeneration for raising efficiency.
 
 20. What is the function of an intercooler in a multistage compressor?
 a. To reduce compressor work
@@ -160,6 +181,8 @@ c. To increase turbine efficiency
 d. To heat compressed air
 
 ANS: A
+Cooling air between stages shrinks its specific volume ($v$), so squeezing it takes less work:
+$$w = \int v\,dP$$
 
 21. What is the effect of reheating in a gas turbine cycle?
 a. Increases specific work output
@@ -168,6 +191,7 @@ c. Reduces exhaust temperature
 d. Decreases work output
 
 ANS: A
+Burning extra fuel between turbine stages boosts work per $\text{kg}$ of air (though efficiency drops without regeneration).
 
 22. Which cycle efficiency increases by regeneration?
 a. Volumetric efficiency
@@ -176,6 +200,8 @@ c. Mechanical efficiency
 d. Isothermal efficiency
 
 ANS: B
+A regenerator uses hot exhaust to preheat air, cutting fuel heat ($q_{\text{in}}$) for the same work:
+$$\eta_{\text{th}} = \frac{w_{\text{net}}}{q_{\text{in}}}$$
 
 23. Which type of compressor is generally used in aircraft gas turbines?
 a. Scroll compressor
@@ -184,6 +210,7 @@ c. Centrifugal compressor
 d. Axial-flow compressor
 
 ANS: D
+Air flows straight along the shaft, keeping jet engines slim for low drag while moving huge airflow.
 
 24. Which combustion chamber type is commonly used in stationary gas turbines?
 a. Can-annular
@@ -192,6 +219,7 @@ c. Tubular
 d. Annular
 
 ANS: A
+Separate burner cans share one ring casing, staying compact while letting crews swap one can at a time.
 
 25. Which law relates stagnation temperature rise in compressors to work input?
 a. Newton's law
@@ -200,6 +228,8 @@ c. Boyle's law
 d. Steady flow energy equation
 
 ANS: D
+Stagnation temperature ($T_0$) includes flow speed. For an insulated compressor, the First Law gives:
+$$w = c_p(T_{02} - T_{01})$$
 
 26. What is the effect of regeneration on turbine exhaust temperature?
 a. Constant
@@ -208,6 +238,7 @@ c. Doubles
 d. Decreases
 
 ANS: D
+Hot exhaust gives up heat to warm incoming compressed air, so it leaves the stack cooler.
 
 27. Which cycle is used in jet propulsion gas turbines?
 a. Diesel cycle
@@ -216,6 +247,7 @@ c. Open Brayton cycle
 d. Rankine cycle
 
 ANS: C
+Jet engines pull in fresh air and blast exhaust out for thrust instead of recirculating the gas.
 
 28. Which cycle efficiency is highest theoretically among Brayton, Otto, and Diesel for same compression ratio?
 a. Diesel
@@ -224,6 +256,8 @@ c. Otto cycle
 d. All equal
 
 ANS: C
+Note: at equal compression ratio ($r$), ideal Otto and Brayton tie; both beat Diesel ($r_c > 1$):
+$$e = 1 - \frac{1}{r^{k-1}}$$
 
 29. What is the effect of pressure ratio increasing beyond optimum in gas turbines?
 a. Efficiency constant
@@ -232,6 +266,7 @@ c. Efficiency decreases
 d. Power doubles
 
 ANS: C
+Past the sweet spot in real turbines, compressor losses grow faster than turbine gains, lowering efficiency.
 
 30. Which part of gas turbine requires most maintenance?
 a. Compressor
@@ -240,6 +275,7 @@ c. Bearings
 d. Combustor
 
 ANS: B
+First-stage turbine blades face the highest gas heat and centrifugal pull, causing creep and cracking.
 
 31. What is the usual firing order in multiple combustor gas turbines?
 a. Simultaneous
@@ -248,14 +284,16 @@ c. Sequential
 d. Random
 
 ANS: C
+Igniters light one or two cans, and cross-fire tubes pass the flame sequentially around the ring.
 
 32. What is the primary pollutant formed at high turbine inlet temperatures?
-a. HC
-b. CO
-c. SO₂
-d. NOx
+a. $\text{HC}$
+b. $\text{CO}$
+c. $\text{SO}_2$
+d. $\text{NO}_x$
 
 ANS: D
+Above roughly $1500\,^\circ\text{C}$, air's nitrogen and oxygen fuse rapidly into thermal $\text{NO}_x$.
 
 33. What primarily affects the thermal efficiency of a gas turbine plant?
 a. Pressure ratio
@@ -264,6 +302,8 @@ c. Blade length
 d. Volume flow
 
 ANS: A
+Ideal Brayton efficiency depends directly on compressor pressure ratio ($r_p$):
+$$\eta = 1 - \frac{1}{r_p^{(k-1)/k}}$$
 
 34. What is the working principle of a steam power plant?
 a. Joule cycle
@@ -272,6 +312,7 @@ c. Rankine cycle
 d. Diesel cycle
 
 ANS: C
+Rankine pumps water, boils it to steam, expands it in a turbine, and condenses it back to water.
 
 35. Which component of a steam power plant generates steam by burning fuel?
 a. Turbine
@@ -280,6 +321,7 @@ c. Feed pump
 d. Boiler
 
 ANS: D
+The boiler burns fuel inside its furnace to turn pressurized water into steam.
 
 36. Which device increases the temperature of steam above saturation temperature?
 a. Economizer
@@ -288,6 +330,7 @@ c. Evaporator
 d. Deaerator
 
 ANS: B
+It heats dry steam past boiling temperature, boosting efficiency and keeping wet droplets off turbine blades.
 
 37. Which type of boiler is commonly used in large steam power plants?
 a. Fire-tube boiler
@@ -296,6 +339,7 @@ c. Cochran boiler
 d. Locomotive boiler
 
 ANS: B
+Water flows inside small tubes, safely handling the extreme pressures large power turbines need.
 
 38. What is the function of an economizer?
 a. To preheat feedwater using flue gas
@@ -304,6 +348,7 @@ c. To condense exhaust steam
 d. To superheat steam
 
 ANS: A
+It uses leftover flue-gas heat to preheat incoming boiler water, saving fuel.
 
 39. Which type of condenser is used in most large plants?
 a. Surface condenser
@@ -312,6 +357,7 @@ c. Evaporative condenser
 d. Jet condenser
 
 ANS: A
+Steam condenses outside cooling-water tubes without mixing, keeping purified boiler water clean for reuse.
 
 40. Which device is used to remove scales and sludge from boiler?
 a. Blowdown valve
@@ -320,6 +366,7 @@ c. Safety valve
 d. Economizer
 
 ANS: A
+Minerals stay behind as pure steam boils off; opening the blowdown valve flushes out settled sludge.
 
 41. Which cycle modification improves efficiency by extracting steam?
 a. Intercooling
@@ -328,6 +375,7 @@ c. Bypass
 d. Regeneration
 
 ANS: D
+Steam bled from the turbine preheats boiler feedwater, raising average heat-addition temperature and cutting fuel use.
 
 42. Which device ensures boiler water does not overheat the furnace?
 a. Thermostat
@@ -336,6 +384,7 @@ c. Fusible plug
 d. Safety valve
 
 ANS: C
+Its low-melting metal core melts if water drops too low, letting steam hiss into the firebox as a warning.
 
 43. What should be done to decrease heat rejected in a steam plant?
 a. Increase boiler pressure
@@ -344,6 +393,7 @@ c. Lower condenser temperature
 d. Increase condenser pressure
 
 ANS: C
+Lower condenser temperature lets steam expand further in the turbine, turning more heat into work.
 
 44. Which auxiliary increases boiler efficiency by heating combustion air?
 a. Air preheater
@@ -352,6 +402,7 @@ c. Economizer
 d. Superheater
 
 ANS: A
+It recycles stack exhaust heat into fresh incoming air so fuel burns hotter.
 
 45. Which method reduces scaling in boiler tubes?
 a. Blowdown and water treatment
@@ -360,6 +411,7 @@ c. Higher flue gas temperature
 d. Poor feedwater
 
 ANS: A
+Scale is a mineral crust that blocks heat; water treatment prevents it and blowdown flushes buildup.
 
 46. Which component regulates steam flow to turbine?
 a. Governor valve
@@ -368,6 +420,7 @@ c. Fusible plug
 d. Attemperator
 
 ANS: A
+It throttles steam entering the turbine to keep shaft speed locked to grid frequency.
 
 47. Which loss is highest in coal-fired boilers?
 a. Ash loss
@@ -376,6 +429,7 @@ c. Radiation loss
 d. Moisture loss
 
 ANS: B
+Huge volumes of hot exhaust gas escape up the chimney, carrying away the biggest heat loss.
 
 48. Which method improves boiler combustion efficiency?
 a. Poor draft
@@ -384,6 +438,7 @@ c. High unburnt carbon
 d. Proper excess air control
 
 ANS: D
+Too little air leaves unburnt fuel; too much wastes stack heat. Proper excess air hits the balance.
 
 49. Which type of condenser has better water economy?
 a. Spray condenser
@@ -392,6 +447,7 @@ c. Surface condenser
 d. Jet condenser
 
 ANS: D
+Note: dry condensers use almost no cooling water. Exams pick jet because direct mixing uses less cooling water than surface condensers.
 
 50. Which section of Rankine cycle improves by regeneration?
 a. Feedwater heating
@@ -400,3 +456,4 @@ c. Expansion
 d. Superheating
 
 ANS: A
+Bled turbine steam warms liquid feedwater before the boiler, cutting the furnace fuel needed.
