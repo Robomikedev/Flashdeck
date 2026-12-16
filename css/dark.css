@@ -123,24 +123,6 @@ html[data-theme="dark"] .step-num {
   color: var(--btn-orange-text);
 }
 
-html[data-theme="dark"] .step-pill {
-  background: var(--bg-subtle);
-  border-color: var(--border-soft);
-  color: var(--ink-muted);
-}
-
-html[data-theme="dark"] .step-pill.active {
-  background: var(--accent-yellow);
-  border-color: var(--border-color);
-  color: var(--btn-yellow-text);
-}
-
-html[data-theme="dark"] .step-pill.done {
-  background: var(--accent-mint);
-  border-color: var(--border-color);
-  color: var(--btn-mint-text);
-}
-
 html[data-theme="dark"] .version-tag {
   background: var(--bg-subtle);
   border-color: var(--border-soft);
@@ -204,17 +186,6 @@ html[data-theme="dark"] .onboarding-warn {
   border-color: var(--accent-yellow);
 }
 
-html[data-theme="dark"] .onboarding-steps li {
-  color: var(--ink-black);
-}
-
-html[data-theme="dark"] .mini-step {
-  background: var(--accent-yellow);
-  border-color: var(--border-color);
-  color: var(--btn-yellow-text);
-}
-
-html[data-theme="dark"] .onboarding-steps code,
 html[data-theme="dark"] .onboarding-lead code,
 html[data-theme="dark"] .guide-desc code,
 html[data-theme="dark"] .guide-tips code {
@@ -236,16 +207,8 @@ html[data-theme="dark"] .guide-tips {
 }
 
 /* Deck Summary, Quick Options & Preview List */
-html[data-theme="dark"] .deck-summary-bar,
-html[data-theme="dark"] .quick-options-body,
 html[data-theme="dark"] .preview-list {
   background: var(--bg-subtle);
-  border-color: var(--border-soft);
-}
-
-html[data-theme="dark"] .summary-meta,
-html[data-theme="dark"] .quick-options-details {
-  background: var(--bg-workspace);
   border-color: var(--border-soft);
 }
 

@@ -385,8 +385,6 @@ html[data-theme="dark"] .append-row:has(input:checked) {
 }
 
 .onboarding-card,
-.deck-summary-bar,
-.quick-options-body,
 .preview-list,
 .version-tag {
   background: var(--bg-subtle);
@@ -394,8 +392,6 @@ html[data-theme="dark"] .append-row:has(input:checked) {
   border-color: var(--border-soft);
 }
 
-.summary-meta,
-.quick-options-details,
 .mini-format-example,
 .guide-code {
   background: var(--bg-surface);
@@ -407,13 +403,6 @@ html[data-theme="dark"] .append-row:has(input:checked) {
 .onboarding-warn {
   border-width: var(--line-width-sm);
   border-color: var(--accent-yellow);
-}
-
-.mini-step {
-  background: var(--accent-yellow);
-  color: var(--btn-yellow-text);
-  border-width: var(--line-width-sm);
-  border-color: var(--border-color);
 }
 
 .toggle-row {
@@ -455,22 +444,6 @@ html[data-ui-style="classic"] .toggle-row {
 }
 
 .nb-badge-ready {
-  background: var(--accent-mint);
-  color: var(--btn-mint-text);
-  border-color: var(--border-color);
-}
-
-.step-pill {
-  border-width: var(--line-width-sm);
-}
-
-.step-pill.active {
-  background: var(--accent-yellow);
-  color: var(--btn-yellow-text);
-  border-color: var(--border-color);
-}
-
-.step-pill.done {
   background: var(--accent-mint);
   color: var(--btn-mint-text);
   border-color: var(--border-color);
@@ -736,26 +709,6 @@ html .fb-star-btn {
   .settings-tabbar {
     padding: 0.55rem 0.9rem;
   }
-}
-
-/* ==========================================================================
-   CUSTOMIZATION TAB CONTROLS & CLASSIC SHADOW EDITOR
-   ========================================================================== */
-.custom-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.custom-panel-title {
-  font-size: 0.84rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--ink-black);
 }
 
 .classic-shadow-box {
@@ -1071,22 +1024,6 @@ html[data-theme="dark"] .palette-row {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-}
-
-.official-overview-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.08rem;
-  min-width: 0;
-}
-
-.official-overview-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--ink-muted);
 }
 
 .official-overview-meta {
@@ -1405,13 +1342,6 @@ html[data-theme="dark"] .palette-row {
   border-color: var(--border-color);
 }
 
-/* Progress Bars */
-.deck-card-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 0.42rem;
-}
-
 .deck-progress-track {
   width: 100%;
   height: 6px;
@@ -1419,11 +1349,6 @@ html[data-theme="dark"] .palette-row {
   background: var(--bg-subtle);
   border: 1px solid var(--border-soft);
   overflow: hidden;
-}
-
-.deck-progress-track-lg {
-  height: 8px;
-  background: var(--bg-surface);
 }
 
 .deck-progress-fill {
@@ -1435,20 +1360,6 @@ html[data-theme="dark"] .palette-row {
 
 .deck-progress-fill.is-complete {
   background: var(--accent-mint);
-}
-
-.deck-card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.deck-progress-label {
-  font-family: var(--font-mono);
-  font-size: 0.69rem;
-  font-weight: 600;
-  color: var(--ink-muted);
 }
 
 .deck-card-actions {
@@ -1648,32 +1559,6 @@ html[data-theme="dark"] .official-deck-card.is-selected {
   flex-shrink: 0;
 }
 
-.slide-report-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.3rem 0.62rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: var(--bg-subtle);
-  color: var(--ink-muted);
-  border: var(--line-width-sm) solid var(--border-soft);
-  border-radius: 999px;
-  cursor: pointer;
-  opacity: 0.78;
-  transition: opacity 0.12s ease, border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
-}
-
-.slide-report-btn:hover {
-  opacity: 1;
-  color: var(--accent-red);
-  border-color: var(--accent-red);
-  background: var(--bg-surface);
-}
-
 .preview-report-btn {
   flex-shrink: 0;
   width: 24px;
@@ -1825,11 +1710,6 @@ html:not([data-theme="dark"]) .deck-progress-count.is-done {
   border-radius: 8px;
 }
 
-.deck-top-strip .quick-options-summary {
-  padding: 0.58rem 0.78rem;
-  gap: 0.6rem;
-}
-
 .deck-strip-title {
   font-size: 0.92rem;
   font-weight: 800;
@@ -1838,22 +1718,6 @@ html:not([data-theme="dark"]) .deck-progress-count.is-done {
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-}
-
-.deck-strip-opt-pill {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.18rem 0.5rem;
-  border-radius: 999px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-soft);
-}
-
-.deck-top-strip .quick-options-body {
-  background: var(--bg-surface) !important;
-  border-top: 1px solid var(--border-soft) !important;
 }
 
 /* Compact Empty State */
@@ -1891,8 +1755,7 @@ button,
 .settings-tab-btn,
 .export-method-card,
 .deck-crumb-back,
-.deck-crumb-link,
-.slide-report-btn {
+.deck-crumb-link {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -2041,21 +1904,10 @@ button,
     -webkit-box-orient: vertical;
   }
 
-  /* Let merged Deck Title + Options strip wrap cleanly on narrow screens */
-  .deck-top-strip .quick-options-summary {
-    flex-wrap: wrap;
-    row-gap: 0.35rem;
-    padding: 0.55rem 0.65rem;
-  }
-
   .deck-strip-title {
     flex: 1 1 100%;
     white-space: normal;
     line-height: 1.25;
-  }
-
-  .deck-strip-opt-pill {
-    margin-left: auto;
   }
 
   .official-library-scroll {
@@ -2148,12 +2000,6 @@ button,
     min-height: 34px;
     padding: 0.34rem 0.74rem;
     font-size: 0.75rem;
-  }
-
-  .slide-report-btn {
-    min-height: 34px;
-    padding: 0.34rem 0.7rem;
-    opacity: 0.9;
   }
 
   .header-menu-item {

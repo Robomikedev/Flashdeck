@@ -553,7 +553,6 @@
   .setup-grid { padding: 0.6rem 1rem 0.75rem 1rem; gap: 0.8rem; }
   .panel { padding: 0.7rem 0.85rem; gap: 0.5rem; }
   .dropzone { padding: 0.45rem 0.7rem; }
-  .quick-settings-box { padding: 0.5rem 0.65rem; gap: 0.4rem; }
   .start-cta { padding: 0.62rem 1rem; font-size: 0.94rem; }
 }
 
@@ -848,19 +847,6 @@
     padding: 0.28rem 0.48rem;
   }
 
-  .step-flow {
-    order: 3;
-    display: flex;
-    flex-basis: 100%;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.68rem;
-  }
-
-  .step-pill {
-    padding: 0.2rem 0.48rem;
-  }
-
   .header-actions .nb-btn {
     order: 4;
     flex: 1 1 0;
@@ -892,9 +878,6 @@
   .onboarding-heading {
     font-size: 1.02rem;
   }
-  .onboarding-steps {
-    gap: 0.4rem;
-  }
 }
 
 /* Mobile narrow-screen overflow containment */
@@ -919,25 +902,6 @@
 
   .panel-header {
     gap: 0.4rem;
-  }
-
-  .deck-summary-bar {
-    flex-wrap: wrap;
-    padding: 0.55rem 0.65rem;
-    gap: 0.45rem;
-  }
-
-  .summary-title {
-    font-size: 0.9rem;
-  }
-
-  .quick-options-summary {
-    padding: 0.45rem 0.6rem;
-  }
-
-  .preview-label-row {
-    flex-wrap: wrap;
-    gap: 0.25rem;
   }
 
   .raw-textarea {
