@@ -55,11 +55,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <link rel="stylesheet" href="css/base.css?v=26.12.16.19" />
-  <link rel="stylesheet" href="css/presentation.css?v=26.12.16.19" />
-  <link rel="stylesheet" href="css/annotations.css?v=26.12.16.19" />
-  <link rel="stylesheet" href="css/dark.css?v=26.12.16.19" />
-  <link rel="stylesheet" href="css/theme.css?v=26.12.16.19" />
+  <link rel="stylesheet" href="css/base.css?v=26.12.16.22" />
+  <link rel="stylesheet" href="css/presentation.css?v=26.12.16.22" />
+  <link rel="stylesheet" href="css/annotations.css?v=26.12.16.22" />
+  <link rel="stylesheet" href="css/dark.css?v=26.12.16.22" />
+  <link rel="stylesheet" href="css/theme.css?v=26.12.16.22" />
 </head>
 <body>
 
@@ -85,7 +85,7 @@
             </div>
             <div class="header-menu-footer">
               <span>Build</span>
-              <span id="appVersion" class="version-tag" title="Build version">v26.12.16.19</span>
+              <span id="appVersion" class="version-tag" title="Build version">v26.12.16.22</span>
             </div>
           </div>
         </div>
@@ -287,7 +287,7 @@ ANS: B</pre>
           <div class="direct-answer-header">ANSWER</div>
           <div id="slideDirectAnswerText" class="direct-answer-text"></div>
         </div>
-        <div id="slideHintBar" class="slide-hint-bar">Click any choice or press Space to reveal the answer</div>
+        <div id="slideHintBar" class="slide-hint-bar">Click a choice, press 1&ndash;4 to answer, or Space to reveal</div>
 
         <!-- Explanation Callout -->
         <div id="slideExplanationBox" class="explanation-box hidden">
@@ -413,6 +413,14 @@ ANS: B</pre>
                   <span class="settings-row-desc">Randomize card order whenever a study session starts</span>
                 </span>
                 <input id="setShuffle" type="checkbox" class="nb-checkbox toggle-switch" />
+              </label>
+
+              <label class="toggle-row settings-switch-row" for="setShuffleChoices">
+                <span class="settings-row-copy">
+                  <span class="settings-row-label">Shuffle Choices</span>
+                  <span class="settings-row-desc">Randomize A&ndash;D option order (pins &ldquo;All/None of the above&rdquo; &amp; skips letter references)</span>
+                </span>
+                <input id="setShuffleChoices" type="checkbox" class="nb-checkbox toggle-switch" />
               </label>
 
               <label class="toggle-row settings-switch-row" for="setAutoExp">
@@ -912,7 +920,7 @@ The pump compresses saturated liquid to boiler pressure.</pre>
         <div class="setting-group">
           <span class="field-label">2. Studying &amp; Notes</span>
           <ul class="guide-tips">
-            <li>Click a choice or press <code>Space</code> to reveal the answer, then press <code>Space</code> again or use <code>&larr;</code> <code>&rarr;</code> to move slides.</li>
+            <li>Click a choice, press <code>1</code>&ndash;<code>4</code> to answer, or press <code>Space</code> to reveal, then press <code>Space</code> again or use <code>&larr;</code> <code>&rarr;</code> to move slides.</li>
             <li>Click <strong>NOTES</strong> (<code>N</code>) to draw with the pen, highlighter, or eraser, or open a typed note box. Notes stay saved per slide.</li>
             <li>Click <strong>PDF</strong> (<code>P</code>) to save your slides, answers, and notes as a 16:9 widescreen PDF.</li>
           </ul>
@@ -963,17 +971,17 @@ The pump compresses saturated liquid to boiler pressure.</pre>
   <div id="printExportRoot" aria-hidden="true"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="js/telemetry.js?v=26.12.16.19"></script>
-  <script defer src="js/state.js?v=26.12.16.19"></script>
-  <script defer src="js/media.js?v=26.12.16.19"></script>
-  <script defer src="js/anki.js?v=26.12.16.19"></script>
-  <script defer src="js/parser.js?v=26.12.16.19"></script>
-  <script defer src="js/player.js?v=26.12.16.19"></script>
-  <script defer src="js/annotations.js?v=26.12.16.19"></script>
-  <script defer src="sets/manifest.js?v=26.12.16.19"></script>
-  <script defer src="js/sets.js?v=26.12.16.19"></script>
-  <script defer src="js/app.js?v=26.12.16.19"></script>
-  <script defer src="js/mixer.js?v=26.12.16.19"></script>
+  <script defer src="js/telemetry.js?v=26.12.16.22"></script>
+  <script defer src="js/state.js?v=26.12.16.22"></script>
+  <script defer src="js/media.js?v=26.12.16.22"></script>
+  <script defer src="js/anki.js?v=26.12.16.22"></script>
+  <script defer src="js/parser.js?v=26.12.16.22"></script>
+  <script defer src="js/player.js?v=26.12.16.22"></script>
+  <script defer src="js/annotations.js?v=26.12.16.22"></script>
+  <script defer src="sets/manifest.js?v=26.12.16.22"></script>
+  <script defer src="js/sets.js?v=26.12.16.22"></script>
+  <script defer src="js/app.js?v=26.12.16.22"></script>
+  <script defer src="js/mixer.js?v=26.12.16.22"></script>
   <!-- Optional Feedback Plugin: set false to disable without deleting, or delete plugins/feedback/ -->
   <script>
     window.FLASHDECK_FEEDBACK_ENABLED = true;

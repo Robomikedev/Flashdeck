@@ -270,6 +270,17 @@ el.setShuffle.addEventListener('change', (e) => {
   applySettingsToUI();
 });
 
+if (el.setShuffleChoices) {
+  el.setShuffleChoices.addEventListener('change', (e) => {
+    state.settings.shuffleChoices = e.target.checked;
+    saveSettings();
+    if (state.isPresenting) {
+      applyChoiceShuffleToActiveDeck(Boolean(state.settings.shuffleChoices));
+    }
+    applySettingsToUI();
+  });
+}
+
 el.setAutoExp.addEventListener('change', (e) => {
   state.settings.autoShowExplanation = e.target.checked;
   saveSettings();
@@ -365,6 +376,8 @@ if (el.btnResetGeneral) {
     state.settings.fontScale = 100;
     state.settings.numberingMode = 'original';
     state.settings.shuffle = false;
+    state.settings.shuffleChoices = false;
+    if (state.isPresenting) applyChoiceShuffleToActiveDeck(false);
     state.settings.autoShowExplanation = true;
     state.settings.showHints = true;
     state.settings.timerSeconds = 0;
@@ -557,6 +570,19 @@ document.addEventListener('keydown', (e) => {
   }
 
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  // Pick multiple-choice answer via 1, 2, 3, 4... (top row or Numpad)
+  if (/^[1-9]$/.test(e.key)) {
+    if (e.repeat || state.isRevealed || !el.jumperPopover.classList.contains('hidden')) return;
+    const q = state.deck[state.currentIndex];
+    const idx = Number(e.key) - 1;
+    if (q && Array.isArray(q.choices) && idx >= 0 && idx < q.choices.length) {
+      e.preventDefault();
+      state.pickedChoice = q.choices[idx].letter;
+      revealAnswer(true);
+    }
+    return;
+  }
 
   switch (e.key) {
     case ' ':

@@ -277,6 +277,7 @@ const DEFAULT_SETTINGS = {
   fontScale: 100,           // 80 - 150
   numberingMode: 'original',// 'original' | 'sequential'
   shuffle: false,
+  shuffleChoices: false,
   autoShowExplanation: true,
   showHints: true,
   timerSeconds: 0,
@@ -439,6 +440,7 @@ const el = {
   btnNumOriginal: document.getElementById('btnNumOriginal'),
   btnNumSequential: document.getElementById('btnNumSequential'),
   setShuffle: document.getElementById('setShuffle'),
+  setShuffleChoices: document.getElementById('setShuffleChoices'),
   setAutoExp: document.getElementById('setAutoExp'),
   timerPresets: document.getElementById('timerPresets'),
   setCustomTimer: document.getElementById('setCustomTimer'),

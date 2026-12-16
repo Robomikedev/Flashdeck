@@ -436,6 +436,7 @@ function applySettingsToUI() {
   el.setFontScale.value = String(s.fontScale);
   el.fontScaleLabel.textContent = `${s.fontScale}%`;
   el.setShuffle.checked = s.shuffle;
+  if (el.setShuffleChoices) el.setShuffleChoices.checked = Boolean(s.shuffleChoices);
   el.setAutoExp.checked = s.autoShowExplanation;
   if (el.setShowHints) el.setShowHints.checked = s.showHints !== false;
   el.setAutoRevealTimer.checked = s.autoRevealOnTimer;
@@ -486,15 +487,90 @@ function applySettingsToUI() {
 /* -------------------------------------------------------------------
    8. PRESENTATION / FLASH ENGINE
    ------------------------------------------------------------------- */
+const RE_CHOICE_LETTER_REF = /(?:\b(?:both|either|neither|choices?)\s+\(?[a-f]\)?\s*(?:and|or|&)\s*\(?[a-f]\)?\b)|(?:\(?[a-f]\)\s*(?:and|or|&)\s*\(?[a-f]\))|(?:\b[a-f]\s+(?:and|or|&)\s+[a-f]\s+above\b)|(?:^\s*(?:the\s+choices?\s+)?\(?[a-f]\)?\s*(?:and|or|&)\s*\(?[a-f]\)?\s*$)/i;
+const RE_CHOICE_PIN_BOTTOM = /^\s*(?:all|none)\s+(?:of\s+)?(?:the\s+above|these|the\s+choices|the\s+mentioned|the\s+given|the\s+listed)\b/i;
+
+function prepareQuestionForDeck(q, shouldShuffleChoices) {
+  const origChoices = Array.isArray(q._origChoices)
+    ? q._origChoices
+    : (Array.isArray(q.choices) ? q.choices : []);
+  const origAnswer = q._origAnswer !== undefined ? q._origAnswer : q.answer;
+
+  const baseCopy = {
+    ...q,
+    _origChoices: origChoices.map((c) => ({ ...c })),
+    _origAnswer: origAnswer,
+    choices: origChoices.map((c) => ({ ...c })),
+    answer: origAnswer
+  };
+
+  if (!shouldShuffleChoices || origChoices.length < 2) {
+    return baseCopy;
+  }
+
+  // Keep order intact when choices reference explicit option letters (e.g., "Both A and B")
+  if (origChoices.some((c) => RE_CHOICE_LETTER_REF.test(String(c.text || '')))) {
+    return baseCopy;
+  }
+
+  const movable = [];
+  const pinned = [];
+  origChoices.forEach((c) => {
+    if (RE_CHOICE_PIN_BOTTOM.test(String(c.text || ''))) {
+      pinned.push({ ...c });
+    } else {
+      movable.push({ ...c });
+    }
+  });
+
+  if (movable.length < 2) {
+    return baseCopy;
+  }
+
+  const ordered = [...shuffleArray(movable), ...pinned];
+  const labelSlots = origChoices.map((c, idx) => c.letter || String.fromCharCode(65 + idx));
+  let newAnswer = origAnswer;
+
+  baseCopy.choices = ordered.map((c, idx) => {
+    const newLetter = labelSlots[idx] || String.fromCharCode(65 + idx);
+    if (origAnswer && c.letter === origAnswer) {
+      newAnswer = newLetter;
+    }
+    return { ...c, letter: newLetter, _origLetter: c.letter };
+  });
+  baseCopy.answer = newAnswer;
+  return baseCopy;
+}
+
+function applyChoiceShuffleToActiveDeck(shouldShuffleChoices) {
+  if (!Array.isArray(state.deck) || state.deck.length === 0) return;
+  const curCard = state.deck[state.currentIndex];
+  let prevPickedOrigLetter = null;
+  if (curCard && state.pickedChoice && Array.isArray(curCard.choices)) {
+    const pickedObj = curCard.choices.find((c) => c.letter === state.pickedChoice);
+    if (pickedObj) {
+      prevPickedOrigLetter = pickedObj._origLetter || pickedObj.letter;
+    }
+  }
+
+  state.deck = state.deck.map((card) => prepareQuestionForDeck(card, shouldShuffleChoices));
+
+  if (prevPickedOrigLetter && state.deck[state.currentIndex]) {
+    const nextChoices = state.deck[state.currentIndex].choices || [];
+    const match = nextChoices.find((c) => (c._origLetter || c.letter) === prevPickedOrigLetter);
+    state.pickedChoice = match ? match.letter : null;
+  }
+}
 function startPresentation(startAtIndex = 0) {
   if (state.questions.length === 0) {
     showToast('Add at least one question first!');
     return;
   }
 
-  state.deck = state.settings.shuffle
+  const baseDeck = state.settings.shuffle
     ? shuffleArray(state.questions)
     : [...state.questions];
+  state.deck = baseDeck.map((q) => prepareQuestionForDeck(q, Boolean(state.settings.shuffleChoices)));
 
   state.currentIndex = Math.max(0, Math.min(startAtIndex, state.deck.length - 1));
   state.isRevealed = false;
@@ -635,9 +711,10 @@ function renderCurrentSlide() {
         ? 'Tap Reveal Answer below to see the back of the card'
         : 'Press Space or click Reveal Answer to see the back of the card';
     } else {
+      const keyRange = q.choices.length > 1 ? `1\u2013${Math.min(9, q.choices.length)}` : '1';
       el.slideHintBar.textContent = isTouch
         ? 'Tap a choice or press Reveal Answer below'
-        : 'Click any choice or press Space to reveal the answer';
+        : `Click a choice, press ${keyRange} to answer, or Space to reveal`;
     }
     el.slideHintBar.classList.toggle('hidden', state.isRevealed || state.settings.showHints === false);
   }
