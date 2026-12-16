@@ -58,7 +58,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   // Cache-first for immutable KaTeX CSS, JS, and .woff2 math fonts
-  if (url.origin === 'https://cdn.jsdelivr.net' && url.pathname.startsWith('/npm/katex@')) {
+  if (url.origin === 'https://cdn.jsdelivr.net' && (url.pathname.startsWith('/npm/katex@') || url.pathname.startsWith('/npm/pptxgenjs@'))) {
     event.respondWith(
       caches.open(KATEX_CACHE).then(async (cache) => {
         const hit = await cache.match(req);

@@ -3086,6 +3086,23 @@ html[data-theme="dark"] .fd-math-display {
     font-size: 1.12em;
   }
 }
+/* ==========================================================================
+   EXPORT MODAL: 3-COLUMN METHOD GRID (DIRECT PDF / PRINT PDF / POWERPOINT)
+   ========================================================================== */
+.export-method-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.export-tag-pptx {
+  background: var(--accent-orange);
+  color: #FFFFFF;
+}
+
+@media screen and (max-width: 640px) {
+  .export-method-grid {
+    grid-template-columns: 1fr;
+  }
+}
 /* Crisp White PDF Print Exports That Still Match Soft/Classic Style & Line Width */
 .print-stage .explanation-box {
   background: #FFFFFF;

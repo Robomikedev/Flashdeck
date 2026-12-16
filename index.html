@@ -55,11 +55,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <link rel="stylesheet" href="css/base.css?v=26.12.16.26" />
-  <link rel="stylesheet" href="css/presentation.css?v=26.12.16.26" />
-  <link rel="stylesheet" href="css/annotations.css?v=26.12.16.26" />
-  <link rel="stylesheet" href="css/dark.css?v=26.12.16.26" />
-  <link rel="stylesheet" href="css/theme.css?v=26.12.16.26" />
+  <link rel="stylesheet" href="css/base.css?v=26.12.16.28" />
+  <link rel="stylesheet" href="css/presentation.css?v=26.12.16.28" />
+  <link rel="stylesheet" href="css/annotations.css?v=26.12.16.28" />
+  <link rel="stylesheet" href="css/dark.css?v=26.12.16.28" />
+  <link rel="stylesheet" href="css/theme.css?v=26.12.16.28" />
 </head>
 <body>
 
@@ -80,12 +80,12 @@
           <button id="btnHeaderMenu" class="nb-btn nb-btn-sm nb-btn-subtle header-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="headerMenuPopover" title="More options">&ctdot;</button>
           <div id="headerMenuPopover" class="header-menu-popover hidden" role="menu" aria-label="More options">
             <div id="headerMenuList" class="header-menu-list">
-              <button id="btnExportPdfSetup" class="header-menu-item" type="button" role="menuitem" disabled>Export PDF</button>
+              <button id="btnExportPdfSetup" class="header-menu-item" type="button" role="menuitem" disabled>Export PDF / PPTX</button>
               <button id="btnOpenGuide" class="header-menu-item" type="button" role="menuitem">? How to Use</button>
             </div>
             <div class="header-menu-footer">
               <span>Build</span>
-              <span id="appVersion" class="version-tag" title="Build version">v26.12.16.26</span>
+              <span id="appVersion" class="version-tag" title="Build version">v26.12.16.28</span>
             </div>
           </div>
         </div>
@@ -366,7 +366,7 @@ ANS: B</pre>
 
         <button id="btnToggleExp" class="nb-btn nb-btn-mint nb-btn-sm dock-util-btn" type="button" data-kbd="E" title="Show or hide explanation">EXPLAIN</button>
         <button id="btnToggleAnnotate" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="N" title="Draw or write notes on this slide">NOTES</button>
-        <button id="btnExportPdf" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="P" title="Export slides and notes to PDF">PDF</button>
+        <button id="btnExportPdf" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="P" title="Export slides and notes to PDF or PowerPoint (.pptx)">EXPORT</button>
         <button id="btnSettingsFlash" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="S" title="Slide appearance &amp; timer settings">&#9881;</button>
         <button id="btnFullscreen" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="F" title="Toggle fullscreen">&#9974;</button>
         <button id="btnHideUi" class="nb-btn nb-btn-sm dock-util-btn" type="button" data-kbd="H" title="Hide toolbar">HIDE</button>
@@ -801,7 +801,7 @@ ANS: B</pre>
   <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
     <div class="modal-card export-modal-card">
       <div class="modal-header">
-        <h3 id="exportModalTitle" class="modal-title">Export Slides &amp; Notes to PDF</h3>
+        <h3 id="exportModalTitle" class="modal-title">Export Slides &amp; Notes</h3>
         <button id="btnCloseExport" class="nb-btn nb-btn-sm" type="button">&times; CLOSE</button>
       </div>
 
@@ -825,6 +825,15 @@ ANS: B</pre>
               </span>
               <span class="export-method-title">Print Dialog (Vector)</span>
               <span class="export-method-desc">Sharp text via Save as PDF</span>
+            </button>
+
+            <button type="button" id="btnExportModePptx" class="export-method-card" role="radio" aria-checked="false">
+              <span class="export-method-top">
+                <span class="export-radio-dot" aria-hidden="true"></span>
+                <span class="export-device-tag export-tag-pptx">PPTX</span>
+              </span>
+              <span class="export-method-title">PowerPoint (.pptx)</span>
+              <span class="export-method-desc">Editable 16:9 PowerPoint slides</span>
             </button>
           </div>
           <div id="exportModeHint" class="export-mode-hint">
@@ -851,7 +860,7 @@ ANS: B</pre>
         </div>
 
         <div class="setting-group">
-          <span class="field-label">3. Include in PDF</span>
+          <span class="field-label">3. Include in Export</span>
           <div style="display:flex; flex-direction:column; gap:0.45rem;">
             <div class="toggle-row">
               <label for="chkExportAnswers">Include revealed answers</label>
@@ -871,6 +880,11 @@ ANS: B</pre>
             <div class="toggle-row">
               <label for="chkExportPageNumbers">Include page numbers</label>
               <input id="chkExportPageNumbers" type="checkbox" class="nb-checkbox" checked />
+            </div>
+
+            <div id="rowExportPptxPairs" class="toggle-row hidden">
+              <label for="chkExportPptxPairs">Quiz flow (Question &rarr; Answer slide pairs)</label>
+              <input id="chkExportPptxPairs" type="checkbox" class="nb-checkbox" checked />
             </div>
           </div>
         </div>
@@ -971,17 +985,17 @@ The pump compresses saturated liquid to boiler pressure.</pre>
   <div id="printExportRoot" aria-hidden="true"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="js/telemetry.js?v=26.12.16.26"></script>
-  <script defer src="js/state.js?v=26.12.16.26"></script>
-  <script defer src="js/media.js?v=26.12.16.26"></script>
-  <script defer src="js/anki.js?v=26.12.16.26"></script>
-  <script defer src="js/parser.js?v=26.12.16.26"></script>
-  <script defer src="js/player.js?v=26.12.16.26"></script>
-  <script defer src="js/annotations.js?v=26.12.16.26"></script>
-  <script defer src="sets/manifest.js?v=26.12.16.26"></script>
-  <script defer src="js/sets.js?v=26.12.16.26"></script>
-  <script defer src="js/app.js?v=26.12.16.26"></script>
-  <script defer src="js/mixer.js?v=26.12.16.26"></script>
+  <script defer src="js/telemetry.js?v=26.12.16.28"></script>
+  <script defer src="js/state.js?v=26.12.16.28"></script>
+  <script defer src="js/media.js?v=26.12.16.28"></script>
+  <script defer src="js/anki.js?v=26.12.16.28"></script>
+  <script defer src="js/parser.js?v=26.12.16.28"></script>
+  <script defer src="js/player.js?v=26.12.16.28"></script>
+  <script defer src="js/annotations.js?v=26.12.16.28"></script>
+  <script defer src="sets/manifest.js?v=26.12.16.28"></script>
+  <script defer src="js/sets.js?v=26.12.16.28"></script>
+  <script defer src="js/app.js?v=26.12.16.28"></script>
+  <script defer src="js/mixer.js?v=26.12.16.28"></script>
   <!-- Optional Feedback Plugin: set false to disable without deleting, or delete plugins/feedback/ -->
   <script>
     window.FLASHDECK_FEEDBACK_ENABLED = true;
