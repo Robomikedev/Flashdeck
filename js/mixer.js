@@ -445,7 +445,10 @@
     if (Array.isArray(q.choices)) {
       copy.choices = q.choices.map((c) => Object.assign({}, c));
     }
+    copy.originalNumber = seqIndex;
     copy.number = seqIndex;
+    const customBanner = (mixState.customTitle || '').trim();
+    copy.sectionTitle = customBanner || q.sectionTitle || deckItem.title;
     copy._mixSourceTitle = deckItem.title;
     copy._mixSourceType = deckItem.type;
     return copy;

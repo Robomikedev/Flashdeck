@@ -216,8 +216,26 @@ function renderStrokesToCtx(ctx, strokes, targetWidth, targetHeight, guideWidth 
   }
 }
 
+let _inkHasPixels = false;
+
 function resizeAndRedrawInk() {
   if (!state.isPresenting) return;
+  const q = getCurrentQuestion();
+  const note = getNoteForQuestion(q, false);
+  const strokes = note ? note.strokes : [];
+  const hasInk = (strokes && strokes.length > 0) || Boolean(state.annotate.activeStroke);
+
+  if (!state.annotate.open && !hasInk) {
+    if (el.pdfGuideBox) el.pdfGuideBox.classList.add('hidden');
+    if (_inkHasPixels && el.inkCanvas.width > 0 && el.inkCanvas.height > 0) {
+      const ctx = el.inkCanvas.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, el.inkCanvas.width, el.inkCanvas.height);
+      _inkHasPixels = false;
+    }
+    return;
+  }
+
   updatePdfGuideBox();
   const { guideW } = getPdfGuideMetrics();
   const w = Math.max(1, Math.round(el.slideCanvas.offsetWidth));
@@ -234,9 +252,6 @@ function resizeAndRedrawInk() {
   const ctx = el.inkCanvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const q = getCurrentQuestion();
-  const note = getNoteForQuestion(q, false);
-  const strokes = note ? note.strokes : [];
   renderStrokesToCtx(ctx, strokes, w, h, guideW);
   if (state.annotate.activeStroke) {
     const st = state.annotate.activeStroke;
@@ -244,6 +259,7 @@ function resizeAndRedrawInk() {
     const sx = st.refW ? (baseW / st.refW) : 1;
     drawSingleStroke(ctx, st, sx);
   }
+  _inkHasPixels = hasInk;
 }
 function undoLastStroke() {
   const q = getCurrentQuestion();

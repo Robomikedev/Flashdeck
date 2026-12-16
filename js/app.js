@@ -4,9 +4,14 @@
    12. EVENT LISTENERS
    ------------------------------------------------------------------- */
 // Setup view events
+let _rawInputTimer = null;
 el.rawInput.addEventListener('input', () => {
   if (typeof window.detachOfficialDeckIfEdited === 'function') window.detachOfficialDeckIfEdited();
-  handleRawInputChange();
+  if (_rawInputTimer) clearTimeout(_rawInputTimer);
+  _rawInputTimer = setTimeout(() => {
+    _rawInputTimer = null;
+    handleRawInputChange();
+  }, 120);
 });
 
 if (el.btnSaveLocalDeck) {
@@ -679,7 +684,6 @@ function closeGuideModal() {
 function insertBlankTemplate() {
   if (typeof window.clearActivePracticeSet === 'function') window.clearActivePracticeSet();
   if (typeof window.switchSetupSourceMode === 'function') window.switchSetupSourceMode('custom');
-  if (el.manualEditorDetails) el.manualEditorDetails.open = true;
   el.rawInput.value = BLANK_TEMPLATE_TEXT;
   handleRawInputChange();
   closeGuideModal();

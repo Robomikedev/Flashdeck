@@ -628,7 +628,6 @@ html .fb-star-btn {
   box-shadow: var(--shadow-sm);
 }
 
-.voice-settings-panel,
 .fb-settings-row {
   border-width: var(--line-width) !important;
   border-color: var(--border-color) !important;
@@ -2126,8 +2125,7 @@ button,
   .raw-textarea,
   .slide-note-input,
   .practice-sets-search,
-  html .fb-textarea,
-  html .voice-select {
+  html .fb-textarea {
     font-size: 16px;
   }
 
@@ -2981,85 +2979,32 @@ html[data-ui-style="classic"] .settings-preview-choice {
   border-width: 3.5px;
 }
 
-html .choice-row.is-wrong:not(.is-correct),
-html .choice-row.is-incorrect:not(.is-correct),
-html .choice-row.is-picked-wrong:not(.is-correct),
-html .choice-row.is-wrong-pick:not(.is-correct),
 html .choice-row.is-wrong-picked:not(.is-correct),
-html #flashView.mode-brutalist .choice-row.is-wrong:not(.is-correct),
-html #flashView.mode-brutalist .choice-row.is-incorrect:not(.is-correct),
-html #flashView.mode-brutalist .choice-row.is-picked-wrong:not(.is-correct),
-html #flashView.mode-brutalist .choice-row.is-wrong-pick:not(.is-correct),
+html .choice-row.is-wrong-picked:not(.is-correct):hover,
 html #flashView.mode-brutalist .choice-row.is-wrong-picked:not(.is-correct),
-html[data-ui-style="classic"] .choice-row.is-wrong:not(.is-correct),
-html[data-ui-style="classic"] .choice-row.is-incorrect:not(.is-correct),
-html[data-ui-style="classic"] .choice-row.is-picked-wrong:not(.is-correct),
-html[data-ui-style="classic"] .choice-row.is-wrong-pick:not(.is-correct),
-html[data-ui-style="classic"] .choice-row.is-wrong-picked:not(.is-correct),
-html .choice-row.is-wrong:not(.is-correct):hover,
-html .choice-row.is-incorrect:not(.is-correct):hover,
-html .choice-row.is-picked-wrong:not(.is-correct):hover,
-html .choice-row.is-wrong-pick:not(.is-correct):hover,
-html .choice-row.is-wrong-picked:not(.is-correct):hover {
+html[data-ui-style="classic"] .choice-row.is-wrong-picked:not(.is-correct) {
   background: #FDECEC !important;
   border: 3px solid #D63A3A !important;
   color: var(--ink-black);
   transform: none !important;
 }
 
-html .choice-row.is-wrong:not(.is-correct) .choice-letter,
-html .choice-row.is-incorrect:not(.is-correct) .choice-letter,
-html .choice-row.is-picked-wrong:not(.is-correct) .choice-letter,
-html .choice-row.is-wrong-pick:not(.is-correct) .choice-letter,
 html .choice-row.is-wrong-picked:not(.is-correct) .choice-letter {
   color: #A82020 !important;
 }
 
-html[data-theme="dark"] .choice-row.is-wrong:not(.is-correct),
-html[data-theme="dark"] .choice-row.is-incorrect:not(.is-correct),
-html[data-theme="dark"] .choice-row.is-picked-wrong:not(.is-correct),
-html[data-theme="dark"] .choice-row.is-wrong-pick:not(.is-correct),
 html[data-theme="dark"] .choice-row.is-wrong-picked:not(.is-correct),
-html[data-theme="dark"] #flashView.mode-brutalist .choice-row.is-wrong:not(.is-correct),
-html[data-theme="dark"] #flashView.mode-brutalist .choice-row.is-incorrect:not(.is-correct),
-html[data-theme="dark"] #flashView.mode-brutalist .choice-row.is-picked-wrong:not(.is-correct),
-html[data-theme="dark"] #flashView.mode-brutalist .choice-row.is-wrong-pick:not(.is-correct),
+html[data-theme="dark"] .choice-row.is-wrong-picked:not(.is-correct):hover,
 html[data-theme="dark"] #flashView.mode-brutalist .choice-row.is-wrong-picked:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-incorrect:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-picked-wrong:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong-pick:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong-picked:not(.is-correct),
-html[data-theme="dark"] .choice-row.is-wrong:not(.is-correct):hover,
-html[data-theme="dark"] .choice-row.is-incorrect:not(.is-correct):hover,
-html[data-theme="dark"] .choice-row.is-picked-wrong:not(.is-correct):hover,
-html[data-theme="dark"] .choice-row.is-wrong-pick:not(.is-correct):hover,
-html[data-theme="dark"] .choice-row.is-wrong-picked:not(.is-correct):hover {
+html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong-picked:not(.is-correct) {
   background: rgba(235, 87, 87, 0.16) !important;
   border: 3px solid #EF5A5A !important;
   color: var(--ink-black);
   transform: none !important;
 }
 
-html[data-theme="dark"] .choice-row.is-wrong:not(.is-correct) .choice-letter,
-html[data-theme="dark"] .choice-row.is-incorrect:not(.is-correct) .choice-letter,
-html[data-theme="dark"] .choice-row.is-picked-wrong:not(.is-correct) .choice-letter,
-html[data-theme="dark"] .choice-row.is-wrong-pick:not(.is-correct) .choice-letter,
 html[data-theme="dark"] .choice-row.is-wrong-picked:not(.is-correct) .choice-letter {
   color: #FF8585 !important;
-}
-
-html[data-ui-style="classic"] .choice-row.is-wrong:not(.is-correct),
-html[data-ui-style="classic"] .choice-row.is-incorrect:not(.is-correct),
-html[data-ui-style="classic"] .choice-row.is-picked-wrong:not(.is-correct),
-html[data-ui-style="classic"] .choice-row.is-wrong-pick:not(.is-correct),
-html[data-ui-style="classic"] .choice-row.is-wrong-picked:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-incorrect:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-picked-wrong:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong-pick:not(.is-correct),
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong-picked:not(.is-correct) {
-  border-width: 3.5px !important;
 }
 
 html .choice-row.is-correct,
@@ -3101,7 +3046,9 @@ html[data-theme="dark"] .direct-answer-box {
 }
 
 html[data-ui-style="classic"] .choice-row.is-correct,
-html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-correct {
+html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-correct,
+html[data-ui-style="classic"] .choice-row.is-wrong-picked:not(.is-correct),
+html[data-theme="dark"][data-ui-style="classic"] .choice-row.is-wrong-picked:not(.is-correct) {
   border-width: 3.5px !important;
 }
 

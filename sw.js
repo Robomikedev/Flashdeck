@@ -1,9 +1,37 @@
 'use strict';
 
-const CACHE_NAME = 'flashdeck-shell-v1';
+const CACHE_NAME = 'flashdeck-shell-v2';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './css/base.css',
+  './css/presentation.css',
+  './css/annotations.css',
+  './css/dark.css',
+  './css/theme.css',
+  './js/telemetry.js',
+  './js/state.js',
+  './js/media.js',
+  './js/anki.js',
+  './js/parser.js',
+  './js/player.js',
+  './js/annotations.js',
+  './sets/manifest.js',
+  './js/sets.js',
+  './js/app.js',
+  './js/mixer.js',
+  './plugins/feedback/feedback.js'
+];
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => Promise.all(
+        CORE_ASSETS.map((url) => cache.add(url).catch(() => {}))
+      ))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -43,6 +71,10 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(async () => {
+        const exact = await caches.match(req);
+        if (exact) return exact;
+        return caches.match(req, { ignoreSearch: true });
+      })
   );
 });

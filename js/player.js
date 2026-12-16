@@ -1,5 +1,15 @@
 'use strict';
 
+const IS_COARSE_TOUCH = Boolean(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+let _inkRafId = 0;
+function scheduleInkRedraw() {
+  if (_inkRafId) cancelAnimationFrame(_inkRafId);
+  _inkRafId = requestAnimationFrame(() => {
+    _inkRafId = 0;
+    resizeAndRedrawInk();
+  });
+}
+
 /* -------------------------------------------------------------------
    6. SETUP VIEW RENDERING
    ------------------------------------------------------------------- */
@@ -32,22 +42,11 @@ function renderSetupPreview() {
   el.parseStatusBadge.classList.toggle('nb-badge-muted', count === 0);
   el.parseStatusBadge.classList.toggle('nb-badge-ready', count > 0);
 
-  if (el.stepPill1 && el.stepPill2) {
-    el.stepPill1.classList.toggle('active', count === 0);
-    el.stepPill1.classList.toggle('done', count > 0);
-    el.stepPill2.classList.toggle('active', count > 0);
-  }
-
   // Contextual button states
   el.btnClearText.disabled = !hasRawText;
   if (typeof window.syncSaveLocalDeckButton === 'function') window.syncSaveLocalDeckButton();
   if (el.btnExportPdfSetup) el.btnExportPdfSetup.disabled = count === 0;
   if (el.appendToggleWrap) el.appendToggleWrap.classList.toggle('hidden', !hasRawText);
-  if (el.manualEditorBadge) {
-    el.manualEditorBadge.textContent = count > 0
-      ? `Edit (${count})`
-      : (hasRawText ? 'Has text' : 'Hidden');
-  }
 
   el.btnStartFlash.disabled = count === 0;
   el.btnStartFlash.textContent = count > 0
@@ -66,16 +65,7 @@ function renderSetupPreview() {
       el.onboardingFormatHelp.classList.toggle('hidden', !hasRawText);
     }
     if (el.detectedTitleDisplay) el.detectedTitleDisplay.textContent = state.settings.titleOverride.trim() || '\u2014';
-    if (el.detectedCountDisplay) el.detectedCountDisplay.textContent = '0';
     return;
-  }
-
-  const withAns = state.questions.filter((q) => Boolean(q.answer || q.directAnswer)).length;
-  if (el.detectedCountDisplay) el.detectedCountDisplay.textContent = String(count);
-  if (el.detectedAnsInfo) {
-    el.detectedAnsInfo.textContent = withAns === count
-      ? `question${count === 1 ? '' : 's'}`
-      : `(${withAns} with ANS)`;
   }
 
   const uniqueTitles = new Set(state.questions.map((q) => q.sectionTitle).filter(Boolean));
@@ -84,6 +74,7 @@ function renderSetupPreview() {
     : getEffectiveBannerTitle();
 
   el.previewList.innerHTML = '';
+  const frag = document.createDocumentFragment();
   state.questions.forEach((q, idx) => {
     const item = document.createElement('div');
     item.className = 'preview-item';
@@ -119,8 +110,9 @@ function renderSetupPreview() {
       startPresentation(idx);
     });
 
-    el.previewList.appendChild(item);
+    frag.appendChild(item);
   });
+  el.previewList.appendChild(frag);
 }
 
 /* -------------------------------------------------------------------
@@ -530,7 +522,7 @@ function renderCurrentSlide() {
   if (!q) return;
 
   const onMediaReady = () => {
-    if (state.isPresenting) requestAnimationFrame(() => resizeAndRedrawInk());
+    if (state.isPresenting) scheduleInkRedraw();
   };
 
   // Banner
@@ -545,6 +537,7 @@ function renderCurrentSlide() {
 
   // Choices (supports text and/or choice images)
   el.slideChoices.innerHTML = '';
+  const choicesFrag = document.createDocumentFragment();
   q.choices.forEach((choice) => {
     const row = document.createElement('div');
     row.className = 'choice-row';
@@ -575,8 +568,9 @@ function renderCurrentSlide() {
       }
     });
 
-    el.slideChoices.appendChild(row);
+    choicesFrag.appendChild(row);
   });
+  el.slideChoices.appendChild(choicesFrag);
   el.slideChoices.classList.toggle('hidden', q.choices.length === 0);
 
   // Direct Answer (for 2-column Flashcards World / Anki image & text cards)
@@ -613,7 +607,7 @@ function renderCurrentSlide() {
   el.btnToggleExp.disabled = !hasExp;
   el.btnToggleExp.textContent = (state.showExplanation && state.isRevealed) ? 'HIDE EXPLAIN' : 'EXPLAIN';
   if (el.slideHintBar) {
-    const isTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const isTouch = IS_COARSE_TOUCH;
     if (q.choices.length === 0) {
       el.slideHintBar.textContent = isTouch
         ? 'Tap Reveal Answer below to see the back of the card'
@@ -626,7 +620,7 @@ function renderCurrentSlide() {
     el.slideHintBar.classList.toggle('hidden', state.isRevealed || state.settings.showHints === false);
   }
   syncSlideNoteUI();
-  requestAnimationFrame(() => resizeAndRedrawInk());
+  scheduleInkRedraw();
 }
 
 function revealAnswer(forceState = null) {
@@ -867,7 +861,6 @@ function insertImageFilesIntoEditor(imageFiles) {
   const imgs = Array.from(imageFiles || []).filter(isStandaloneImageFile);
   if (imgs.length === 0) return;
   if (typeof window.switchSetupSourceMode === 'function') window.switchSetupSourceMode('custom');
-  if (el.manualEditorDetails) el.manualEditorDetails.open = true;
 
   const tokens = imgs.map((file) => {
     const key = mediaStore.registerBlob(file.name || 'image.png', file, true);

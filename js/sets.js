@@ -33,11 +33,35 @@
     }
   }
 
-  function saveProgressMap() {
+  let _progressSaveTimer = null;
+  let _progressDirty = false;
+
+  function flushProgressMapNow() {
+    if (_progressSaveTimer) {
+      clearTimeout(_progressSaveTimer);
+      _progressSaveTimer = null;
+    }
+    if (!_progressDirty) return;
+    _progressDirty = false;
     try {
       localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressMap));
     } catch (e) { /* ignore quota errors */ }
   }
+
+  function saveProgressMap(immediate = false) {
+    _progressDirty = true;
+    if (immediate) {
+      flushProgressMapNow();
+      return;
+    }
+    if (_progressSaveTimer) clearTimeout(_progressSaveTimer);
+    _progressSaveTimer = setTimeout(flushProgressMapNow, 350);
+  }
+
+  window.addEventListener('pagehide', flushProgressMapNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushProgressMapNow();
+  });
 
   function getSavedActiveKey() {
     try {
