@@ -2,25 +2,34 @@
 
 /* ==========================================================================
    FLASHDECK DECK MIXER (js/mixer.js)
-   Combine Official Decks + My Decks (Unofficial) and draw random or balanced
-   question sets. Zero emojis, independent scrolling panes, file:/// safe.
+   Clean, app-native 2-column Deck Mixer combining Official + My Decks.
+   Matches Flashdeck's Soft/Classic themes, dark/light palettes & controls.
    ========================================================================== */
 (function initFlashdeckMixer() {
   if (window.__FLASHDECK_MIXER_LOADED__) return;
   window.__FLASHDECK_MIXER_LOADED__ = true;
 
   const STORAGE_KEY = 'flashdeck_mixer_config_v1';
+  const PROGRESS_KEY = 'flashdeck_deck_progress_v1';
   const COUNT_PRESETS = [10, 25, 50, 75, 100, 0]; // 0 = All
 
+  const RE_LETTER_REF = /(?:\b(?:both|either|neither|choices?)\s+\(?[a-f]\)?\s*(?:and|or|&)\s*\(?[a-f]\)?\b)|(?:\(?[a-f]\)\s*(?:and|or|&)\s*\(?[a-f]\))|(?:\b[a-f]\s+(?:and|or|&)\s+[a-f]\s+above\b)|(?:^\s*(?:the\s+choices?\s+)?\(?[a-f]\)?\s*(?:and|or|&)\s*\(?[a-f]\)?\s*$)/i;
+  const RE_PIN_BOTTOM = /^\s*(?:all|none)\s+(?:of\s+)?(?:the\s+above|these|the\s+choices|the\s+mentioned|the\s+given|the\s+listed)\b/i;
+
+  const _parsedDeckCache = new Map();
+
   const mixState = {
-    catalog: [],            // [{ uid, type, title, folder, cardsCount, rawText, questions, rawRecord }]
+    catalog: [],
     selectedIds: new Set(),
-    sourceFilter: 'all',    // 'all' | 'official' | 'local'
-    count: 50,              // 0 = All
-    mode: 'random',         // 'random' | 'balanced'
+    quotas: {},               // { [uid]: number } used only in 'quota' mode
+    sourceFilter: 'all',      // 'all' | 'official' | 'local'
+    search: '',
+    count: 50,                // 0 = All
+    mode: 'random',           // 'random' | 'balanced' | 'quota'
+    shuffleChoices: true,
+    onlyUnstudied: false,
     dedupe: true,
     customTitle: '',
-    search: '',
     activeMix: false,
     lastMixSignature: ''
   };
@@ -37,9 +46,13 @@
     statDecks: null,
     statPool: null,
     statDraw: null,
+    countWrap: null,
     countChips: [],
     customCountInput: null,
+    quotaHint: null,
     modeBtns: [],
+    chkShuffleChoices: null,
+    chkUnstudied: null,
     chkDedupe: null,
     customTitleInput: null,
     footerNote: null,
@@ -51,273 +64,90 @@
   };
 
   /* ------------------------------------------------------------------------
-     1. REPORT BUTTON DOCK PLACEMENT GUARD
+     1. REPORT BUTTON DOCK GUARD & PERSISTENCE
      ------------------------------------------------------------------------ */
   function ensureReportButtonInDock() {
     const btn = document.getElementById('btnReportQuestion');
     const dock = document.querySelector('.control-dock');
     if (!btn || !dock) return;
     btn.classList.add('nb-btn', 'nb-btn-sm', 'dock-report-btn');
-    if (!dock.contains(btn)) {
-      dock.appendChild(btn);
-    }
+    if (!dock.contains(btn)) dock.appendChild(btn);
   }
 
-  /* ------------------------------------------------------------------------
-     2. PERSISTENCE
-     ------------------------------------------------------------------------ */
   function loadSavedConfig() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      if (Array.isArray(raw.selectedIds)) {
-        mixState.selectedIds = new Set(raw.selectedIds.map(String));
-      }
-      if (typeof raw.count === 'number' && Number.isFinite(raw.count) && raw.count >= 0) {
-        mixState.count = Math.floor(raw.count);
-      }
-      if (raw.mode === 'balanced' || raw.mode === 'random') {
-        mixState.mode = raw.mode;
-      }
-      if (typeof raw.dedupe === 'boolean') {
-        mixState.dedupe = raw.dedupe;
-      }
-      if (typeof raw.customTitle === 'string') {
-        mixState.customTitle = raw.customTitle;
-      }
-    } catch (_) { /* ignore storage errors */ }
+      if (Array.isArray(raw.selectedIds)) mixState.selectedIds = new Set(raw.selectedIds.map(String));
+      if (raw.quotas && typeof raw.quotas === 'object') mixState.quotas = Object.assign({}, raw.quotas);
+      if (typeof raw.count === 'number' && Number.isFinite(raw.count) && raw.count >= 0) mixState.count = Math.floor(raw.count);
+      if (raw.mode === 'random' || raw.mode === 'balanced' || raw.mode === 'quota') mixState.mode = raw.mode;
+      if (typeof raw.shuffleChoices === 'boolean') mixState.shuffleChoices = raw.shuffleChoices;
+      if (typeof raw.onlyUnstudied === 'boolean') mixState.onlyUnstudied = raw.onlyUnstudied;
+      if (typeof raw.dedupe === 'boolean') mixState.dedupe = raw.dedupe;
+      if (typeof raw.customTitle === 'string') mixState.customTitle = raw.customTitle;
+    } catch (_) {}
   }
 
   function saveConfig() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         selectedIds: Array.from(mixState.selectedIds),
+        quotas: mixState.quotas,
         count: mixState.count,
         mode: mixState.mode,
+        shuffleChoices: Boolean(mixState.shuffleChoices),
+        onlyUnstudied: Boolean(mixState.onlyUnstudied),
         dedupe: Boolean(mixState.dedupe),
         customTitle: mixState.customTitle || ''
       }));
-    } catch (_) { /* ignore quota errors */ }
+    } catch (_) {}
   }
 
   function notify(msg) {
-    if (typeof showToast === 'function') {
-      try { showToast(msg); return; } catch (_) {}
-    }
-    if (typeof window.showToast === 'function') {
-      try { window.showToast(msg); } catch (_) {}
-    }
+    if (typeof showToast === 'function') { try { showToast(msg); return; } catch (_) {} }
+    if (typeof window.showToast === 'function') { try { window.showToast(msg); } catch (_) {} }
   }
 
   /* ------------------------------------------------------------------------
-     3. PARSER BRIDGE & DECK DISCOVERY (OFFICIAL + UNOFFICIAL / MY DECKS)
+     2. PARSER BRIDGE, PROGRESS & DECK DISCOVERY
      ------------------------------------------------------------------------ */
+  function readProgressMap() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (_) { return {}; }
+  }
+
+  function getDeckProgressKey(deck) {
+    if (!deck) return '';
+    if (deck.type === 'official') return deck.path || (deck.rawRecord && deck.rawRecord.path) || '';
+    if (deck.type === 'local' && deck.rawRecord && deck.rawRecord.id) return `local:${deck.rawRecord.id}`;
+    return '';
+  }
+
   function parseDeckText(rawText) {
     const text = String(rawText || '').trim();
     if (!text) return [];
-
-    const candidates = [
-      typeof parseQuestionsText === 'function' ? parseQuestionsText : null
-    ];
-    const commonNames = [
-      'parseFlashcards',
-      'parseInputText',
-      'parseRawInput',
-      'parseRawText',
-      'parseQuestions',
-      'parseDeckText',
-      'parseTextToQuestions',
-      'parseContent',
-      'parseDeck'
-    ];
-    commonNames.forEach((fnName) => {
-      if (typeof window[fnName] === 'function' && !candidates.includes(window[fnName])) {
-        candidates.push(window[fnName]);
-      }
-    });
-
-    for (let i = 0; i < candidates.length; i++) {
-      if (typeof candidates[i] !== 'function') continue;
+    if (typeof parseQuestionsText === 'function') {
       try {
-        const res = candidates[i](text);
-        if (Array.isArray(res) && res.length > 0) return res;
-        if (res && Array.isArray(res.questions) && res.questions.length > 0) return res.questions;
-      } catch (_) { /* try next candidate */ }
+        const res = parseQuestionsText(text);
+        if (res && Array.isArray(res.questions)) return res.questions;
+        if (Array.isArray(res)) return res;
+      } catch (_) {}
     }
     return [];
   }
 
-  function getOfficialManifestArray() {
-    const direct = [
-      window.FLASHDECK_OFFICIAL_SETS,
-      window.FLASHDECK_SETS,
-      window.PRACTICE_SETS,
-      window.OFFICIAL_SETS,
-      window.OFFICIAL_DECKS,
-      typeof PRACTICE_SETS !== 'undefined' ? PRACTICE_SETS : null,
-      typeof FLASHDECK_SETS !== 'undefined' ? FLASHDECK_SETS : null
-    ];
-    for (let i = 0; i < direct.length; i++) {
-      if (Array.isArray(direct[i]) && direct[i].length > 0) return direct[i];
-    }
-    try {
-      const keys = Object.keys(window);
-      for (let i = 0; i < keys.length; i++) {
-        const val = window[keys[i]];
-        if (
-          Array.isArray(val) &&
-          val.length > 0 &&
-          val[0] &&
-          typeof val[0] === 'object' &&
-          typeof val[0].title === 'string' &&
-          typeof val[0].content === 'string'
-        ) {
-          return val;
-        }
-      }
-    } catch (_) { /* ignore */ }
-    return [];
-  }
-
-  function readAllRecordsFromIDB(dbName) {
-    return new Promise((resolve) => {
-      if (typeof indexedDB === 'undefined') { resolve([]); return; }
-      let req;
-      try {
-        req = indexedDB.open(dbName);
-      } catch (_) {
-        resolve([]);
-        return;
-      }
-      let createdFresh = false;
-      req.onupgradeneeded = () => { createdFresh = true; };
-      req.onerror = () => resolve([]);
-      req.onsuccess = () => {
-        const db = req.result;
-        if (createdFresh || !db.objectStoreNames || db.objectStoreNames.length === 0) {
-          try { db.close(); } catch (_) {}
-          if (createdFresh) {
-            try { indexedDB.deleteDatabase(dbName); } catch (_) {}
-          }
-          resolve([]);
-          return;
-        }
-        const storeNames = Array.from(db.objectStoreNames);
-        const found = [];
-        let pending = storeNames.length;
-        const finishOne = () => {
-          pending--;
-          if (pending <= 0) {
-            try { db.close(); } catch (_) {}
-            resolve(found);
-          }
-        };
-        storeNames.forEach((sName) => {
-          try {
-            const tx = db.transaction(sName, 'readonly');
-            const store = tx.objectStore(sName);
-            const g = store.getAll();
-            g.onsuccess = () => {
-              if (Array.isArray(g.result)) {
-                g.result.forEach((rec) => {
-                  if (rec && typeof rec === 'object') found.push(rec);
-                });
-              }
-              finishOne();
-            };
-            g.onerror = finishOne;
-          } catch (_) {
-            finishOne();
-          }
-        });
-      };
-    });
-  }
-
-  function looksLikeDeckRecord(rec) {
-    if (!rec || typeof rec !== 'object') return false;
-    const hasTitle = typeof rec.title === 'string' || typeof rec.name === 'string';
-    const hasContent =
-      (typeof rec.content === 'string' && rec.content.trim().length > 0) ||
-      (typeof rec.rawText === 'string' && rec.rawText.trim().length > 0) ||
-      (typeof rec.text === 'string' && rec.text.trim().length > 0) ||
-      (Array.isArray(rec.questions) && rec.questions.length > 0) ||
-      (Array.isArray(rec.cards) && rec.cards.length > 0);
-    return hasTitle && hasContent;
-  }
-
-  async function discoverUnofficialDecks() {
-    const records = [];
-    const seenIds = new Set();
-
-    const addRecord = (rec) => {
-      if (!looksLikeDeckRecord(rec)) return;
-      const id = String(rec.id || rec.deckId || rec.key || (rec.title || rec.name));
-      if (seenIds.has(id)) return;
-      seenIds.add(id);
-      records.push(rec);
-    };
-
-    const memCandidates = [
-      typeof window.getLocalDecks === 'function' ? window.getLocalDecks : null,
-      typeof window.getAllLocalDecks === 'function' ? window.getAllLocalDecks : null,
-      typeof window.loadLocalDecks === 'function' ? window.loadLocalDecks : null
-    ];
-    for (let i = 0; i < memCandidates.length; i++) {
-      if (!memCandidates[i]) continue;
-      try {
-        const res = await memCandidates[i]();
-        if (Array.isArray(res)) res.forEach(addRecord);
-      } catch (_) { /* ignore */ }
-    }
-
-    const dbNames = new Set(['flashdeck_local_decks_db_v1']);
-    if (typeof indexedDB !== 'undefined' && typeof indexedDB.databases === 'function') {
-      try {
-        const dbs = await indexedDB.databases();
-        if (Array.isArray(dbs)) {
-          dbs.forEach((info) => {
-            if (info && info.name && /flashdeck.*deck|local.*deck|my.*deck/i.test(info.name)) {
-              dbNames.add(info.name);
-            }
-          });
-        }
-      } catch (_) { /* ignore */ }
-    }
-
-    for (const dbName of dbNames) {
-      const idbRecs = await readAllRecordsFromIDB(dbName);
-      idbRecs.forEach(addRecord);
-    }
-
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k || !/flashdeck.*(local|custom|user|my).*deck/i.test(k)) continue;
-        const val = localStorage.getItem(k);
-        if (!val || (val[0] !== '[' && val[0] !== '{')) continue;
-        try {
-          const parsed = JSON.parse(val);
-          if (Array.isArray(parsed)) parsed.forEach(addRecord);
-          else if (parsed && Array.isArray(parsed.decks)) parsed.decks.forEach(addRecord);
-          else if (parsed && typeof parsed === 'object') Object.values(parsed).forEach(addRecord);
-        } catch (_) { /* ignore */ }
-      }
-    } catch (_) { /* ignore */ }
-
-    return records;
-  }
-
-  const _parsedDeckCache = new Map();
-
-  function getCachedParsedQuestions(uid, rawText, preParsed) {
-    if (Array.isArray(preParsed) && preParsed.length > 0) return preParsed;
-    const text = String(rawText || '');
+  function getCachedQuestions(deck) {
+    if (!deck) return [];
+    if (Array.isArray(deck.questions) && deck.questions.length > 0) return deck.questions;
+    const text = String(deck.rawText || '');
     if (!text.trim()) return [];
     const sig = `${text.length}:${text.slice(0, 80)}:${text.slice(-80)}`;
-    const hit = _parsedDeckCache.get(uid);
+    const hit = _parsedDeckCache.get(deck.uid);
     if (hit && hit.sig === sig) return hit.qs;
     const qs = parseDeckText(text);
-    _parsedDeckCache.set(uid, { sig, qs });
+    _parsedDeckCache.set(deck.uid, { sig, qs });
     return qs;
   }
 
@@ -332,15 +162,82 @@
     const qMatches = text.match(/^\s*\d+[\.\)]\s+\S/gm);
     if (qMatches && qMatches.length > 0) return qMatches.length;
     const ansMatches = text.match(/^\s*ANS(?:WER)?\s*:/gim);
-    if (ansMatches && ansMatches.length > 0) return ansMatches.length;
-    return 0;
+    return ansMatches ? ansMatches.length : 0;
+  }
+
+  function getOfficialManifestArray() {
+    const direct = [window.FLASHDECK_SETS, window.FLASHDECK_OFFICIAL_SETS, window.PRACTICE_SETS, typeof FLASHDECK_SETS !== 'undefined' ? FLASHDECK_SETS : null];
+    for (let i = 0; i < direct.length; i++) {
+      if (Array.isArray(direct[i]) && direct[i].length > 0) return direct[i];
+    }
+    return [];
+  }
+
+  function readAllRecordsFromIDB(dbName) {
+    return new Promise((resolve) => {
+      if (typeof indexedDB === 'undefined') { resolve([]); return; }
+      let done = false;
+      const finish = (arr) => { if (!done) { done = true; resolve(arr); } };
+      try {
+        const req = indexedDB.open(dbName);
+        req.onerror = () => finish([]);
+        req.onblocked = () => finish([]);
+        req.onupgradeneeded = () => { try { if (req.transaction) req.transaction.abort(); } catch (_) {} finish([]); };
+        req.onsuccess = () => {
+          const db = req.result;
+          const storeNames = Array.from(db.objectStoreNames || []);
+          if (storeNames.length === 0) { try { db.close(); } catch (_) {} finish([]); return; }
+          const collected = [];
+          let pending = storeNames.length;
+          storeNames.forEach((storeName) => {
+            try {
+              const tx = db.transaction(storeName, 'readonly');
+              const getAllReq = tx.objectStore(storeName).getAll();
+              getAllReq.onsuccess = () => {
+                if (Array.isArray(getAllReq.result)) collected.push(...getAllReq.result);
+                if (--pending === 0) { try { db.close(); } catch (_) {} finish(collected); }
+              };
+              getAllReq.onerror = () => { if (--pending === 0) { try { db.close(); } catch (_) {} finish(collected); } };
+            } catch (_) { if (--pending === 0) { try { db.close(); } catch (_) {} finish(collected); } }
+          });
+        };
+      } catch (_) { finish([]); }
+    });
+  }
+
+  function looksLikeDeckRecord(rec) {
+    if (!rec || typeof rec !== 'object') return false;
+    const hasTitle = typeof rec.title === 'string' || typeof rec.name === 'string';
+    const hasBody = (typeof rec.content === 'string' && rec.content.trim().length > 0)
+      || (typeof rec.rawText === 'string' && rec.rawText.trim().length > 0)
+      || (typeof rec.text === 'string' && rec.text.trim().length > 0)
+      || (Array.isArray(rec.questions) && rec.questions.length > 0)
+      || (Array.isArray(rec.cards) && rec.cards.length > 0);
+    return hasTitle && hasBody;
+  }
+
+  async function discoverUnofficialDecks() {
+    const seen = new Set();
+    const records = [];
+    const addRecord = (rec) => {
+      if (!looksLikeDeckRecord(rec)) return;
+      const sig = String(rec.id || rec.deckId || `${rec.title || rec.name}::${String(rec.content || rec.rawText || '').slice(0, 64)}`);
+      if (seen.has(sig)) return;
+      seen.add(sig);
+      records.push(rec);
+    };
+    const idbRecs = await readAllRecordsFromIDB('flashdeck_local_decks_db_v1');
+    idbRecs.forEach(addRecord);
+    try {
+      const fb = JSON.parse(localStorage.getItem('flashdeck_local_decks_fallback_v1') || '[]');
+      if (Array.isArray(fb)) fb.forEach(addRecord);
+    } catch (_) {}
+    return records;
   }
 
   async function refreshDeckCatalog() {
     const catalog = [];
-
-    const officialRaw = getOfficialManifestArray();
-    officialRaw.forEach((item, idx) => {
+    getOfficialManifestArray().forEach((item, idx) => {
       const id = String(item.id || `off_${idx}`);
       const folder = String(item.folderPath || (Array.isArray(item.folders) ? item.folders.join(' / ') : '') || 'Official Decks').trim();
       const rawText = String(item.content || '');
@@ -349,6 +246,7 @@
         type: 'official',
         title: String(item.title || item.file || `Official Deck ${idx + 1}`),
         folder: folder || 'Official Decks',
+        path: String(item.path || ''),
         cardsCount: countEstimate(item, rawText),
         rawText,
         questions: null,
@@ -367,6 +265,7 @@
         type: 'local',
         title: String(item.title || item.name || `My Deck ${idx + 1}`),
         folder: folder || 'My Decks',
+        path: `local:${id}`,
         cardsCount: countEstimate(item, rawText),
         rawText,
         questions: preParsed,
@@ -377,8 +276,7 @@
     const rawInputEl = document.getElementById('rawInput');
     if (rawInputEl && rawInputEl.value && rawInputEl.value.trim().length > 0) {
       const draftText = rawInputEl.value.trim();
-      const alreadyExists = catalog.some((d) => d.rawText && d.rawText.trim() === draftText);
-      if (!alreadyExists) {
+      if (!catalog.some((d) => d.rawText && d.rawText.trim() === draftText)) {
         const draftQs = parseDeckText(draftText);
         if (draftQs.length > 0) {
           const draftTitle = (typeof state !== 'undefined' && state.parsedTitle && !mixState.activeMix)
@@ -389,6 +287,7 @@
             type: 'local',
             title: draftTitle,
             folder: 'Current Draft',
+            path: '',
             cardsCount: draftQs.length,
             rawText: draftText,
             questions: draftQs,
@@ -399,12 +298,8 @@
     }
 
     mixState.catalog = catalog;
-
     const validIds = new Set(catalog.map((d) => d.uid));
-    Array.from(mixState.selectedIds).forEach((id) => {
-      if (!validIds.has(id)) mixState.selectedIds.delete(id);
-    });
-
+    Array.from(mixState.selectedIds).forEach((id) => { if (!validIds.has(id)) mixState.selectedIds.delete(id); });
     return catalog;
   }
 
@@ -412,33 +307,26 @@
     if (!rawRecord || typeof mediaStore === 'undefined') return;
     const mediaBag = rawRecord.media || rawRecord.blobs || rawRecord.images;
     if (!mediaBag) return;
-
     const putBlob = async (key, val) => {
       if (!key || !val) return;
       try {
-        if (typeof mediaStore.put === 'function') await mediaStore.put(key, val);
-        else if (typeof mediaStore.set === 'function') await mediaStore.set(key, val);
-        else if (typeof mediaStore.registerBlob === 'function') await mediaStore.registerBlob(key, val);
-      } catch (_) { /* ignore */ }
+        if (typeof mediaStore.registerBlob === 'function') await mediaStore.registerBlob(key, val, false);
+        else if (typeof mediaStore.put === 'function') await mediaStore.put(key, val);
+      } catch (_) {}
     };
-
     if (Array.isArray(mediaBag)) {
       for (let i = 0; i < mediaBag.length; i++) {
-        const entry = mediaBag[i];
-        if (entry && (entry.key || entry.name)) {
-          await putBlob(entry.key || entry.name, entry.blob || entry.data || entry.url);
-        }
+        const e = mediaBag[i];
+        if (e && (e.key || e.name)) await putBlob(e.key || e.name, e.blob || e.data || e.url);
       }
     } else if (typeof mediaBag === 'object') {
       const keys = Object.keys(mediaBag);
-      for (let i = 0; i < keys.length; i++) {
-        await putBlob(keys[i], mediaBag[keys[i]]);
-      }
+      for (let i = 0; i < keys.length; i++) await putBlob(keys[i], mediaBag[keys[i]]);
     }
   }
 
   /* ------------------------------------------------------------------------
-     4. RANDOM & BALANCED SAMPLING ENGINE
+     3. SAMPLING ENGINE (RANDOM, EQUAL SPLIT, PER-DECK + SMART CHOICE SHUFFLE)
      ------------------------------------------------------------------------ */
   function fyShuffle(arr) {
     const copy = arr.slice();
@@ -460,17 +348,52 @@
       .toLowerCase();
   }
 
-  function cloneCard(q, deckItem, seqIndex) {
-    const copy = Object.assign({}, q);
-    if (Array.isArray(q.choices)) {
-      copy.choices = q.choices.map((c) => Object.assign({}, c));
+  function getQuotaForDeck(deck) {
+    const raw = mixState.quotas[deck.uid];
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
+      return Math.min(deck.cardsCount || 5000, Math.floor(raw));
     }
+    return Math.min(10, deck.cardsCount || 10);
+  }
+
+  function cloneAndPrepareCard(q, deckItem, seqIndex, finalBannerTitle) {
+    const origChoices = Array.isArray(q._origChoices) ? q._origChoices : (Array.isArray(q.choices) ? q.choices : []);
+    const origAnswer = q._origAnswer !== undefined ? q._origAnswer : q.answer;
+
+    const copy = Object.assign({}, q);
+    copy._origChoices = origChoices.map((c) => Object.assign({}, c));
+    copy._origAnswer = origAnswer;
     copy.originalNumber = seqIndex;
     copy.number = seqIndex;
-    const customBanner = (mixState.customTitle || '').trim();
-    copy.sectionTitle = customBanner || q.sectionTitle || deckItem.title;
+    copy.sectionTitle = (mixState.customTitle || '').trim() || q.sectionTitle || deckItem.title || finalBannerTitle;
     copy._mixSourceTitle = deckItem.title;
     copy._mixSourceType = deckItem.type;
+
+    let finalChoices = origChoices.map((c) => Object.assign({}, c));
+    let finalAnswer = origAnswer;
+
+    if (mixState.shuffleChoices && origChoices.length >= 2) {
+      if (!origChoices.some((c) => RE_LETTER_REF.test(String(c.text || '')))) {
+        const movable = [];
+        const pinned = [];
+        origChoices.forEach((c) => {
+          if (RE_PIN_BOTTOM.test(String(c.text || ''))) pinned.push(Object.assign({}, c));
+          else movable.push(Object.assign({}, c));
+        });
+        if (movable.length >= 2) {
+          const ordered = [...fyShuffle(movable), ...pinned];
+          const slots = origChoices.map((c, idx) => c.letter || String.fromCharCode(65 + idx));
+          finalChoices = ordered.map((c, idx) => {
+            const newLetter = slots[idx] || String.fromCharCode(65 + idx);
+            if (origAnswer && c.letter === origAnswer) finalAnswer = newLetter;
+            return Object.assign({}, c, { letter: newLetter, _origLetter: c.letter });
+          });
+        }
+      }
+    }
+
+    copy.choices = finalChoices;
+    copy.answer = finalAnswer;
     return copy;
   }
 
@@ -478,6 +401,7 @@
     const chosenDecks = mixState.catalog.filter((d) => mixState.selectedIds.has(d.uid));
     if (chosenDecks.length === 0) return { questions: [], decksUsed: 0, totalPool: 0 };
 
+    const progressMap = readProgressMap();
     const seenKeys = new Set();
     const deckPools = [];
 
@@ -485,14 +409,21 @@
       const deck = chosenDecks[i];
       await hydrateDeckMediaIfAny(deck.rawRecord);
 
-      const qs = getCachedParsedQuestions(deck.uid, deck.rawText, deck.questions);
+      const qs = getCachedQuestions(deck);
+      if (!qs || qs.length === 0) continue;
 
-      if (!Array.isArray(qs) || qs.length === 0) continue;
+      const pKey = getDeckProgressKey(deck);
+      const rec = pKey ? progressMap[pKey] : null;
+      const studiedSet = new Set(rec && Array.isArray(rec.studied) ? rec.studied : []);
 
       const filtered = [];
       for (let j = 0; j < qs.length; j++) {
         const q = qs[j];
         if (!q) continue;
+        if (mixState.onlyUnstudied) {
+          const cardKey = q.noteId || `idx_${q.originalNumber}`;
+          if (studiedSet.has(cardKey)) continue;
+        }
         if (mixState.dedupe) {
           const key = normalizeQuestionKey(q);
           if (key && seenKeys.has(key)) continue;
@@ -500,99 +431,95 @@
         }
         filtered.push({ q, deck });
       }
-
-      if (filtered.length > 0) deckPools.push(filtered);
+      if (filtered.length > 0) deckPools.push({ deck, entries: filtered });
     }
 
-    const totalPool = deckPools.reduce((sum, p) => sum + p.length, 0);
+    const totalPool = deckPools.reduce((sum, p) => sum + p.entries.length, 0);
     if (totalPool === 0) return { questions: [], decksUsed: 0, totalPool: 0 };
-
-    const limit = (!mixState.count || mixState.count <= 0)
-      ? totalPool
-      : Math.min(mixState.count, totalPool);
 
     let picked = [];
 
-    if (mixState.mode === 'balanced' && deckPools.length > 1) {
-      const shuffledDecks = fyShuffle(deckPools.map((p) => fyShuffle(p)));
-      const cursors = new Array(shuffledDecks.length).fill(0);
-      while (picked.length < limit) {
-        let progressed = false;
-        for (let d = 0; d < shuffledDecks.length && picked.length < limit; d++) {
-          if (cursors[d] < shuffledDecks[d].length) {
-            picked.push(shuffledDecks[d][cursors[d]++]);
-            progressed = true;
-          }
-        }
-        if (!progressed) break;
-      }
+    if (mixState.mode === 'quota') {
+      deckPools.forEach((p) => {
+        const want = Math.min(getQuotaForDeck(p.deck), p.entries.length);
+        if (want > 0) picked.push(...fyShuffle(p.entries).slice(0, want));
+      });
       picked = fyShuffle(picked);
     } else {
-      const flat = [];
-      deckPools.forEach((p) => {
-        for (let k = 0; k < p.length; k++) flat.push(p[k]);
-      });
-      picked = fyShuffle(flat).slice(0, limit);
+      const limit = (!mixState.count || mixState.count <= 0) ? totalPool : Math.min(mixState.count, totalPool);
+      if (mixState.mode === 'balanced' && deckPools.length > 1) {
+        const shuffledDecks = fyShuffle(deckPools.map((p) => fyShuffle(p.entries)));
+        const cursors = new Array(shuffledDecks.length).fill(0);
+        while (picked.length < limit) {
+          let progressed = false;
+          for (let d = 0; d < shuffledDecks.length && picked.length < limit; d++) {
+            if (cursors[d] < shuffledDecks[d].length) {
+              picked.push(shuffledDecks[d][cursors[d]++]);
+              progressed = true;
+            }
+          }
+          if (!progressed) break;
+        }
+        picked = fyShuffle(picked);
+      } else {
+        const flat = [];
+        deckPools.forEach((p) => p.entries.forEach((e) => flat.push(e)));
+        picked = fyShuffle(flat).slice(0, limit);
+      }
     }
 
-    const questions = picked.map((entry, idx) => cloneCard(entry.q, entry.deck, idx + 1));
-    return { questions, decksUsed: deckPools.length, totalPool };
+    const decksUsed = new Set(picked.map((e) => e.deck.uid)).size;
+    const defaultTitle = decksUsed === 1 && picked[0]
+      ? `Random ${picked.length} \u2014 ${picked[0].deck.title}`
+      : `Mixed Practice (${picked.length} Qs / ${decksUsed} Decks)`;
+    const finalTitle = (mixState.customTitle || '').trim() || defaultTitle;
+
+    const questions = picked.map((entry, idx) => cloneAndPrepareCard(entry.q, entry.deck, idx + 1, finalTitle));
+    return { questions, decksUsed, totalPool, title: finalTitle };
   }
 
   async function applyMixToFlashdeck(autoStart) {
-    if (mixState.catalog.length === 0) {
-      await refreshDeckCatalog();
-    }
-    const { questions, decksUsed, totalPool } = await buildSampledQuestions();
+    if (mixState.catalog.length === 0) await refreshDeckCatalog();
+    const { questions, decksUsed, totalPool, title } = await buildSampledQuestions();
     if (questions.length === 0) {
-      notify('Select at least one deck with questions first.');
+      notify(mixState.onlyUnstudied
+        ? 'No unstudied questions left in the selected decks.'
+        : 'Select at least one deck with questions first.');
       return false;
     }
 
     saveConfig();
 
-    const defaultTitle = decksUsed === 1
-      ? `Random ${questions.length} - ${questions[0]._mixSourceTitle}`
-      : `Mixed Practice (${questions.length} Qs / ${decksUsed} Decks)`;
-
-    const finalTitle = (mixState.customTitle || '').trim() || defaultTitle;
-
     if (typeof state !== 'undefined') {
       state.activeOfficialDeck = null;
       if ('activeLocalDeck' in state) state.activeLocalDeck = null;
-      state.parsedTitle = finalTitle;
+      state.parsedTitle = title;
       state.questions = questions;
+      state.examViewManaged = true;
     }
 
     mixState.activeMix = true;
-    mixState.lastMixSignature = `${finalTitle}::${questions.length}`;
+    mixState.lastMixSignature = `${title}::${questions.length}`;
 
     if (typeof applySettingsToUI === 'function') applySettingsToUI();
     if (typeof renderSetupPreview === 'function') renderSetupPreview();
     syncStep2MixControls();
-
     closeMixerModal();
 
-    const clippedNote = (mixState.count > 0 && totalPool < mixState.count)
-      ? ` (all ${totalPool} unique available)`
+    const clippedNote = (mixState.mode !== 'quota' && mixState.count > 0 && totalPool < mixState.count)
+      ? ` (all ${totalPool} available)`
       : '';
-    notify(`Loaded ${questions.length} random questions from ${decksUsed} deck${decksUsed === 1 ? '' : 's'}${clippedNote}`);
+    notify(`Loaded ${questions.length} questions from ${decksUsed} deck${decksUsed === 1 ? '' : 's'}${clippedNote}.`);
 
-    if (autoStart && typeof startPresentation === 'function') {
-      startPresentation(0);
-    }
+    if (autoStart && typeof startPresentation === 'function') startPresentation(0);
     return true;
   }
 
   /* ------------------------------------------------------------------------
-     5. UI STATE & IN-PLACE SELECTION UPDATES (ZERO SCROLL JUMP)
+     4. UI HELPERS & ZERO-SCROLL-JUMP RENDERING
      ------------------------------------------------------------------------ */
   function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   function getVisibleCatalog() {
@@ -606,208 +533,199 @@
   }
 
   function getSelectedStats() {
+    const progressMap = readProgressMap();
     let decks = 0;
-    let totalCards = 0;
-    let offCount = 0;
-    let locCount = 0;
+    let totalPool = 0;
+    let quotaDraw = 0;
+
     mixState.catalog.forEach((d) => {
-      if (mixState.selectedIds.has(d.uid)) {
-        decks++;
-        totalCards += Math.max(0, Number(d.cardsCount) || 0);
-        if (d.type === 'official') offCount++;
-        else locCount++;
+      if (!mixState.selectedIds.has(d.uid)) return;
+      decks++;
+      let avail = Math.max(0, Number(d.cardsCount) || 0);
+      if (mixState.onlyUnstudied) {
+        const pKey = getDeckProgressKey(d);
+        const rec = pKey ? progressMap[pKey] : null;
+        const studied = rec && Array.isArray(rec.studied) ? rec.studied.length : 0;
+        avail = Math.max(0, avail - studied);
       }
+      totalPool += avail;
+      quotaDraw += Math.min(getQuotaForDeck(d), avail);
     });
-    return { decks, totalCards, offCount, locCount };
-  }
 
-  function syncFilterTabs() {
-    const offTotal = mixState.catalog.filter((d) => d.type === 'official').length;
-    const locTotal = mixState.catalog.filter((d) => d.type === 'local').length;
-    const allTotal = mixState.catalog.length;
+    const drawCount = mixState.mode === 'quota'
+      ? quotaDraw
+      : (totalPool === 0 ? 0 : (mixState.count === 0 ? totalPool : Math.min(mixState.count, totalPool)));
 
-    ui.filterBtns.forEach((btn) => {
-      const f = btn.dataset.mixFilter;
-      btn.classList.toggle('active', f === mixState.sourceFilter);
-      if (f === 'all') btn.textContent = `All (${allTotal})`;
-      else if (f === 'official') btn.textContent = `Official (${offTotal})`;
-      else if (f === 'local') btn.textContent = `My Decks (${locTotal})`;
-    });
+    return { decks, totalPool, drawCount };
   }
 
   function updateSummaryAndControls() {
-    const { decks, totalCards, offCount, locCount } = getSelectedStats();
-    const target = (!mixState.count || mixState.count <= 0)
-      ? totalCards
-      : Math.min(mixState.count, totalCards);
+    if (!ui.modal) return;
+    const { decks, totalPool, drawCount } = getSelectedStats();
+    const isQuota = mixState.mode === 'quota';
 
     if (ui.statDecks) ui.statDecks.textContent = String(decks);
-    if (ui.statPool) ui.statPool.textContent = String(totalCards);
-    if (ui.statDraw) ui.statDraw.textContent = String(target);
+    if (ui.statPool) ui.statPool.textContent = String(totalPool);
+    if (ui.statDraw) ui.statDraw.textContent = String(drawCount);
 
-    const disabled = decks === 0 || totalCards === 0;
-    if (ui.btnLoadPreview) ui.btnLoadPreview.disabled = disabled;
-    if (ui.btnStartMix) {
-      ui.btnStartMix.disabled = disabled;
-      ui.btnStartMix.textContent = disabled ? 'START MIX' : `START MIX (${target})`;
-    }
+    ui.filterBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.mixFilter === mixState.sourceFilter));
+    ui.modeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.mixMode === mixState.mode));
 
-    if (ui.footerNote) {
-      if (disabled) {
-        ui.footerNote.textContent = 'Check one or more decks on the left to build a random set.';
-      } else {
-        const parts = [];
-        if (offCount > 0) parts.push(`${offCount} Official`);
-        if (locCount > 0) parts.push(`${locCount} My Deck${locCount === 1 ? '' : 's'}`);
-        ui.footerNote.textContent = `Drawing ${target} from ${totalCards} cards (${parts.join(' + ')})`;
-      }
-    }
+    if (ui.countWrap) ui.countWrap.classList.toggle('hidden', isQuota);
+    if (ui.quotaHint) ui.quotaHint.classList.toggle('hidden', !isQuota);
 
     ui.countChips.forEach((chip) => {
       chip.classList.toggle('active', Number(chip.dataset.mixCount) === mixState.count);
     });
+
     if (ui.customCountInput && document.activeElement !== ui.customCountInput) {
       ui.customCountInput.value = mixState.count > 0 ? String(mixState.count) : '';
     }
-    ui.modeBtns.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.mixMode === mixState.mode);
-    });
+    if (ui.chkShuffleChoices) ui.chkShuffleChoices.checked = Boolean(mixState.shuffleChoices);
+    if (ui.chkUnstudied) ui.chkUnstudied.checked = Boolean(mixState.onlyUnstudied);
     if (ui.chkDedupe) ui.chkDedupe.checked = Boolean(mixState.dedupe);
     if (ui.customTitleInput && document.activeElement !== ui.customTitleInput) {
       ui.customTitleInput.value = mixState.customTitle || '';
     }
-  }
 
-  function syncFolderAndRowStatesInPlace() {
-    if (!ui.deckListScroll) return;
-    ui.deckListScroll.querySelectorAll('.mixer-deck-row').forEach((row) => {
-      const uid = row.dataset.deckUid;
-      const checked = mixState.selectedIds.has(uid);
-      row.classList.toggle('is-selected', checked);
-      const chk = row.querySelector('.mixer-deck-chk');
-      if (chk && chk.checked !== checked) chk.checked = checked;
-    });
+    const canStart = decks > 0 && drawCount > 0;
+    if (ui.btnLoadPreview) ui.btnLoadPreview.disabled = !canStart;
+    if (ui.btnStartMix) {
+      ui.btnStartMix.disabled = !canStart;
+      ui.btnStartMix.textContent = canStart ? `START MIX (${drawCount})` : 'START MIX';
+    }
 
-    ui.deckListScroll.querySelectorAll('.mixer-folder-block').forEach((block) => {
-      const rows = Array.from(block.querySelectorAll('.mixer-deck-row'));
-      const total = rows.length;
-      let sel = 0;
-      rows.forEach((r) => {
-        if (mixState.selectedIds.has(r.dataset.deckUid)) sel++;
-      });
-      const fChk = block.querySelector('.mixer-folder-chk');
-      if (fChk) {
-        fChk.checked = total > 0 && sel === total;
-        fChk.indeterminate = sel > 0 && sel < total;
-      }
-      const fCount = block.querySelector('.mixer-folder-sel');
-      if (fCount) fCount.textContent = `${sel}/${total}`;
-    });
-
-    updateSummaryAndControls();
-  }
-
-  function renderDeckList() {
-    if (!ui.deckListScroll) return;
-    syncFilterTabs();
-    ui.deckListScroll.innerHTML = '';
-
-    const visible = getVisibleCatalog();
-    if (visible.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'mixer-empty-state';
-      if (mixState.search.trim()) {
-        empty.textContent = 'No decks match your search.';
-      } else if (mixState.sourceFilter === 'local') {
-        empty.textContent = 'No saved My Decks yet. Save a deck in Step 1 or paste questions in Add / Paste to include it here.';
+    if (ui.footerNote) {
+      if (decks === 0) {
+        ui.footerNote.textContent = 'Check one or more decks on the left to build a mix.';
+      } else if (drawCount === 0) {
+        ui.footerNote.textContent = mixState.onlyUnstudied
+          ? '0 unstudied questions left in selected decks.'
+          : 'Set at least 1 question to start.';
       } else {
-        empty.textContent = 'No decks available to mix.';
+        const modeLabel = mixState.mode === 'balanced' ? 'Equal split' : (mixState.mode === 'quota' ? 'Per-deck counts' : 'Random pool');
+        ui.footerNote.textContent = `${modeLabel} \u00B7 ${drawCount} of ${totalPool} questions across ${decks} deck${decks === 1 ? '' : 's'}`;
       }
-      ui.deckListScroll.appendChild(empty);
+    }
+  }
+
+  function renderDeckList(preserveScroll) {
+    if (!ui.deckListScroll) return;
+    const prevTop = preserveScroll ? ui.deckListScroll.scrollTop : 0;
+    const visible = getVisibleCatalog();
+    const progressMap = readProgressMap();
+    const isQuota = mixState.mode === 'quota';
+
+    if (visible.length === 0) {
+      ui.deckListScroll.innerHTML = '<div class="mixer-empty-state">No decks match your filter.</div>';
       updateSummaryAndControls();
       return;
     }
 
-    const groups = [];
-    const groupMap = new Map();
-    visible.forEach((deck) => {
-      const key = `${deck.type}::${deck.folder}`;
-      if (!groupMap.has(key)) {
-        const entry = { key, type: deck.type, folder: deck.folder, decks: [] };
-        groupMap.set(key, entry);
-        groups.push(entry);
-      }
-      groupMap.get(key).decks.push(deck);
+    const groups = new Map();
+    visible.forEach((d) => {
+      const key = `${d.type}::${d.folder}`;
+      if (!groups.has(key)) groups.set(key, { key, type: d.type, folder: d.folder, items: [] });
+      groups.get(key).items.push(d);
     });
 
-    groups.forEach((group) => {
-      const block = document.createElement('div');
-      block.className = 'mixer-folder-block';
+    const parts = [];
+    groups.forEach((grp) => {
+      const totalCards = grp.items.reduce((s, d) => s + (d.cardsCount || 0), 0);
+      const selCount = grp.items.filter((d) => mixState.selectedIds.has(d.uid)).length;
+      const allSel = selCount === grp.items.length && grp.items.length > 0;
+      const isLocal = grp.type === 'local';
 
-      const selectedInGroup = group.decks.filter((d) => mixState.selectedIds.has(d.uid)).length;
-      const groupCards = group.decks.reduce((s, d) => s + (d.cardsCount || 0), 0);
-      const sourceTag = group.type === 'official' ? 'Official' : 'My Deck';
+      parts.push(`
+        <div class="mixer-folder-block" data-folder-key="${escapeHtml(grp.key)}">
+          <label class="mixer-folder-head">
+            <span class="mixer-folder-left">
+              <input type="checkbox" class="nb-checkbox nb-checkbox-sm" data-action="toggle-folder" ${allSel ? 'checked' : ''} />
+              <span class="mixer-folder-name">${escapeHtml(grp.folder)}</span>
+              <span class="mixer-source-tag ${isLocal ? 'is-local' : ''}">${isLocal ? 'My Decks' : 'Official'}</span>
+            </span>
+            <span class="mixer-folder-meta" data-folder-meta>${selCount}/${grp.items.length} &middot; ${totalCards} Qs</span>
+          </label>
+          <div class="mixer-deck-rows">
+            ${grp.items.map((d) => {
+              const checked = mixState.selectedIds.has(d.uid);
+              const pKey = getDeckProgressKey(d);
+              const rec = pKey ? progressMap[pKey] : null;
+              const studied = rec && Array.isArray(rec.studied) ? rec.studied.length : 0;
+              const quotaVal = getQuotaForDeck(d);
+              return `
+                <div class="mixer-deck-row ${checked ? 'is-selected' : ''}" data-uid="${escapeHtml(d.uid)}">
+                  <label class="mixer-deck-left">
+                    <input type="checkbox" class="nb-checkbox nb-checkbox-sm" data-action="toggle-deck" ${checked ? 'checked' : ''} />
+                    <span class="mixer-deck-title">${escapeHtml(d.title)}</span>
+                  </label>
+                  <div class="mixer-deck-right">
+                    ${studied > 0 ? `<span class="mixer-deck-prog" title="Studied">${studied}/${d.cardsCount}</span>` : ''}
+                    ${isQuota && checked
+                      ? `<span class="mixer-quota-box"><input type="number" class="nb-input mixer-quota-input" data-action="set-quota" data-uid="${escapeHtml(d.uid)}" min="0" max="${d.cardsCount}" value="${quotaVal}" /><span>/${d.cardsCount}</span></span>`
+                      : `<span class="mixer-deck-badge">${d.cardsCount} Qs</span>`}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`);
+    });
 
-      const head = document.createElement('label');
-      head.className = 'mixer-folder-head';
-      head.innerHTML = `
-        <span class="mixer-folder-left">
-          <input type="checkbox" class="nb-checkbox nb-checkbox-sm mixer-folder-chk" />
-          <span class="mixer-folder-name">${escapeHtml(group.folder)}</span>
-          <span class="mixer-source-tag is-${group.type}">${sourceTag}</span>
-        </span>
-        <span class="mixer-folder-meta"><span class="mixer-folder-sel">${selectedInGroup}/${group.decks.length}</span> &middot; ${groupCards} Qs</span>
-      `;
-      const fChk = head.querySelector('.mixer-folder-chk');
-      fChk.checked = selectedInGroup === group.decks.length && group.decks.length > 0;
-      fChk.indeterminate = selectedInGroup > 0 && selectedInGroup < group.decks.length;
-      fChk.addEventListener('change', () => {
-        if (fChk.checked) {
-          group.decks.forEach((d) => mixState.selectedIds.add(d.uid));
-        } else {
-          group.decks.forEach((d) => mixState.selectedIds.delete(d.uid));
-        }
-        saveConfig();
-        syncFolderAndRowStatesInPlace();
-      });
-      block.appendChild(head);
+    ui.deckListScroll.innerHTML = parts.join('');
+    ui.deckListScroll.querySelectorAll('.mixer-folder-block').forEach((fb) => {
+      const grp = groups.get(fb.dataset.folderKey);
+      if (!grp) return;
+      const selCount = grp.items.filter((d) => mixState.selectedIds.has(d.uid)).length;
+      const fcb = fb.querySelector('input[data-action="toggle-folder"]');
+      if (fcb) fcb.indeterminate = selCount > 0 && selCount < grp.items.length;
+    });
 
-      const list = document.createElement('div');
-      list.className = 'mixer-deck-rows';
+    if (preserveScroll) ui.deckListScroll.scrollTop = prevTop;
+    updateSummaryAndControls();
+  }
 
-      group.decks.forEach((deck) => {
-        const checked = mixState.selectedIds.has(deck.uid);
-        const row = document.createElement('label');
-        row.className = `mixer-deck-row${checked ? ' is-selected' : ''}`;
-        row.dataset.deckUid = deck.uid;
-        row.innerHTML = `
-          <span class="mixer-deck-left">
-            <input type="checkbox" class="nb-checkbox nb-checkbox-sm mixer-deck-chk" ${checked ? 'checked' : ''} />
-            <span class="mixer-deck-title">${escapeHtml(deck.title)}</span>
-          </span>
-          <span class="mixer-deck-badge">${deck.cardsCount} Qs</span>
-        `;
-        const chk = row.querySelector('.mixer-deck-chk');
-        chk.addEventListener('change', () => {
-          if (chk.checked) mixState.selectedIds.add(deck.uid);
-          else mixState.selectedIds.delete(deck.uid);
-          saveConfig();
-          syncFolderAndRowStatesInPlace();
-        });
-        list.appendChild(row);
-      });
+  function syncSelectionInPlace() {
+    if (!ui.deckListScroll) return;
+    if (mixState.mode === 'quota') {
+      renderDeckList(true);
+      return;
+    }
 
-      block.appendChild(list);
-      ui.deckListScroll.appendChild(block);
+    const visible = getVisibleCatalog();
+    const byFolder = new Map();
+    visible.forEach((d) => {
+      const k = `${d.type}::${d.folder}`;
+      if (!byFolder.has(k)) byFolder.set(k, []);
+      byFolder.get(k).push(d);
+    });
+
+    ui.deckListScroll.querySelectorAll('.mixer-deck-row').forEach((row) => {
+      const checked = mixState.selectedIds.has(row.dataset.uid);
+      row.classList.toggle('is-selected', checked);
+      const cb = row.querySelector('input[data-action="toggle-deck"]');
+      if (cb) cb.checked = checked;
+    });
+
+    ui.deckListScroll.querySelectorAll('.mixer-folder-block').forEach((fb) => {
+      const items = byFolder.get(fb.dataset.folderKey) || [];
+      const selCount = items.filter((d) => mixState.selectedIds.has(d.uid)).length;
+      const totalCards = items.reduce((s, d) => s + (d.cardsCount || 0), 0);
+      const fcb = fb.querySelector('input[data-action="toggle-folder"]');
+      if (fcb) {
+        fcb.checked = items.length > 0 && selCount === items.length;
+        fcb.indeterminate = selCount > 0 && selCount < items.length;
+      }
+      const meta = fb.querySelector('[data-folder-meta]');
+      if (meta) meta.textContent = `${selCount}/${items.length} \u00B7 ${totalCards} Qs`;
     });
 
     updateSummaryAndControls();
   }
 
   async function openMixerModal() {
-    if (!ui.modal) return;
+    if (!ui.modal) injectMixerModal();
     await refreshDeckCatalog();
-    renderDeckList();
+    renderDeckList(false);
     ui.modal.classList.remove('hidden');
   }
 
@@ -816,7 +734,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     6. STEP 2 ACTIVE MIX BAR (RE-ROLL & EDIT MIX)
+     5. STEP 2 QUICK ACTIONS (RE-ROLL + EDIT MIX)
      ------------------------------------------------------------------------ */
   function syncStep2MixControls() {
     if (!ui.step2Actions) return;
@@ -824,6 +742,7 @@
       const curSig = `${state.parsedTitle || ''}::${Array.isArray(state.questions) ? state.questions.length : 0}`;
       if (curSig !== mixState.lastMixSignature) {
         mixState.activeMix = false;
+        state.examViewManaged = false;
       }
     }
     ui.step2Actions.classList.toggle('hidden', !mixState.activeMix);
@@ -839,7 +758,7 @@
     wrap.className = 'mixer-step2-actions hidden';
     wrap.innerHTML = `
       <button id="btnMixReroll" type="button" class="nb-btn nb-btn-xs nb-btn-mint" title="Draw a fresh random set from your chosen decks">Re-roll</button>
-      <button id="btnMixEdit" type="button" class="nb-btn nb-btn-xs nb-btn-subtle" title="Change decks or question count">Edit Mix</button>
+      <button id="btnMixEdit" type="button" class="nb-btn nb-btn-xs nb-btn-subtle" title="Change decks or mix options">Edit Mix</button>
     `;
     titleBar.appendChild(wrap);
 
@@ -861,16 +780,13 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. CLEAN TWO-COLUMN STUDIO MODAL + SCOPED STYLES (ZERO EMOJIS)
+     6. APP-NATIVE STYLES (MATCHES FLASHDECK SETTINGS & LIBRARY AESTHETIC)
      ------------------------------------------------------------------------ */
   function injectStyles() {
     if (document.getElementById('flashdeckMixerStyles')) return;
     const style = document.createElement('style');
     style.id = 'flashdeckMixerStyles';
     style.textContent = `
-      .settings-section-card {
-        flex-shrink: 0;
-      }
       .mixer-open-btn {
         white-space: nowrap;
         flex-shrink: 0;
@@ -885,6 +801,7 @@
         overflow: hidden;
       }
       .mixer-modal-head {
+        flex-shrink: 0;
         background: var(--bg-panel-head, var(--bg-subtle)) !important;
         color: var(--ink-black) !important;
         border-bottom: var(--line-width-sm, 1px) solid var(--border-color) !important;
@@ -898,7 +815,7 @@
         flex: 1 1 auto;
         min-height: 0;
         display: grid;
-        grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+        grid-template-columns: minmax(0, 1.38fr) minmax(290px, 1fr);
         background: var(--bg-recessed, var(--bg-subtle));
         overflow: hidden;
       }
@@ -919,16 +836,10 @@
         flex-direction: column;
         gap: 0.52rem;
       }
-      .mixer-search-row {
-        display: flex;
-        align-items: center;
-        gap: 0.45rem;
-      }
       .mixer-search-input {
-        flex: 1 1 auto;
-        min-width: 0;
-        padding: 0.42rem 0.62rem;
-        font-size: 0.84rem;
+        width: 100%;
+        padding: 0.44rem 0.65rem;
+        font-size: 0.85rem;
       }
       .mixer-filter-row {
         display: flex;
@@ -940,10 +851,10 @@
       .mixer-filter-tabs {
         display: inline-flex;
         align-items: center;
-        gap: 0.25rem;
+        gap: 0.2rem;
         padding: 0.18rem;
         background: var(--bg-recessed, var(--bg-subtle));
-        border: 1px solid var(--border-soft);
+        border: var(--line-width-sm, 1px) solid var(--border-soft);
         border-radius: var(--ui-radius-sm, 6px);
       }
       .mixer-filter-btn {
@@ -951,59 +862,55 @@
         background: transparent;
         color: var(--ink-muted);
         font-family: var(--font-ui);
-        font-size: 0.72rem;
+        font-size: 0.74rem;
         font-weight: 700;
-        padding: 0.26rem 0.56rem;
+        padding: 0.28rem 0.58rem;
         border-radius: 4px;
         cursor: pointer;
         transition: background-color 0.12s ease, color 0.12s ease;
       }
-      .mixer-filter-btn:hover {
-        color: var(--ink-black);
-      }
+      .mixer-filter-btn:hover { color: var(--ink-black); }
       .mixer-filter-btn.active {
         background: var(--bg-surface);
         color: var(--ink-black);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
       }
       .mixer-bulk-actions {
         display: inline-flex;
         align-items: center;
-        gap: 0.3rem;
+        gap: 0.32rem;
       }
       .mixer-deck-scroll {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
+        display: block;
         padding: 0.72rem 0.9rem 0.95rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.78rem;
       }
       .mixer-folder-block {
-        flex-shrink: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.34rem;
+        margin-bottom: 0.85rem;
+      }
+      .mixer-folder-block:last-child {
+        margin-bottom: 0;
       }
       .mixer-folder-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
-        padding: 0.24rem 0.2rem;
+        padding: 0.24rem 0.2rem 0.38rem;
         cursor: pointer;
         user-select: none;
       }
       .mixer-folder-left {
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
+        gap: 0.48rem;
         min-width: 0;
       }
       .mixer-folder-name {
-        font-size: 0.74rem;
+        font-size: 0.76rem;
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: 0.04em;
@@ -1014,7 +921,7 @@
       }
       .mixer-source-tag {
         font-family: var(--font-mono, monospace);
-        font-size: 0.62rem;
+        font-size: 0.63rem;
         font-weight: 700;
         text-transform: uppercase;
         padding: 0.1rem 0.36rem;
@@ -1031,7 +938,7 @@
       }
       .mixer-folder-meta {
         font-family: var(--font-mono, monospace);
-        font-size: 0.69rem;
+        font-size: 0.71rem;
         font-weight: 700;
         color: var(--ink-muted);
         white-space: nowrap;
@@ -1040,24 +947,20 @@
       .mixer-deck-rows {
         display: flex;
         flex-direction: column;
-        gap: 0.32rem;
+        gap: 0.34rem;
       }
       .mixer-deck-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 0.6rem;
-        padding: 0.5rem 0.68rem;
+        padding: 0.52rem 0.7rem;
         background: var(--bg-subtle);
         border: var(--line-width-sm, 1px) solid var(--border-soft);
         border-radius: var(--ui-radius-sm, 6px);
-        cursor: pointer;
-        user-select: none;
         transition: border-color 0.12s ease, background-color 0.12s ease;
       }
-      .mixer-deck-row:hover {
-        border-color: var(--border-color);
-      }
+      .mixer-deck-row:hover { border-color: var(--border-color); }
       .mixer-deck-row.is-selected {
         background: var(--bg-surface);
         border-color: var(--accent-orange);
@@ -1066,93 +969,120 @@
       .mixer-deck-left {
         display: inline-flex;
         align-items: center;
-        gap: 0.55rem;
+        gap: 0.56rem;
         min-width: 0;
+        flex: 1 1 auto;
+        cursor: pointer;
+        user-select: none;
       }
       .mixer-deck-title {
-        font-size: 0.82rem;
+        font-size: 0.84rem;
         font-weight: 600;
         color: var(--ink-black);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .mixer-deck-row.is-selected .mixer-deck-title {
-        font-weight: 700;
+      .mixer-deck-row.is-selected .mixer-deck-title { font-weight: 700; }
+      .mixer-deck-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.42rem;
+        flex-shrink: 0;
+      }
+      .mixer-deck-prog {
+        font-family: var(--font-mono, monospace);
+        font-size: 0.69rem;
+        font-weight: 600;
+        color: var(--ink-muted);
+        padding: 0.08rem 0.34rem;
+        border-radius: 4px;
+        background: var(--bg-recessed, var(--bg-subtle));
       }
       .mixer-deck-badge {
         font-family: var(--font-mono, monospace);
-        font-size: 0.7rem;
+        font-size: 0.73rem;
         font-weight: 700;
         color: var(--ink-muted);
         white-space: nowrap;
-        flex-shrink: 0;
+      }
+      .mixer-quota-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-family: var(--font-mono, monospace);
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: var(--ink-muted);
+      }
+      .mixer-quota-input {
+        width: 54px;
+        padding: 0.18rem 0.3rem;
+        text-align: center;
+        font-family: var(--font-mono, monospace);
+        font-size: 0.78rem;
+        font-weight: 700;
+        border-color: var(--accent-orange) !important;
       }
       .mixer-empty-state {
-        padding: 1.4rem 0.8rem;
+        padding: 1.5rem 0.8rem;
         text-align: center;
-        font-size: 0.82rem;
+        font-size: 0.84rem;
         color: var(--ink-muted);
-        line-height: 1.5;
         border: 1px dashed var(--border-color);
         border-radius: var(--ui-radius, 6px);
       }
       .mixer-right-col {
-        display: flex;
-        flex-direction: column;
-        gap: 0.85rem;
         min-height: 0;
         min-width: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
+        display: block;
         padding: 0.85rem 0.95rem 1rem;
         background: var(--bg-recessed, var(--bg-subtle));
       }
       .mixer-stats-strip {
-        flex-shrink: 0;
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 0.45rem;
+        gap: 0.48rem;
+        margin-bottom: 0.82rem;
       }
       .mixer-stat-box {
         background: var(--bg-surface);
         border: var(--line-width-sm, 1px) solid var(--border-color);
         border-radius: var(--ui-radius-sm, 6px);
-        padding: 0.52rem 0.45rem;
+        padding: 0.54rem 0.45rem;
         text-align: center;
         display: flex;
         flex-direction: column;
-        gap: 0.1rem;
+        gap: 0.12rem;
+        box-shadow: var(--shadow-sm);
       }
-      .mixer-stat-box.is-accent {
-        border-color: var(--accent-orange);
-      }
+      .mixer-stat-box.is-accent { border-color: var(--accent-orange); }
       .mixer-stat-val {
         font-family: var(--font-mono, monospace);
-        font-size: 1.05rem;
+        font-size: 1.12rem;
         font-weight: 800;
         color: var(--ink-black);
         line-height: 1.15;
       }
-      .mixer-stat-box.is-accent .mixer-stat-val {
-        color: var(--accent-orange);
-      }
+      .mixer-stat-box.is-accent .mixer-stat-val { color: var(--accent-orange); }
       .mixer-stat-lbl {
-        font-size: 0.65rem;
+        font-size: 0.67rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
         color: var(--ink-muted);
       }
       .mixer-config-card {
-        flex-shrink: 0;
         background: var(--bg-surface);
         border: var(--line-width-sm, 1px) solid var(--border-color);
         border-radius: var(--ui-radius, 6px);
-        padding: 0.82rem 0.88rem;
+        padding: 0.85rem 0.9rem;
         display: flex;
         flex-direction: column;
         gap: 0.82rem;
+        box-shadow: var(--shadow-sm);
       }
       .mixer-count-grid {
         display: grid;
@@ -1162,19 +1092,33 @@
       .mixer-count-grid .timer-chip {
         width: 100%;
         text-align: center;
-        padding: 0.36rem 0.25rem;
+        padding: 0.38rem 0.25rem;
       }
       .mixer-custom-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
-        margin-top: 0.32rem;
+        margin-top: 0.38rem;
       }
       .mixer-custom-row .nb-input {
         width: 96px;
-        padding: 0.32rem 0.5rem;
+        padding: 0.34rem 0.5rem;
         text-align: right;
+      }
+      .mixer-quota-hint {
+        font-size: 0.78rem;
+        color: var(--ink-muted);
+        background: var(--bg-subtle);
+        border: var(--line-width-sm, 1px) solid var(--border-soft);
+        border-radius: var(--ui-radius-sm, 6px);
+        padding: 0.5rem 0.65rem;
+        line-height: 1.4;
+      }
+      .mixer-toggles-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
       }
       .mixer-modal-footer {
         flex-shrink: 0;
@@ -1182,13 +1126,13 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
-        padding: 0.7rem 1rem;
+        padding: 0.72rem 1rem;
         background: var(--bg-surface);
         border-top: var(--line-width-sm, 1px) solid var(--border-color);
       }
       .mixer-footer-note {
         font-family: var(--font-mono, monospace);
-        font-size: 0.72rem;
+        font-size: 0.74rem;
         color: var(--ink-muted);
         min-width: 0;
         overflow: hidden;
@@ -1209,10 +1153,7 @@
         margin-left: 0.5rem;
       }
       @media screen and (max-width: 780px) {
-        .mixer-modal-card {
-          width: 96vw;
-          height: 90dvh;
-        }
+        .mixer-modal-card { width: 96vw; height: 90dvh; }
         .mixer-workspace {
           grid-template-columns: 1fr;
           grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -1226,21 +1167,17 @@
           align-items: stretch;
           gap: 0.5rem;
         }
-        .mixer-footer-note {
-          white-space: normal;
-          text-align: center;
-        }
-        .mixer-footer-btns {
-          width: 100%;
-        }
-        .mixer-footer-btns .nb-btn {
-          flex: 1 1 0;
-        }
+        .mixer-footer-note { white-space: normal; text-align: center; }
+        .mixer-footer-btns { width: 100%; }
+        .mixer-footer-btns .nb-btn { flex: 1 1 0; }
       }
     `;
     document.head.appendChild(style);
   }
 
+  /* ------------------------------------------------------------------------
+     7. OPEN BUTTON & CLEAN 2-COLUMN MODAL
+     ------------------------------------------------------------------------ */
   function injectOpenButton() {
     if (document.getElementById('btnOpenDeckMixer')) return;
     const leftPanel = document.getElementById('setupLeftPanel');
@@ -1251,20 +1188,12 @@
     btn.type = 'button';
     btn.className = 'nb-btn nb-btn-xs nb-btn-mint mixer-open-btn';
     btn.textContent = 'Mix Decks';
-    btn.title = 'Combine Official and My Decks into a random exam';
+    btn.title = 'Combine Official and My Decks into a randomized study session';
     btn.addEventListener('click', openMixerModal);
 
     const panelHead = leftPanel.querySelector('.panel-header, .panel-head, .card-header, .step-header');
-    if (panelHead) {
-      panelHead.appendChild(btn);
-    } else {
-      const tabBar = leftPanel.querySelector('.source-mode-tabs');
-      if (tabBar && tabBar.parentNode) {
-        tabBar.parentNode.insertBefore(btn, tabBar);
-      } else {
-        leftPanel.prepend(btn);
-      }
-    }
+    if (panelHead) panelHead.appendChild(btn);
+    else leftPanel.prepend(btn);
     ui.openBtn = btn;
   }
 
@@ -1292,9 +1221,7 @@
         <div class="mixer-workspace">
           <div class="mixer-left-col">
             <div class="mixer-picker-bar">
-              <div class="mixer-search-row">
-                <input id="mixSearchInput" type="search" class="nb-input mixer-search-input" placeholder="Search Official or My Decks..." />
-              </div>
+              <input id="mixSearchInput" type="search" class="nb-input mixer-search-input" placeholder="Search Official or My Decks..." />
               <div class="mixer-filter-row">
                 <div class="mixer-filter-tabs" role="tablist" aria-label="Deck source filter">
                   <button type="button" class="mixer-filter-btn active" data-mix-filter="all">All</button>
@@ -1318,7 +1245,7 @@
               </div>
               <div class="mixer-stat-box">
                 <span id="mixStatPool" class="mixer-stat-val">0</span>
-                <span class="mixer-stat-lbl">Total Pool</span>
+                <span class="mixer-stat-lbl">Available</span>
               </div>
               <div class="mixer-stat-box is-accent">
                 <span id="mixStatDraw" class="mixer-stat-val">0</span>
@@ -1328,29 +1255,52 @@
 
             <div class="mixer-config-card">
               <div class="setting-group">
-                <span class="field-label">Random Question Count</span>
-                <div class="mixer-count-grid" id="mixCountPresets">${chipsHtml}</div>
+                <span class="field-label">Mix Method</span>
+                <div class="segmented-group segmented-3">
+                  <button type="button" class="seg-btn" data-mix-mode="random">Random</button>
+                  <button type="button" class="seg-btn" data-mix-mode="balanced">Equal Split</button>
+                  <button type="button" class="seg-btn" data-mix-mode="quota">Per-Deck</button>
+                </div>
+              </div>
+
+              <div id="mixCountWrap" class="setting-group">
+                <span class="field-label">Question Count</span>
+                <div class="mixer-count-grid">${chipsHtml}</div>
                 <div class="mixer-custom-row">
                   <label for="mixCustomCount" class="settings-mini-label">Custom count</label>
                   <input id="mixCustomCount" type="number" min="1" max="5000" placeholder="50" class="nb-input nb-input-sm" />
                 </div>
               </div>
 
-              <div class="setting-group">
-                <span class="field-label">Selection Method</span>
-                <div class="segmented-group">
-                  <button type="button" class="seg-btn" data-mix-mode="random">Random Pool</button>
-                  <button type="button" class="seg-btn" data-mix-mode="balanced">Equal Split</button>
-                </div>
+              <div id="mixQuotaHint" class="mixer-quota-hint hidden">
+                Enter exact question counts directly beside each checked deck on the left.
               </div>
 
-              <label class="toggle-row settings-switch-row" for="chkMixDedupe">
-                <span class="settings-row-copy">
-                  <span class="settings-row-label">Skip Duplicates</span>
-                  <span class="settings-row-desc">Avoid repeated questions across decks</span>
-                </span>
-                <input id="chkMixDedupe" type="checkbox" class="nb-checkbox toggle-switch" checked />
-              </label>
+              <div class="mixer-toggles-stack">
+                <label class="toggle-row settings-switch-row" for="chkMixShuffleChoices">
+                  <span class="settings-row-copy">
+                    <span class="settings-row-label">Shuffle Choices</span>
+                    <span class="settings-row-desc">Randomize A&ndash;D order (keeps All/None at bottom)</span>
+                  </span>
+                  <input id="chkMixShuffleChoices" type="checkbox" class="nb-checkbox toggle-switch" checked />
+                </label>
+
+                <label class="toggle-row settings-switch-row" for="chkMixUnstudied">
+                  <span class="settings-row-copy">
+                    <span class="settings-row-label">Unstudied Only</span>
+                    <span class="settings-row-desc">Draw only questions you haven&rsquo;t reviewed yet</span>
+                  </span>
+                  <input id="chkMixUnstudied" type="checkbox" class="nb-checkbox toggle-switch" />
+                </label>
+
+                <label class="toggle-row settings-switch-row" for="chkMixDedupe">
+                  <span class="settings-row-copy">
+                    <span class="settings-row-label">Skip Duplicates</span>
+                    <span class="settings-row-desc">Avoid repeated questions across decks</span>
+                  </span>
+                  <input id="chkMixDedupe" type="checkbox" class="nb-checkbox toggle-switch" checked />
+                </label>
+              </div>
 
               <div class="setting-group">
                 <label for="mixCustomTitle" class="field-label">Banner Title (Optional)</label>
@@ -1361,14 +1311,13 @@
         </div>
 
         <div class="mixer-modal-footer">
-          <span id="mixFooterNote" class="mixer-footer-note">Check one or more decks on the left to build a random set.</span>
+          <span id="mixFooterNote" class="mixer-footer-note">Check one or more decks on the left to build a mix.</span>
           <div class="mixer-footer-btns">
-            <button id="btnMixLoadPreview" type="button" class="nb-btn nb-btn-sm">Load to Preview</button>
+            <button id="btnMixLoadPreview" type="button" class="nb-btn nb-btn-sm">Load Preview</button>
             <button id="btnMixStartNow" type="button" class="nb-btn nb-btn-sm nb-btn-orange">START MIX</button>
           </div>
         </div>
-      </div>
-    `;
+      </div>`;
 
     document.body.appendChild(backdrop);
 
@@ -1382,9 +1331,13 @@
     ui.statDecks = backdrop.querySelector('#mixStatDecks');
     ui.statPool = backdrop.querySelector('#mixStatPool');
     ui.statDraw = backdrop.querySelector('#mixStatDraw');
+    ui.countWrap = backdrop.querySelector('#mixCountWrap');
     ui.countChips = Array.from(backdrop.querySelectorAll('[data-mix-count]'));
     ui.customCountInput = backdrop.querySelector('#mixCustomCount');
+    ui.quotaHint = backdrop.querySelector('#mixQuotaHint');
     ui.modeBtns = Array.from(backdrop.querySelectorAll('[data-mix-mode]'));
+    ui.chkShuffleChoices = backdrop.querySelector('#chkMixShuffleChoices');
+    ui.chkUnstudied = backdrop.querySelector('#chkMixUnstudied');
     ui.chkDedupe = backdrop.querySelector('#chkMixDedupe');
     ui.customTitleInput = backdrop.querySelector('#mixCustomTitle');
     ui.footerNote = backdrop.querySelector('#mixFooterNote');
@@ -1392,10 +1345,7 @@
     ui.btnStartMix = backdrop.querySelector('#btnMixStartNow');
 
     ui.btnClose.addEventListener('click', closeMixerModal);
-    backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) closeMixerModal();
-    });
-
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeMixerModal(); });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && ui.modal && !ui.modal.classList.contains('hidden')) {
         e.stopPropagation();
@@ -1405,26 +1355,66 @@
 
     ui.searchInput.addEventListener('input', () => {
       mixState.search = ui.searchInput.value || '';
-      renderDeckList();
+      renderDeckList(false);
     });
 
     ui.filterBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         mixState.sourceFilter = btn.dataset.mixFilter || 'all';
-        renderDeckList();
+        renderDeckList(false);
       });
     });
 
     ui.btnSelectVisible.addEventListener('click', () => {
       getVisibleCatalog().forEach((d) => mixState.selectedIds.add(d.uid));
       saveConfig();
-      syncFolderAndRowStatesInPlace();
+      syncSelectionInPlace();
     });
 
     ui.btnClearAll.addEventListener('click', () => {
       mixState.selectedIds.clear();
       saveConfig();
-      syncFolderAndRowStatesInPlace();
+      syncSelectionInPlace();
+    });
+
+    ui.deckListScroll.addEventListener('change', (e) => {
+      const action = e.target.dataset && e.target.dataset.action;
+      if (action === 'toggle-deck') {
+        const uid = e.target.closest('.mixer-deck-row')?.dataset.uid;
+        if (!uid) return;
+        if (e.target.checked) mixState.selectedIds.add(uid);
+        else mixState.selectedIds.delete(uid);
+        saveConfig();
+        syncSelectionInPlace();
+      } else if (action === 'toggle-folder') {
+        const fk = e.target.closest('.mixer-folder-block')?.dataset.folderKey;
+        if (!fk) return;
+        getVisibleCatalog().forEach((d) => {
+          if (`${d.type}::${d.folder}` === fk) {
+            if (e.target.checked) mixState.selectedIds.add(d.uid);
+            else mixState.selectedIds.delete(d.uid);
+          }
+        });
+        saveConfig();
+        syncSelectionInPlace();
+      }
+    });
+
+    ui.deckListScroll.addEventListener('input', (e) => {
+      if (e.target.dataset && e.target.dataset.action === 'set-quota') {
+        const val = parseInt(e.target.value, 10);
+        mixState.quotas[e.target.dataset.uid] = Number.isFinite(val) && val >= 0 ? val : 0;
+        saveConfig();
+        updateSummaryAndControls();
+      }
+    });
+
+    ui.modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mixState.mode = btn.dataset.mixMode || 'random';
+        saveConfig();
+        renderDeckList(true);
+      });
     });
 
     ui.countChips.forEach((chip) => {
@@ -1442,12 +1432,15 @@
       updateSummaryAndControls();
     });
 
-    ui.modeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        mixState.mode = btn.dataset.mixMode === 'balanced' ? 'balanced' : 'random';
-        saveConfig();
-        updateSummaryAndControls();
-      });
+    ui.chkShuffleChoices.addEventListener('change', () => {
+      mixState.shuffleChoices = ui.chkShuffleChoices.checked;
+      saveConfig();
+    });
+
+    ui.chkUnstudied.addEventListener('change', () => {
+      mixState.onlyUnstudied = ui.chkUnstudied.checked;
+      saveConfig();
+      updateSummaryAndControls();
     });
 
     ui.chkDedupe.addEventListener('change', () => {
@@ -1464,21 +1457,14 @@
     ui.btnStartMix.addEventListener('click', () => applyMixToFlashdeck(true));
   }
 
-  /* ------------------------------------------------------------------------
-     8. BOOT
-     ------------------------------------------------------------------------ */
   function boot() {
     loadSavedConfig();
     ensureReportButtonInDock();
     injectStyles();
     injectOpenButton();
-    injectMixerModal();
     injectStep2MixActions();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

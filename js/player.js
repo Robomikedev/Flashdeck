@@ -29,6 +29,7 @@ function handleRawInputChange() {
   const parsed = parseQuestionsText(text);
   state.parsedTitle = parsed.title;
   state.questions = parsed.questions;
+  state.examViewManaged = false;
 
   renderSetupPreview();
 }
@@ -567,10 +568,17 @@ function startPresentation(startAtIndex = 0) {
     return;
   }
 
-  const baseDeck = state.settings.shuffle
-    ? shuffleArray(state.questions)
-    : [...state.questions];
-  state.deck = baseDeck.map((q) => prepareQuestionForDeck(q, Boolean(state.settings.shuffleChoices)));
+  if (state.examViewManaged) {
+    state.deck = state.questions.map((q) => ({
+      ...q,
+      choices: Array.isArray(q.choices) ? q.choices.map((c) => ({ ...c })) : []
+    }));
+  } else {
+    const baseDeck = state.settings.shuffle
+      ? shuffleArray(state.questions)
+      : [...state.questions];
+    state.deck = baseDeck.map((q) => prepareQuestionForDeck(q, Boolean(state.settings.shuffleChoices)));
+  }
 
   state.currentIndex = Math.max(0, Math.min(startAtIndex, state.deck.length - 1));
   state.isRevealed = false;
