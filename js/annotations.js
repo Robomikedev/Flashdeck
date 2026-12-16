@@ -367,18 +367,65 @@ function isMobileExportDevice() {
   );
 }
 
+const EXPORT_PREFS_KEY = 'flashdeck_export_prefs_v1';
+
+function saveExportPrefs() {
+  try {
+    const scopeEl = el.exportModal ? el.exportModal.querySelector('input[name="exportScope"]:checked') : null;
+    const prefs = {
+      mode: exportMode,
+      modeManual: Boolean(exportModeManual),
+      scope: scopeEl ? scopeEl.value : 'all',
+      includeAnswers: el.chkExportAnswers ? Boolean(el.chkExportAnswers.checked) : true,
+      includeExplanations: el.chkExportExplanations ? Boolean(el.chkExportExplanations.checked) : true,
+      includeNotes: el.chkExportNotes ? Boolean(el.chkExportNotes.checked) : true,
+      includePageNumbers: el.chkExportPageNumbers ? Boolean(el.chkExportPageNumbers.checked) : true,
+      pptxAnimate: el.chkExportPptxAnimate ? Boolean(el.chkExportPptxAnimate.checked) : true,
+      pptxMatchTheme: el.chkExportPptxTheme ? Boolean(el.chkExportPptxTheme.checked) : true
+    };
+    localStorage.setItem(EXPORT_PREFS_KEY, JSON.stringify(prefs));
+  } catch (_) {}
+}
+
+function loadExportPrefs() {
+  try {
+    const raw = localStorage.getItem(EXPORT_PREFS_KEY);
+    if (!raw) return;
+    const prefs = JSON.parse(raw);
+    if (!prefs || typeof prefs !== 'object') return;
+    if (prefs.mode === 'direct' || prefs.mode === 'print' || prefs.mode === 'pptx') {
+      exportMode = prefs.mode;
+      exportModeManual = Boolean(prefs.modeManual !== false);
+    }
+    if (el.exportModal && (prefs.scope === 'all' || prefs.scope === 'annotated' || prefs.scope === 'current')) {
+      const r = el.exportModal.querySelector(`input[name="exportScope"][value="${prefs.scope}"]`);
+      if (r) r.checked = true;
+    }
+    if (el.chkExportAnswers && typeof prefs.includeAnswers === 'boolean') el.chkExportAnswers.checked = prefs.includeAnswers;
+    if (el.chkExportExplanations && typeof prefs.includeExplanations === 'boolean') el.chkExportExplanations.checked = prefs.includeExplanations;
+    if (el.chkExportNotes && typeof prefs.includeNotes === 'boolean') el.chkExportNotes.checked = prefs.includeNotes;
+    if (el.chkExportPageNumbers && typeof prefs.includePageNumbers === 'boolean') el.chkExportPageNumbers.checked = prefs.includePageNumbers;
+    if (el.chkExportPptxAnimate && typeof prefs.pptxAnimate === 'boolean') el.chkExportPptxAnimate.checked = prefs.pptxAnimate;
+    if (el.chkExportPptxTheme && typeof prefs.pptxMatchTheme === 'boolean') el.chkExportPptxTheme.checked = prefs.pptxMatchTheme;
+    setExportMode(exportMode, false);
+  } catch (_) {}
+}
 function syncPptxPairsToggleState() {
-  if (!el.rowExportPptxPairs || !el.chkExportPptxPairs) return;
   const isPptx = exportMode === 'pptx';
-  el.rowExportPptxPairs.classList.toggle('hidden', !isPptx);
   const ansChecked = Boolean(el.chkExportAnswers && el.chkExportAnswers.checked);
-  el.chkExportPptxPairs.disabled = !ansChecked;
-  el.rowExportPptxPairs.style.opacity = ansChecked ? '' : '0.5';
+  if (el.rowExportPptxAnimate && el.chkExportPptxAnimate) {
+    el.rowExportPptxAnimate.classList.toggle('hidden', !isPptx);
+    el.chkExportPptxAnimate.disabled = !ansChecked;
+    el.rowExportPptxAnimate.style.opacity = ansChecked ? '' : '0.5';
+  }
+  if (el.rowExportPptxTheme) {
+    el.rowExportPptxTheme.classList.toggle('hidden', !isPptx);
+  }
 }
 
 function setExportMode(mode, manual = false) {
   exportMode = (mode === 'direct' || mode === 'pptx') ? mode : 'print';
-  if (manual) exportModeManual = true;
+  if (manual) { exportModeManual = true; saveExportPrefs(); }
   if (el.btnExportModeDirect) {
     el.btnExportModeDirect.classList.toggle('active', exportMode === 'direct');
     el.btnExportModeDirect.setAttribute('aria-checked', String(exportMode === 'direct'));
@@ -393,7 +440,7 @@ function setExportMode(mode, manual = false) {
   }
   if (el.exportModeHint) {
     if (exportMode === 'pptx') {
-      el.exportModeHint.innerHTML = 'Downloads an editable <strong>16:9 .pptx</strong> for PowerPoint, Google Slides, or Keynote. Enable <strong>Quiz flow</strong> for Question &rarr; Answer slide pairs.';
+      el.exportModeHint.innerHTML = '1:1 editable <strong>16:9 .pptx</strong> matching Flashdeck&rsquo;s active theme. <strong>1 slide per question</strong> &mdash; click during presentation to <strong>Appear</strong> the green answer &amp; explanation.';
     } else if (exportMode === 'direct') {
       el.exportModeHint.innerHTML = 'Best for <strong>Mobile</strong> (also works on PC): downloads an exact <strong>16:9 widescreen .pdf</strong> directly.';
     } else {
@@ -1081,45 +1128,141 @@ async function exportSlidesToDirectPdf(items, deckLen, opts) {
 
 let _pptxLibPromise = null;
 
-function ensurePptxGenLoaded() {
-  if (typeof window.PptxGenJS === 'function') {
-    return Promise.resolve(window.PptxGenJS);
-  }
-  if (_pptxLibPromise) return _pptxLibPromise;
-
-  _pptxLibPromise = new Promise((resolve, reject) => {
+function loadExternalScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing && existing.dataset.loaded === '1') { resolve(); return; }
     const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+    script.src = src;
     script.crossOrigin = 'anonymous';
     script.onload = () => {
-      if (typeof window.PptxGenJS === 'function') resolve(window.PptxGenJS);
-      else {
-        _pptxLibPromise = null;
-        reject(new Error('PptxGenJS loaded but constructor not found.'));
-      }
+      script.dataset.loaded = '1';
+      resolve();
     };
     script.onerror = () => {
-      _pptxLibPromise = null;
       script.remove();
-      reject(new Error('Could not load PowerPoint engine (check internet connection).'));
+      reject(new Error(`Could not load ${src} (check internet connection).`));
     };
     document.head.appendChild(script);
   });
+}
+
+function ensurePptxEnginesLoaded() {
+  if (typeof window.JSZip === 'function' && typeof window.PptxGenJS === 'function') {
+    return Promise.resolve({ JSZip: window.JSZip, PptxGenJS: window.PptxGenJS });
+  }
+  if (_pptxLibPromise) return _pptxLibPromise;
+
+  _pptxLibPromise = (async () => {
+    try {
+      if (typeof window.JSZip !== 'function') {
+        await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+      }
+      if (typeof window.PptxGenJS !== 'function') {
+        await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.min.js');
+      }
+      if (typeof window.JSZip !== 'function' || typeof window.PptxGenJS !== 'function') {
+        throw new Error('PowerPoint export libraries failed to initialize.');
+      }
+      return { JSZip: window.JSZip, PptxGenJS: window.PptxGenJS };
+    } catch (err) {
+      _pptxLibPromise = null;
+      throw err;
+    }
+  })();
+
   return _pptxLibPromise;
 }
 
-function pptxHex(color, fallback = '111111') {
-  const raw = String(color || '').trim().replace(/^#/, '');
-  if (/^[0-9a-f]{6}$/i.test(raw)) return raw.toUpperCase();
-  if (/^[0-9a-f]{3}$/i.test(raw)) {
-    return (raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2]).toUpperCase();
+function pptxColorToHex(raw, fallback = '111111') {
+  const s = String(raw || '').trim();
+  if (!s) return fallback;
+  const hexMatch = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hexMatch) {
+    const h = hexMatch[1];
+    return (h.length === 3 ? h[0] + h[0] + h[1] + h[1] + h[2] + h[2] : h).toUpperCase();
+  }
+  const rgbMatch = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (rgbMatch) {
+    const to2 = (n) => Math.max(0, Math.min(255, Number(n) || 0)).toString(16).padStart(2, '0');
+    return (to2(rgbMatch[1]) + to2(rgbMatch[2]) + to2(rgbMatch[3])).toUpperCase();
   }
   return fallback;
+}
+
+function pptxBlendHex(bgHex, fgHex, alpha) {
+  const b = pptxColorToHex(bgHex, '101010');
+  const f = pptxColorToHex(fgHex, '2EB86C');
+  const mix = (idx) => {
+    const bv = parseInt(b.slice(idx, idx + 2), 16);
+    const fv = parseInt(f.slice(idx, idx + 2), 16);
+    return Math.round(bv * (1 - alpha) + fv * alpha).toString(16).padStart(2, '0');
+  };
+  return (mix(0) + mix(2) + mix(4)).toUpperCase();
 }
 
 function pptxCleanText(raw) {
   const txt = typeof formatMathForPlainText === 'function' ? formatMathForPlainText(raw) : String(raw || '');
   return txt.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+}
+
+function resolvePptxThemeTokens(matchCurrentTheme) {
+  const isClassic = state.settings.uiStyle === 'classic';
+  const useDark = Boolean(matchCurrentTheme && state.settings.darkMode);
+  const cs = getComputedStyle(document.documentElement);
+  const cssVar = (name, fb) => pptxColorToHex(cs.getPropertyValue(name), fb);
+
+  const crRaw = state.settings.cornerRadius !== undefined ? Number(state.settings.cornerRadius) : 6;
+  const cornerPx = Number.isFinite(crRaw) ? Math.min(14, Math.max(0, crRaw)) : 6;
+  const lwRaw = Number(state.settings.lineWidth);
+  const linePx = Number.isFinite(lwRaw) && lwRaw >= 1 && lwRaw <= 4 ? lwRaw : (isClassic ? 3 : 1.5);
+
+  const bannerBg = pptxColorToHex(state.settings.bannerColor, useDark ? 'E06834' : 'D9602B');
+  const bannerText = pptxColorToHex(
+    typeof getContrastTextColor === 'function' ? getContrastTextColor('#' + bannerBg) : '#FFFFFF',
+    'FFFFFF'
+  );
+
+  if (useDark) {
+    const slideBg = cssVar('--bg-slide', isClassic ? '111111' : '101010');
+    const surfaceBg = cssVar('--bg-surface', '141414');
+    const ink = cssVar('--ink-black', isClassic ? 'F2F2F2' : 'ECECEC');
+    const inkMuted = cssVar('--ink-muted', '9A9A9A');
+    const border = cssVar('--border-color', isClassic ? '484848' : '2E2E2E');
+    const yellow = cssVar('--accent-yellow', isClassic ? 'FFD600' : 'E0BE4A');
+    const mint = cssVar('--accent-mint', isClassic ? '7FDCC8' : '5DBBA6');
+    const correctBg = pptxBlendHex(slideBg, '2EB86C', 0.16);
+    return {
+      isDark: true, isClassic, cornerPx, linePx,
+      slideBg, surfaceBg, ink, inkMuted, border,
+      bannerBg, bannerText, yellow, mint,
+      correctBg, correctBorder: '34C77B', correctLetter: '5CE09B',
+      badgeText: '111111'
+    };
+  }
+
+  const slideBg = matchCurrentTheme ? cssVar('--bg-slide', 'FFFFFF') : 'FFFFFF';
+  const surfaceBg = matchCurrentTheme ? cssVar('--bg-surface', 'FFFFFF') : 'FFFFFF';
+  const ink = matchCurrentTheme ? cssVar('--ink-black', isClassic ? '000000' : '1F1F1E') : '1F1F1E';
+  const inkMuted = matchCurrentTheme ? cssVar('--ink-muted', '62625E') : '62625E';
+  const border = matchCurrentTheme ? cssVar('--border-color', isClassic ? '000000' : 'C2C2BA') : (isClassic ? '000000' : 'C2C2BA');
+  const yellow = matchCurrentTheme ? cssVar('--accent-yellow', isClassic ? 'FFD600' : 'EED26B') : 'EED26B';
+  const mint = matchCurrentTheme ? cssVar('--accent-mint', isClassic ? 'B8F2E6' : 'A6DDD0') : 'A6DDD0';
+  return {
+    isDark: false, isClassic, cornerPx, linePx,
+    slideBg, surfaceBg, ink, inkMuted, border,
+    bannerBg, bannerText, yellow, mint,
+    correctBg: 'E4F5EA', correctBorder: '1E8E4E', correctLetter: '146B3A',
+    badgeText: '111111'
+  };
+}
+
+function resolvePptxFonts() {
+  const f = state.settings.slideFont || 'sans';
+  if (f === 'serif') return { slide: 'Georgia', ui: 'Arial' };
+  if (f === 'mono') return { slide: 'Consolas', ui: 'Arial' };
+  if (f === 'system') return { slide: 'Segoe UI', ui: 'Segoe UI' };
+  return { slide: 'Arial', ui: 'Arial' };
 }
 
 function imageElToPptxData(imgEl, ovEl = null) {
@@ -1133,9 +1276,7 @@ function imageElToPptxData(imgEl, ovEl = null) {
   c.height = h;
   const ctx = c.getContext('2d');
   ctx.drawImage(imgEl, 0, 0, w, h);
-  if (ovEl && ovEl.naturalWidth > 0) {
-    ctx.drawImage(ovEl, 0, 0, w, h);
-  }
+  if (ovEl && ovEl.naturalWidth > 0) ctx.drawImage(ovEl, 0, 0, w, h);
   try {
     return { data: c.toDataURL('image/png'), w, h };
   } catch (_) {
@@ -1143,48 +1284,91 @@ function imageElToPptxData(imgEl, ovEl = null) {
   }
 }
 
-function resolvePptxFontFace() {
-  const f = state.settings.slideFont || 'sans';
-  if (f === 'serif') return 'Georgia';
-  if (f === 'mono') return 'Consolas';
-  if (f === 'system') return 'Segoe UI';
-  return 'Calibri';
+function buildAppearTimingXml(spids) {
+  if (!Array.isArray(spids) || spids.length === 0) return '';
+  let nextId = 5;
+  const effNodes = [];
+  const bldNodes = [];
+
+  for (let i = 0; i < spids.length; i++) {
+    const spid = spids[i];
+    const parId = nextId++;
+    const setId = nextId++;
+    const nodeType = i === 0 ? 'clickEffect' : 'withEffect';
+    effNodes.push(
+      `<p:par>`
+      + `<p:cTn id="${parId}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" nodeType="${nodeType}">`
+      + `<p:stCondLst><p:cond delay="0"/></p:stCondLst>`
+      + `<p:childTnLst><p:set><p:cBhvr>`
+      + `<p:cTn id="${setId}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>`
+      + `<p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl>`
+      + `<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst>`
+      + `</p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set></p:childTnLst>`
+      + `</p:cTn></p:par>`
+    );
+    bldNodes.push(`<p:bldP spid="${spid}" grpId="0"/>`);
+  }
+
+  return (
+    `<p:timing><p:tnLst><p:par>`
+    + `<p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>`
+    + `<p:seq concurrent="1" nextAc="seek">`
+    + `<p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>`
+    + `<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>`
+    + `<p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>`
+    + effNodes.join('')
+    + `</p:childTnLst></p:cTn></p:par>`
+    + `</p:childTnLst></p:cTn></p:par>`
+    + `</p:childTnLst></p:cTn>`
+    + `<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>`
+    + `<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst>`
+    + `</p:seq>`
+    + `</p:childTnLst></p:cTn></p:par></p:tnLst>`
+    + `<p:bldLst>${bldNodes.join('')}</p:bldLst></p:timing>`
+  );
 }
 
-function addFlashdeckSlideToPptx(pptx, measureCtx, item, deckLen, opts, imgMap, slideMeta) {
+function addFlashdeckSlideToPptx(pptx, measureCtx, item, deckLen, opts, imgMap, theme) {
   const { q, idx } = item;
   const slide = pptx.addSlide();
-  slide.background = { color: 'FFFFFF' };
+  slide.background = { color: theme.slideBg };
 
-  const SLIDE_W = 10.0;
-  const SLIDE_H = 5.625;
-  const PAD_X = 0.45;
-  const CONTENT_W = SLIDE_W - PAD_X * 2;
-  const MAX_BOTTOM = SLIDE_H - (opts.includePageNumbers ? 0.38 : 0.2);
+  const LOGICAL_W = 1280;
+  const LOGICAL_H = 720;
+  const px2in = (px) => px / 96;
+  const px2pt = (px) => Math.round(px * 0.75 * 10) / 10;
+  const MAX_BOTTOM_PX = LOGICAL_H - (opts.includePageNumbers ? 48 : 26);
 
-  const fontFace = resolvePptxFontFace();
-  const isClassic = state.settings.uiStyle === 'classic';
-  const bannerHex = pptxHex(state.settings.bannerColor, 'D9602B');
+  const fonts = resolvePptxFonts();
+  const canvasFont = fonts.slide === 'Georgia'
+    ? 'Georgia, serif'
+    : (fonts.slide === 'Consolas' ? 'Consolas, monospace' : (fonts.slide === 'Segoe UI' ? '"Segoe UI", sans-serif' : 'Arial, Helvetica, sans-serif'));
+
   const bannerTitle = (getEffectiveBannerTitle(q) || 'FLASHDECK').toUpperCase();
   const displayNum = state.settings.numberingMode === 'sequential' ? idx + 1 : q.originalNumber;
   const showAns = Boolean(opts.includeAnswers);
+  const animateReveal = Boolean(showAns && opts.pptxAnimate);
   const showExp = Boolean(opts.includeExplanations && showAns && q.explanation && q.explanation.trim().length > 0);
   const noteObj = opts.includeNotes ? getNoteForQuestion(q, false) : null;
   const noteText = (noteObj && noteObj.text && noteObj.text.trim()) ? noteObj.text.trim() : '';
   const strokes = (noteObj && Array.isArray(noteObj.strokes)) ? noteObj.strokes : [];
+  const userScale = Math.max(0.82, Math.min(1.3, (Number(state.settings.fontScale) || 100) / 100));
 
-  const userScale = Math.max(0.85, Math.min(1.25, (Number(state.settings.fontScale) || 100) / 100));
+  let objCount = 0;
+  let bannerTextObjIdx = -1;
+  const addShp = (type, cfg) => { objCount++; slide.addShape(type, cfg); };
+  const addTxt = (text, cfg) => { objCount++; slide.addText(text, cfg); };
+  const addImg = (cfg) => { objCount++; slide.addImage(cfg); };
 
-  function measureRichBlock(rawText, widthIn, fontPt, maxImgH, lineMult = 1.28) {
+  function measureRichPx(rawText, maxWpx, fontPx, maxImgHpx, lineMult, weight = 400) {
     const tokens = parseRichTokens(rawText);
-    const widthPx = Math.max(80, widthIn * 96 - 10);
-    const fontPx = fontPt * (96 / 72);
-    const lineHIn = (fontPt / 72) * lineMult;
-    measureCtx.font = `500 ${fontPx}px Arial, sans-serif`;
+    const lineH = fontPx * lineMult;
+    measureCtx.font = `${weight} ${fontPx}px ${canvasFont}`;
 
     const parts = [];
     let totalH = 0;
     let maxUsedW = 0;
+    let totalLines = 0;
 
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i];
@@ -1194,12 +1378,14 @@ function addFlashdeckSlideToPptx(pptx, measureCtx, item, deckLen, opts, imgMap, 
         if (i < tokens.length - 1 && tokens[i + 1].type !== 'text') val = val.replace(/\n+$/, '');
         const clean = pptxCleanText(val);
         if (!clean) continue;
-        const wrapped = wrapCanvasText(measureCtx, clean, widthPx);
-        const hIn = Math.max(lineHIn, wrapped.lines.length * lineHIn + 0.04);
-        const wIn = Math.min(widthIn, (wrapped.maxLineW + 18) / 96);
-        parts.push({ kind: 'text', text: clean, hIn, wIn });
-        totalH += hIn;
-        maxUsedW = Math.max(maxUsedW, wIn);
+        const wrapped = wrapCanvasText(measureCtx, clean, Math.max(60, maxWpx - 6));
+        const linesCount = Math.max(1, wrapped.lines.length);
+        totalLines += linesCount;
+        const h = linesCount === 1 ? Math.round(fontPx * 1.24) : Math.round(linesCount * lineH + 2);
+        const w = Math.min(maxWpx, wrapped.maxLineW + 14);
+        parts.push({ kind: 'text', text: clean, h, w, linesCount });
+        totalH += h;
+        maxUsedW = Math.max(maxUsedW, w);
       } else {
         const baseKey = tok.type === 'stack' ? tok.base : tok.src;
         const ovKey = tok.type === 'stack' ? tok.overlay : '';
@@ -1207,298 +1393,544 @@ function addFlashdeckSlideToPptx(pptx, measureCtx, item, deckLen, opts, imgMap, 
         const ovImg = (ovKey && imgMap) ? imgMap.get(ovKey) : null;
         const encoded = imageElToPptxData(baseImg, ovImg);
         if (encoded) {
-          const aspect = encoded.w / encoded.h;
-          let ih = Math.min(maxImgH, widthIn / aspect);
-          let iw = ih * aspect;
-          if (iw > widthIn) { iw = widthIn; ih = iw / aspect; }
-          parts.push({ kind: 'img', data: encoded.data, wIn: iw, hIn: ih });
-          totalH += ih + 0.08;
+          const sc = Math.min(1, maxWpx / encoded.w, maxImgHpx / encoded.h);
+          const iw = Math.round(encoded.w * sc);
+          const ih = Math.round(encoded.h * sc);
+          parts.push({ kind: 'img', data: encoded.data, w: iw, h: ih });
+          totalH += ih + 8;
           maxUsedW = Math.max(maxUsedW, iw);
         }
       }
     }
-
-    return { parts, height: Math.max(lineHIn, totalH), maxW: maxUsedW };
+    const isSingleLine = parts.length === 1 && parts[0].kind === 'text' && totalLines === 1;
+    return { parts, height: Math.max(Math.round(fontPx * 1.22), totalH), maxW: maxUsedW, isSingleLine };
   }
 
-  function renderRichParts(parts, xIn, startY, widthIn, fontPt, colorHex, bold = false) {
-    let y = startY;
+  function emitRichParts(parts, xPx, startYPx, wPx, fontPx, colorHex, bold, boxHeightPx = null, centerSingle = false) {
+    if (centerSingle && parts.length === 1 && parts[0].kind === 'text' && boxHeightPx) {
+      addTxt(parts[0].text, {
+        x: px2in(xPx),
+        y: px2in(startYPx),
+        w: px2in(wPx),
+        h: px2in(boxHeightPx),
+        fontFace: fonts.slide,
+        fontSize: px2pt(fontPx),
+        bold: Boolean(bold),
+        color: colorHex,
+        valign: 'middle',
+        margin: 0,
+        wrap: true
+      });
+      return;
+    }
+    let y = startYPx;
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
       if (p.kind === 'text') {
-        slide.addText(p.text, {
-          x: xIn,
-          y,
-          w: widthIn,
-          h: p.hIn + 0.04,
-          fontFace,
-          fontSize: fontPt,
-          bold,
+        addTxt(p.text, {
+          x: px2in(xPx),
+          y: px2in(y),
+          w: px2in(wPx),
+          h: px2in(p.h + 4),
+          fontFace: fonts.slide,
+          fontSize: px2pt(fontPx),
+          bold: Boolean(bold),
           color: colorHex,
           valign: 'top',
           margin: 0,
           wrap: true
         });
-        y += p.hIn;
+        y += p.h;
       } else if (p.kind === 'img') {
-        slide.addImage({ data: p.data, x: xIn, y: y + 0.03, w: p.wIn, h: p.hIn });
-        y += p.hIn + 0.08;
+        addImg({
+          data: p.data,
+          x: px2in(xPx),
+          y: px2in(y + 3),
+          w: px2in(p.w),
+          h: px2in(p.h)
+        });
+        y += p.h + 8;
       }
     }
   }
 
   function computeLayout(fitScale) {
-    const sc = userScale * fitScale;
-    const bannerH = 0.38 * fitScale;
-    const bannerY = 0.16;
-    const bannerPt = Math.max(9.5, Math.round(12.5 * fitScale * 10) / 10);
+    const s = userScale * fitScale;
+    const bannerY = Math.round(18 * fitScale);
+    let bannerFontPx = Math.round(23 * fitScale);
+    const bannerCharSpacePt = 0.6;
+    const bannerPadL = Math.round(24 * fitScale);
+    const bannerPadR = Math.round(36 * fitScale);
+    const bannerPadV = Math.round(9 * fitScale);
+    const maxBannerTextW = LOGICAL_W * 0.80;
 
-    const qPt = Math.max(10.5, Math.round(17 * sc * 10) / 10);
-    const cPt = Math.max(9.5, Math.round(14.5 * sc * 10) / 10);
-    const bodyPt = Math.max(8.5, Math.round(11.5 * sc * 10) / 10);
-    const badgePt = Math.max(7.5, Math.round(8.5 * fitScale * 10) / 10);
+    // Measure including charSpacing + kerning buffer; auto-shrink font if title is very long
+    measureCtx.font = `700 ${bannerFontPx}px ${canvasFont}`;
+    const charSpacePx = bannerTitle.length * bannerCharSpacePt * (96 / 72);
+    let rawBannerTextW = measureCtx.measureText(bannerTitle).width * 1.12 + charSpacePx;
+    if (rawBannerTextW > maxBannerTextW) {
+      bannerFontPx = Math.max(15, Math.floor(bannerFontPx * (maxBannerTextW / rawBannerTextW)));
+      measureCtx.font = `700 ${bannerFontPx}px ${canvasFont}`;
+      rawBannerTextW = Math.min(maxBannerTextW, measureCtx.measureText(bannerTitle).width * 1.12 + charSpacePx);
+    }
+    const bannerW = Math.min(Math.round(LOGICAL_W * 0.88), Math.round(bannerPadL + rawBannerTextW + bannerPadR));
+    const bannerH = Math.round(bannerFontPx * 1.2 + bannerPadV * 2);
 
-    let y = bannerY + bannerH + 0.22 * fitScale;
+    const padX = Math.round(52 * fitScale);
+    const contentW = LOGICAL_W - padX * 2;
+    let y = bannerY + bannerH + Math.round(26 * fitScale);
 
-    const qBlock = measureRichBlock(`${displayNum}. ${q.question}`, CONTENT_W, qPt, 1.85 * fitScale);
+    const qFontPx = Math.round(26 * s);
+    const qBlock = measureRichPx(`${displayNum}. ${q.question}`, contentW, qFontPx, Math.round(290 * fitScale), 1.34, 700);
     const qY = y;
-    y += qBlock.height + 0.16 * fitScale;
+    y += qBlock.height + Math.round(20 * fitScale);
 
-    const cIndent = 0.18;
-    const cPadX = 0.12;
-    const cPadY = 0.06 * fitScale;
-    const letterW = 0.36;
-    const cTextMaxW = CONTENT_W - cIndent - cPadX * 2 - letterW;
-    const choicesLayout = [];
+    const cFontPx = Math.round(23 * s);
+    const cIndent = Math.round(22 * fitScale);
+    const cPadV = Math.round(8 * fitScale);
+    const cPadL = Math.round(14 * fitScale);
+    const cPadR = Math.round(22 * fitScale);
+    const cGap = Math.round(8 * fitScale);
+    const letterColW = Math.round(cFontPx * 1.8);
+    const choiceTextMaxW = contentW - cIndent - cPadL - cPadR - letterColW;
+    const choices = [];
 
     if (Array.isArray(q.choices) && q.choices.length > 0) {
       for (let i = 0; i < q.choices.length; i++) {
         const ch = q.choices[i];
-        const m = measureRichBlock(ch.text, cTextMaxW, cPt, 1.0 * fitScale);
-        const boxH = m.height + cPadY * 2;
-        const boxW = Math.min(CONTENT_W - cIndent, cPadX * 2 + letterW + Math.max(1.2, m.maxW) + 0.08);
+        const m = measureRichPx(ch.text, choiceTextMaxW, cFontPx, Math.round(135 * fitScale), 1.3, 400);
+        const boxH = m.height + cPadV * 2;
+        const boxW = Math.min(contentW - cIndent, cPadL + letterColW + Math.max(90, m.maxW) + cPadR);
         const isCorrect = showAns && q.answer && String(ch.letter).toUpperCase() === String(q.answer).toUpperCase();
-        choicesLayout.push({ ch, m, y, boxW, boxH, isCorrect });
-        y += boxH + 0.06 * fitScale;
+        choices.push({ ch, m, y, boxW, boxH, isCorrect });
+        y += boxH + cGap;
       }
-      y += 0.06 * fitScale;
     }
 
-    let directLayout = null;
+    const calloutX = padX + cIndent;
+    const calloutW = Math.min(960, contentW - cIndent);
+    const calloutPadH = Math.round(18 * fitScale);
+    const calloutPadV = Math.round(13 * fitScale);
+    const badgeFontPx = Math.max(10, Math.round(12 * fitScale));
+    const badgeH = Math.round(badgeFontPx + 10 * fitScale);
+    const bodyFontPx = Math.round(18 * s);
+
+    let directBox = null;
     if (showAns && q.directAnswer) {
-      const dm = measureRichBlock(q.directAnswer, CONTENT_W - 0.32, cPt * 0.94, 1.45 * fitScale);
-      const dh = 0.28 * fitScale + dm.height + 0.14 * fitScale;
-      directLayout = { m: dm, y, h: dh };
-      y += dh + 0.12 * fitScale;
+      y += Math.round(10 * fitScale);
+      const dm = measureRichPx(q.directAnswer, calloutW - calloutPadH * 2, cFontPx, Math.round(240 * fitScale), 1.34, 400);
+      const boxH = calloutPadV * 2 + badgeH + Math.round(9 * fitScale) + dm.height;
+      directBox = { x: calloutX, y, w: calloutW, h: boxH, m: dm };
+      y += boxH + Math.round(8 * fitScale);
     }
 
-    let expLayout = null;
+    let expBox = null;
     if (showExp) {
-      const em = measureRichBlock(q.explanation, CONTENT_W - 0.32, bodyPt, 1.35 * fitScale);
-      const eh = 0.28 * fitScale + em.height + 0.14 * fitScale;
-      expLayout = { m: em, y, h: eh };
-      y += eh + 0.10 * fitScale;
+      y += Math.round(14 * fitScale);
+      const em = measureRichPx(q.explanation, calloutW - calloutPadH * 2, bodyFontPx, Math.round(220 * fitScale), 1.42, 400);
+      const boxH = calloutPadV * 2 + badgeH + Math.round(9 * fitScale) + em.height;
+      expBox = { x: calloutX, y, w: calloutW, h: boxH, m: em };
+      y += boxH + Math.round(6 * fitScale);
     }
 
-    let noteLayout = null;
+    let noteBox = null;
     if (noteText) {
-      const nm = measureRichBlock(noteText, CONTENT_W - 0.32, bodyPt, 0.9 * fitScale);
-      const nh = 0.28 * fitScale + nm.height + 0.14 * fitScale;
-      noteLayout = { m: nm, y, h: nh };
-      y += nh + 0.08 * fitScale;
+      y += Math.round(10 * fitScale);
+      const nm = measureRichPx(noteText, calloutW - calloutPadH * 2, bodyFontPx, Math.round(160 * fitScale), 1.4, 400);
+      const boxH = calloutPadV * 2 + badgeH + Math.round(9 * fitScale) + nm.height;
+      noteBox = { x: calloutX, y, w: calloutW, h: boxH, m: nm };
+      y += boxH + Math.round(6 * fitScale);
     }
 
     return {
-      fitScale, bannerY, bannerH, bannerPt,
-      qPt, cPt, bodyPt, badgePt,
-      qY, qBlock,
-      cIndent, cPadX, cPadY, letterW, cTextMaxW, choicesLayout,
-      directLayout, expLayout, noteLayout,
-      totalBottom: y
+      fitScale, bannerY, bannerW, bannerH, bannerFontPx, bannerCharSpacePt, bannerPadL, bannerPadR,
+      padX, contentW, qY, qFontPx, qBlock,
+      cFontPx, cIndent, cPadV, cPadL, cPadR, letterColW, choiceTextMaxW, choices,
+      calloutPadH, calloutPadV, badgeFontPx, badgeH, bodyFontPx,
+      directBox, expBox, noteBox, totalBottom: y
     };
   }
 
-  let layout = computeLayout(1.0);
-  if (layout.totalBottom > MAX_BOTTOM) {
+  let L = computeLayout(1.0);
+  if (L.totalBottom > MAX_BOTTOM_PX) {
     const scales = [0.92, 0.85, 0.78, 0.72, 0.66, 0.60, 0.54];
     for (let i = 0; i < scales.length; i++) {
-      layout = computeLayout(scales[i]);
-      if (layout.totalBottom <= MAX_BOTTOM) break;
+      L = computeLayout(scales[i]);
+      if (L.totalBottom <= MAX_BOTTOM_PX) break;
     }
   }
 
+  const cornerIn = Math.min(0.14, Math.max(0, px2in(theme.cornerPx * L.fitScale)));
+  // PptxGenJS uses line.width (in points), NOT line.pt!
+  const ansBorderW = Math.max(2.6, Math.round((theme.isClassic ? 3.5 : 3.0) * L.fitScale * 10) / 10);
+  const boxBorderW = Math.max(1.0, Math.round((theme.isClassic ? 2.5 : Math.max(1.25, theme.linePx)) * L.fitScale * 10) / 10);
+
+  // ---------------- BASE LAYER (ALWAYS VISIBLE BEFORE CLICK) ----------------
   if (state.settings.frameStyle === 'brutalist') {
-    slide.addShape(pptx.ShapeType.rect, {
-      x: 0.08, y: 0.08, w: SLIDE_W - 0.16, h: SLIDE_H - 0.16,
+    addShp(pptx.ShapeType.rect, {
+      x: px2in(10), y: px2in(10), w: px2in(LOGICAL_W - 20), h: px2in(LOGICAL_H - 20),
       fill: { type: 'none' },
-      line: { color: '000000', pt: 2.5 }
+      line: { color: theme.border, width: Math.max(1.75, px2pt(3 * L.fitScale)) }
     });
   }
 
-  measureCtx.font = `700 ${layout.bannerPt * (96 / 72)}px Arial, sans-serif`;
-  const bannerW = Math.min(CONTENT_W - 0.9, Math.max(2.2, (measureCtx.measureText(bannerTitle).width + 44) / 96));
-  slide.addShape(pptx.ShapeType.roundRect, {
-    x: PAD_X,
-    y: layout.bannerY,
-    w: bannerW,
-    h: layout.bannerH,
-    rectRadius: 0.45,
-    fill: { color: bannerHex },
-    line: { type: 'none' }
+  // Flush-left right-rounded Banner Pill (drop shadow injected with rotWithShape="0")
+  const preX = (L.bannerW - L.bannerH) / 2;
+  const preY = L.bannerY + (L.bannerH - L.bannerW) / 2;
+  addShp(pptx.ShapeType.round2SameRect || 'round2SameRect', {
+    x: px2in(preX),
+    y: px2in(preY),
+    w: px2in(L.bannerH),
+    h: px2in(L.bannerW),
+    rotate: 90,
+    fill: { color: theme.bannerBg },
+    line: state.settings.frameStyle === 'brutalist'
+      ? { color: theme.border, width: Math.max(1.5, px2pt(3 * L.fitScale)) }
+      : { type: 'none' }
   });
-  slide.addText(bannerTitle, {
-    x: PAD_X + 0.14,
-    y: layout.bannerY,
-    w: bannerW - 0.28,
-    h: layout.bannerH,
-    fontFace,
-    fontSize: layout.bannerPt,
+  bannerTextObjIdx = objCount;
+  addTxt(bannerTitle, {
+    x: px2in(L.bannerPadL),
+    y: px2in(L.bannerY),
+    w: px2in(L.bannerW - L.bannerPadL - 10),
+    h: px2in(L.bannerH),
+    fontFace: fonts.slide,
+    fontSize: px2pt(L.bannerFontPx),
     bold: true,
-    color: 'FFFFFF',
+    charSpacing: L.bannerCharSpacePt,
+    color: theme.bannerText,
     valign: 'middle',
     margin: 0
   });
 
-  if (slideMeta && slideMeta.pairTag) {
-    slide.addText(slideMeta.pairTag, {
-      x: SLIDE_W - PAD_X - 1.35,
-      y: layout.bannerY,
-      w: 1.35,
-      h: layout.bannerH,
-      fontFace,
+  // Question
+  emitRichParts(L.qBlock.parts, L.padX, L.qY, L.contentW, L.qFontPx, theme.ink, true);
+
+  // Choices (base layer)
+  for (let i = 0; i < L.choices.length; i++) {
+    const row = L.choices[i];
+    const rx = L.padX + L.cIndent;
+    const drawStaticHighlight = row.isCorrect && !animateReveal;
+    const isSingle = row.m.isSingleLine;
+
+    if (drawStaticHighlight) {
+      addShp(pptx.ShapeType.roundRect, {
+        x: px2in(rx), y: px2in(row.y), w: px2in(row.boxW), h: px2in(row.boxH),
+        rectRadius: cornerIn,
+        fill: { color: theme.correctBg },
+        line: { color: theme.correctBorder, width: ansBorderW }
+      });
+    }
+
+    addTxt(`${row.ch.letter}.`, {
+      x: px2in(rx + L.cPadL),
+      y: px2in(isSingle ? row.y : row.y + L.cPadV),
+      w: px2in(L.letterColW),
+      h: px2in(isSingle ? row.boxH : row.boxH - L.cPadV),
+      fontFace: fonts.slide,
+      fontSize: px2pt(L.cFontPx),
+      bold: true,
+      color: drawStaticHighlight ? theme.correctLetter : theme.ink,
+      valign: isSingle ? 'middle' : 'top',
+      margin: 0
+    });
+    emitRichParts(
+      row.m.parts,
+      rx + L.cPadL + L.letterColW,
+      isSingle ? row.y : row.y + L.cPadV,
+      L.choiceTextMaxW,
+      L.cFontPx,
+      theme.ink,
+      false,
+      isSingle ? row.boxH : null,
+      isSingle
+    );
+  }
+
+  // Sleek 4px bottom progress bar
+  const progTrackColor = theme.isDark ? '222222' : 'EAEAE4';
+  const progFrac = Math.max(0.02, Math.min(1, (idx + 1) / Math.max(1, deckLen)));
+  addShp(pptx.ShapeType.rect, {
+    x: 0, y: px2in(LOGICAL_H - 4), w: px2in(LOGICAL_W), h: px2in(4),
+    fill: { color: progTrackColor },
+    line: { type: 'none' }
+  });
+  addShp(pptx.ShapeType.rect, {
+    x: 0, y: px2in(LOGICAL_H - 4), w: px2in(Math.round(LOGICAL_W * progFrac)), h: px2in(4),
+    fill: { color: theme.bannerBg },
+    line: { type: 'none' }
+  });
+
+  // Slide counter pill (bottom-right)
+  if (opts.includePageNumbers) {
+    const pillW = 74;
+    const pillH = 24;
+    const pillX = LOGICAL_W - L.padX - pillW;
+    const pillY = LOGICAL_H - 38;
+    addShp(pptx.ShapeType.roundRect, {
+      x: px2in(pillX), y: px2in(pillY), w: px2in(pillW), h: px2in(pillH),
+      rectRadius: px2in(4),
+      fill: { color: theme.isDark ? '1C1C1C' : 'F2F2EE' },
+      line: { color: theme.border, width: 0.75 }
+    });
+    addTxt(`${idx + 1} / ${deckLen}`, {
+      x: px2in(pillX), y: px2in(pillY), w: px2in(pillW), h: px2in(pillH),
+      fontFace: fonts.ui,
       fontSize: 9.5,
       bold: true,
-      color: slideMeta.pairTag === 'ANSWER' ? '146B3A' : '666660',
-      align: 'right',
+      color: theme.inkMuted,
+      align: 'center',
       valign: 'middle',
       margin: 0
     });
   }
 
-  renderRichParts(layout.qBlock.parts, PAD_X, layout.qY, CONTENT_W, layout.qPt, '111111', true);
+  // ---------------- REVEAL LAYER (APPEARS TOGETHER ON CLICK 1) ----------------
+  const baseObjCount = objCount;
 
-  for (let i = 0; i < layout.choicesLayout.length; i++) {
-    const row = layout.choicesLayout[i];
-    const rx = PAD_X + layout.cIndent;
-    if (row.isCorrect) {
-      slide.addShape(pptx.ShapeType.roundRect, {
-        x: rx,
-        y: row.y,
-        w: row.boxW,
-        h: row.boxH,
-        rectRadius: 0.14,
-        fill: { color: 'E4F5EA' },
-        line: { color: '1E8E4E', pt: isClassic ? 2.5 : 2.1 }
+  if (animateReveal) {
+    for (let i = 0; i < L.choices.length; i++) {
+      const row = L.choices[i];
+      if (!row.isCorrect) continue;
+      const rx = L.padX + L.cIndent;
+      const isSingle = row.m.isSingleLine;
+      addShp(pptx.ShapeType.roundRect, {
+        x: px2in(rx), y: px2in(row.y), w: px2in(row.boxW), h: px2in(row.boxH),
+        rectRadius: cornerIn,
+        fill: { color: theme.correctBg },
+        line: { color: theme.correctBorder, width: ansBorderW }
       });
+      addTxt(`${row.ch.letter}.`, {
+        x: px2in(rx + L.cPadL),
+        y: px2in(isSingle ? row.y : row.y + L.cPadV),
+        w: px2in(L.letterColW),
+        h: px2in(isSingle ? row.boxH : row.boxH - L.cPadV),
+        fontFace: fonts.slide,
+        fontSize: px2pt(L.cFontPx),
+        bold: true,
+        color: theme.correctLetter,
+        valign: isSingle ? 'middle' : 'top',
+        margin: 0
+      });
+      emitRichParts(
+        row.m.parts,
+        rx + L.cPadL + L.letterColW,
+        isSingle ? row.y : row.y + L.cPadV,
+        L.choiceTextMaxW,
+        L.cFontPx,
+        theme.ink,
+        false,
+        isSingle ? row.boxH : null,
+        isSingle
+      );
     }
-    slide.addText(`${row.ch.letter}.`, {
-      x: rx + layout.cPadX,
-      y: row.y + layout.cPadY,
-      w: layout.letterW,
-      h: row.boxH - layout.cPadY,
-      fontFace,
-      fontSize: layout.cPt,
-      bold: true,
-      color: row.isCorrect ? '146B3A' : '111111',
-      valign: 'top',
-      margin: 0
+  }
+
+  if (L.directBox) {
+    const db = L.directBox;
+    addShp(pptx.ShapeType.roundRect, {
+      x: px2in(db.x), y: px2in(db.y), w: px2in(db.w), h: px2in(db.h),
+      rectRadius: cornerIn,
+      fill: { color: theme.correctBg },
+      line: { color: theme.correctBorder, width: ansBorderW }
     });
-    renderRichParts(
-      row.m.parts,
-      rx + layout.cPadX + layout.letterW,
-      row.y + layout.cPadY,
-      layout.cTextMaxW,
-      layout.cPt,
-      '111111',
+    const badgeW = Math.round(78 * L.fitScale);
+    addShp(pptx.ShapeType.roundRect, {
+      x: px2in(db.x + L.calloutPadH), y: px2in(db.y + L.calloutPadV), w: px2in(badgeW), h: px2in(L.badgeH),
+      rectRadius: px2in(4 * L.fitScale),
+      fill: { color: theme.correctBorder },
+      line: { type: 'none' }
+    });
+    addTxt('ANSWER', {
+      x: px2in(db.x + L.calloutPadH), y: px2in(db.y + L.calloutPadV), w: px2in(badgeW), h: px2in(L.badgeH),
+      fontFace: fonts.ui, fontSize: px2pt(L.badgeFontPx), bold: true,
+      color: theme.isDark ? '111111' : 'FFFFFF', align: 'center', valign: 'middle', margin: 0
+    });
+    emitRichParts(
+      db.m.parts,
+      db.x + L.calloutPadH,
+      db.y + L.calloutPadV + L.badgeH + Math.round(9 * L.fitScale),
+      db.w - L.calloutPadH * 2,
+      L.cFontPx,
+      theme.ink,
       false
     );
   }
 
-  if (layout.directLayout) {
-    const dl = layout.directLayout;
-    slide.addShape(pptx.ShapeType.roundRect, {
-      x: PAD_X, y: dl.y, w: CONTENT_W, h: dl.h,
-      rectRadius: 0.08,
-      fill: { color: 'E4F5EA' },
-      line: { color: '1E8E4E', pt: isClassic ? 2.5 : 2.1 }
+  if (L.expBox) {
+    const eb = L.expBox;
+    addShp(pptx.ShapeType.roundRect, {
+      x: px2in(eb.x), y: px2in(eb.y), w: px2in(eb.w), h: px2in(eb.h),
+      rectRadius: cornerIn,
+      fill: { color: theme.surfaceBg },
+      line: { color: theme.border, width: boxBorderW }
     });
-    slide.addText('ANSWER', {
-      x: PAD_X + 0.15, y: dl.y + 0.05, w: 1.2, h: 0.22 * layout.fitScale,
-      fontFace, fontSize: layout.badgePt, bold: true, color: '146B3A', valign: 'middle', margin: 0
+    const badgeW = Math.round(112 * L.fitScale);
+    addShp(pptx.ShapeType.roundRect, {
+      x: px2in(eb.x + L.calloutPadH), y: px2in(eb.y + L.calloutPadV), w: px2in(badgeW), h: px2in(L.badgeH),
+      rectRadius: px2in(4 * L.fitScale),
+      fill: { color: theme.yellow },
+      line: { color: theme.border, width: Math.max(0.75, boxBorderW * 0.75) }
     });
-    renderRichParts(dl.m.parts, PAD_X + 0.15, dl.y + 0.27 * layout.fitScale, CONTENT_W - 0.3, layout.cPt * 0.94, '111111', false);
+    addTxt('EXPLANATION', {
+      x: px2in(eb.x + L.calloutPadH), y: px2in(eb.y + L.calloutPadV), w: px2in(badgeW), h: px2in(L.badgeH),
+      fontFace: fonts.ui, fontSize: px2pt(L.badgeFontPx), bold: true,
+      color: theme.badgeText, align: 'center', valign: 'middle', margin: 0
+    });
+    emitRichParts(
+      eb.m.parts,
+      eb.x + L.calloutPadH,
+      eb.y + L.calloutPadV + L.badgeH + Math.round(9 * L.fitScale),
+      eb.w - L.calloutPadH * 2,
+      L.bodyFontPx,
+      theme.ink,
+      false
+    );
   }
 
-  if (layout.expLayout) {
-    const elBox = layout.expLayout;
-    slide.addShape(pptx.ShapeType.roundRect, {
-      x: PAD_X, y: elBox.y, w: CONTENT_W, h: elBox.h,
-      rectRadius: 0.08,
-      fill: { color: 'FAF9F6' },
-      line: { color: isClassic ? '000000' : 'C4C4BE', pt: isClassic ? 1.5 : 1.0 }
+  if (L.noteBox) {
+    const nb = L.noteBox;
+    addShp(pptx.ShapeType.roundRect, {
+      x: px2in(nb.x), y: px2in(nb.y), w: px2in(nb.w), h: px2in(nb.h),
+      rectRadius: cornerIn,
+      fill: { color: theme.surfaceBg },
+      line: { color: theme.border, width: boxBorderW }
     });
-    slide.addShape(pptx.ShapeType.roundRect, {
-      x: PAD_X + 0.14, y: elBox.y + 0.05, w: 1.18, h: 0.20 * layout.fitScale,
-      rectRadius: 0.12,
-      fill: { color: 'EED26B' },
-      line: { color: isClassic ? '000000' : 'C4C4BE', pt: 0.75 }
+    const badgeW = Math.round(70 * L.fitScale);
+    addShp(pptx.ShapeType.roundRect, {
+      x: px2in(nb.x + L.calloutPadH), y: px2in(nb.y + L.calloutPadV), w: px2in(badgeW), h: px2in(L.badgeH),
+      rectRadius: px2in(4 * L.fitScale),
+      fill: { color: theme.mint },
+      line: { color: theme.border, width: Math.max(0.75, boxBorderW * 0.75) }
     });
-    slide.addText('EXPLANATION', {
-      x: PAD_X + 0.14, y: elBox.y + 0.05, w: 1.18, h: 0.20 * layout.fitScale,
-      fontFace, fontSize: layout.badgePt, bold: true, color: '111111', align: 'center', valign: 'middle', margin: 0
+    addTxt('NOTES', {
+      x: px2in(nb.x + L.calloutPadH), y: px2in(nb.y + L.calloutPadV), w: px2in(badgeW), h: px2in(L.badgeH),
+      fontFace: fonts.ui, fontSize: px2pt(L.badgeFontPx), bold: true,
+      color: theme.badgeText, align: 'center', valign: 'middle', margin: 0
     });
-    renderRichParts(elBox.m.parts, PAD_X + 0.15, elBox.y + 0.28 * layout.fitScale, CONTENT_W - 0.3, layout.bodyPt, '222222', false);
-  }
-
-  if (layout.noteLayout) {
-    const nl = layout.noteLayout;
-    slide.addShape(pptx.ShapeType.roundRect, {
-      x: PAD_X, y: nl.y, w: CONTENT_W, h: nl.h,
-      rectRadius: 0.08,
-      fill: { color: 'F4FAF8' },
-      line: { color: isClassic ? '000000' : 'A6DDD0', pt: isClassic ? 1.5 : 1.0 }
-    });
-    slide.addShape(pptx.ShapeType.roundRect, {
-      x: PAD_X + 0.14, y: nl.y + 0.05, w: 0.76, h: 0.20 * layout.fitScale,
-      rectRadius: 0.12,
-      fill: { color: 'A6DDD0' },
-      line: { color: isClassic ? '000000' : '82BFB1', pt: 0.75 }
-    });
-    slide.addText('NOTES', {
-      x: PAD_X + 0.14, y: nl.y + 0.05, w: 0.76, h: 0.20 * layout.fitScale,
-      fontFace, fontSize: layout.badgePt, bold: true, color: '111111', align: 'center', valign: 'middle', margin: 0
-    });
-    renderRichParts(nl.m.parts, PAD_X + 0.15, nl.y + 0.28 * layout.fitScale, CONTENT_W - 0.3, layout.bodyPt, '222222', false);
+    emitRichParts(
+      nb.m.parts,
+      nb.x + L.calloutPadH,
+      nb.y + L.calloutPadV + L.badgeH + Math.round(9 * L.fitScale),
+      nb.w - L.calloutPadH * 2,
+      L.bodyFontPx,
+      theme.ink,
+      false
+    );
   }
 
   if (opts.includeNotes && strokes.length > 0) {
-    const inkUrl = renderStrokesToDataUrl(strokes, 1280, 720, 1280);
+    const inkUrl = renderStrokesToDataUrl(strokes, LOGICAL_W, LOGICAL_H, LOGICAL_W);
     if (inkUrl) {
-      slide.addImage({ data: inkUrl, x: 0, y: 0, w: SLIDE_W, h: SLIDE_H });
+      addImg({ data: inkUrl, x: 0, y: 0, w: px2in(LOGICAL_W), h: px2in(LOGICAL_H) });
     }
   }
 
-  if (opts.includePageNumbers) {
-    slide.addText(`${idx + 1} / ${deckLen}`, {
-      x: SLIDE_W - PAD_X - 1.1,
-      y: SLIDE_H - 0.32,
-      w: 1.1,
-      h: 0.22,
-      fontFace,
-      fontSize: 9.5,
-      bold: true,
-      color: '666660',
-      align: 'right',
-      valign: 'middle',
-      margin: 0
-    });
-  }
+  const ansNote = q.answer
+    ? `Answer: ${q.answer}`
+    : (q.directAnswer ? `Answer: ${pptxCleanText(q.directAnswer)}` : '');
+  const expNote = (q.explanation && q.explanation.trim()) ? `\n\nExplanation:\n${pptxCleanText(q.explanation)}` : '';
+  const speakerText = (ansNote + expNote).trim();
+  if (speakerText) slide.addNotes(speakerText);
 
-  if (slideMeta && slideMeta.speakerNotes) {
-    slide.addNotes(slideMeta.speakerNotes);
-  }
+  return { baseObjCount, totalObjCount: objCount, bannerTextObjIdx, animateReveal };
 }
 
+async function postProcessPptxZip(JSZip, arrayBuffer, slidePlans, theme) {
+  const zip = await JSZip.loadAsync(arrayBuffer);
+  const cornerPx = theme && Number.isFinite(theme.cornerPx) ? theme.cornerPx : 6;
+  const isClassic = Boolean(theme && theme.isClassic);
+  const isDark = Boolean(theme && theme.isDark);
+
+  const bannerShadowXml = isClassic
+    ? '<a:effectLst><a:outerShdw blurRad="0" dist="53975" dir="2700000" algn="tl" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="100000"/></a:srgbClr></a:outerShdw></a:effectLst>'
+    : `<a:effectLst><a:outerShdw blurRad="127000" dist="50800" dir="5400000" algn="tl" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="${isDark ? '42000' : '28000'}"/></a:srgbClr></a:outerShdw></a:effectLst>`;
+
+  for (let i = 0; i < slidePlans.length; i++) {
+    const slidePath = `ppt/slides/slide${i + 1}.xml`;
+    const file = zip.file(slidePath);
+    if (!file) continue;
+
+    let xml = await file.async('string');
+    const plan = slidePlans[i];
+    let spCounter = -1;
+
+    xml = xml.replace(/<p:sp\b[\s\S]*?<\/p:sp>/g, (sp) => {
+      spCounter++;
+
+      // Lock banner text box to wrap="none" so the title never wraps onto 2 lines
+      if (plan && spCounter === plan.bannerTextObjIdx) {
+        if (/\bwrap="[^"]*"/.test(sp)) {
+          return sp.replace(/(<a:bodyPr\b[^>]*\bwrap=")[^"]+(")/, '$1none$2');
+        }
+        return sp.replace(/<a:bodyPr\b/, '<a:bodyPr wrap="none"');
+      }
+
+      if (sp.includes('prst="round2SameRect"')) {
+        let out = sp.replace(
+          /<a:prstGeom prst="round2SameRect">\s*<a:avLst(?:\/>|>\s*<\/a:avLst>)\s*<\/a:prstGeom>/,
+          '<a:prstGeom prst="round2SameRect"><a:avLst><a:gd name="adj1" fmla="val 50000"/><a:gd name="adj2" fmla="val 0"/></a:avLst></a:prstGeom>'
+        );
+        if (!out.includes('<a:effectLst')) {
+          out = out.replace('</p:spPr>', bannerShadowXml + '</p:spPr>');
+        }
+        return out;
+      }
+
+      if (sp.includes('prst="roundRect"')) {
+        const extM = sp.match(/<a:ext cx="(\d+)" cy="(\d+)"\s*\/>/);
+        if (extM) {
+          const cx = Number(extM[1]);
+          const cy = Number(extM[2]);
+          const minDim = Math.max(1, Math.min(cx, cy));
+          const targetEmu = (cy <= 250000 && cx <= 1150000) ? 38100 : (Math.max(0, cornerPx) * 9525);
+          const adj = Math.min(50000, Math.max(0, Math.round((targetEmu / minDim) * 100000)));
+          let out = sp.replace(
+            /<a:prstGeom prst="roundRect">[\s\S]*?<\/a:prstGeom>/,
+            `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${adj}"/></a:avLst></a:prstGeom>`
+          );
+
+          if (cy > 304800 && !out.includes('<a:effectLst')) {
+            const isAns = out.includes('val="1E8E4E"') || out.includes('val="34C77B"');
+            let shdw;
+            if (isClassic && !isAns) {
+              shdw = '<a:effectLst><a:outerShdw blurRad="0" dist="50800" dir="2700000" algn="tl" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="100000"/></a:srgbClr></a:outerShdw></a:effectLst>';
+            } else if (isAns) {
+              const clr = isDark ? '000000' : '1E8E4E';
+              const alpha = isDark ? '38000' : '18000';
+              shdw = `<a:effectLst><a:outerShdw blurRad="88900" dist="25400" dir="5400000" algn="tl" rotWithShape="0"><a:srgbClr val="${clr}"><a:alpha val="${alpha}"/></a:srgbClr></a:outerShdw></a:effectLst>`;
+            } else {
+              const alpha = isDark ? '36000' : '15000';
+              shdw = `<a:effectLst><a:outerShdw blurRad="114300" dist="38100" dir="5400000" algn="tl" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="${alpha}"/></a:srgbClr></a:outerShdw></a:effectLst>`;
+            }
+            out = out.replace('</p:spPr>', shdw + '</p:spPr>');
+          }
+          return out;
+        }
+      }
+      return sp;
+    });
+
+    if (plan && plan.animateReveal && plan.totalObjCount > plan.baseObjCount) {
+      const spids = [];
+      const spRe = /<p:(?:sp|pic)\b[^>]*>\s*<p:nv(?:Sp|Pic)Pr>\s*<p:cNvPr\b[^>]*\bid="(\d+)"/g;
+      let m;
+      while ((m = spRe.exec(xml)) !== null) spids.push(m[1]);
+      const revealSpids = spids.slice(plan.baseObjCount);
+      if (revealSpids.length > 0 && !xml.includes('<p:timing>')) {
+        xml = xml.replace('</p:sld>', buildAppearTimingXml(revealSpids) + '</p:sld>');
+      }
+    }
+
+    zip.file(slidePath, xml);
+  }
+
+  return zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    compression: 'DEFLATE'
+  });
+}
 async function exportSlidesToPptx(items, deckLen, opts) {
   isExportingPdf = true;
   const origLabel = el.btnConfirmExportPdf.textContent;
@@ -1511,66 +1943,49 @@ async function exportSlidesToPptx(items, deckLen, opts) {
 
   try {
     el.btnConfirmExportPdf.textContent = 'LOADING PPTX ENGINE...';
-    const PptxGenJS = await ensurePptxGenLoaded();
+    const { JSZip, PptxGenJS } = await ensurePptxEnginesLoaded();
 
     const pptx = new PptxGenJS();
-    pptx.layout = 'LAYOUT_16x9';
+    pptx.layout = 'LAYOUT_WIDE';
     const rawName = getEffectiveBannerTitle(items[0].q) || 'Flashdeck';
     pptx.title = rawName;
     pptx.author = 'Flashdeck';
 
-    const usePairs = Boolean(opts.includeAnswers && opts.pptxPairs);
-    let totalSlides = 0;
+    const theme = resolvePptxThemeTokens(opts.pptxMatchTheme !== false);
+    const slidePlans = [];
 
     for (let i = 0; i < items.length; i++) {
       el.btnConfirmExportPdf.textContent = `BUILDING PPTX ${i + 1} / ${items.length}...`;
       const imgMap = await preloadSlideImagesForCanvas(items[i].q, opts);
-      const q = items[i].q;
-
-      if (usePairs) {
-        const ansLine = q.answer
-          ? `Answer: ${q.answer}`
-          : (q.directAnswer ? `Answer: ${pptxCleanText(q.directAnswer)}` : '');
-        const expLine = (q.explanation && q.explanation.trim()) ? `\n\nExplanation:\n${pptxCleanText(q.explanation)}` : '';
-        addFlashdeckSlideToPptx(
-          pptx,
-          measureCtx,
-          items[i],
-          deckLen,
-          { ...opts, includeAnswers: false, includeExplanations: false, includeNotes: false },
-          imgMap,
-          { pairTag: 'QUESTION', speakerNotes: (ansLine + expLine).trim() }
-        );
-        addFlashdeckSlideToPptx(
-          pptx,
-          measureCtx,
-          items[i],
-          deckLen,
-          opts,
-          imgMap,
-          { pairTag: 'ANSWER' }
-        );
-        totalSlides += 2;
-      } else {
-        addFlashdeckSlideToPptx(pptx, measureCtx, items[i], deckLen, opts, imgMap, null);
-        totalSlides += 1;
-      }
-
-      if ((i + 1) % 5 === 0) {
-        await new Promise((r) => setTimeout(r, 0));
-      }
+      const plan = addFlashdeckSlideToPptx(pptx, measureCtx, items[i], deckLen, opts, imgMap, theme);
+      slidePlans.push(plan);
+      if ((i + 1) % 5 === 0) await new Promise((r) => setTimeout(r, 0));
     }
 
-    el.btnConfirmExportPdf.textContent = 'SAVING .PPTX...';
+    el.btnConfirmExportPdf.textContent = 'POLISHING SLIDES...';
+    const rawBuf = await pptx.write({ outputType: 'arraybuffer' });
+    const finalBlob = await postProcessPptxZip(JSZip, rawBuf, slidePlans, theme);
+
     const safeName = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'flashdeck';
     const fileName = `${safeName}.pptx`;
-    await pptx.writeFile({ fileName });
+
+    const url = URL.createObjectURL(finalBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
 
     isExportingPdf = false;
     el.btnConfirmExportPdf.disabled = false;
     el.btnConfirmExportPdf.textContent = origLabel;
     closeExportModal();
-    showToast(`Downloaded "${fileName}" (${totalSlides} slide${totalSlides === 1 ? '' : 's'})`);
+    const animTag = opts.includeAnswers && opts.pptxAnimate ? ' with click-to-reveal' : '';
+    showToast(`Downloaded "${fileName}" (${items.length} slide${items.length === 1 ? '' : 's'}${animTag})`);
   } catch (err) {
     if (typeof reportError === 'function') reportError('pptx_export', err);
     isExportingPdf = false;
@@ -1600,6 +2015,18 @@ async function exportSlidesToPdf() {
 
   if (items.length === 0) {
     showToast('No slides match the selected export filter.');
+    return;
+  }
+
+  if (exportMode === 'pptx') {
+    await exportSlidesToPptx(items, deck.length, {
+      includeAnswers,
+      includeExplanations,
+      includeNotes,
+      includePageNumbers,
+      pptxAnimate: Boolean(el.chkExportPptxAnimate && el.chkExportPptxAnimate.checked),
+      pptxMatchTheme: Boolean(!el.chkExportPptxTheme || el.chkExportPptxTheme.checked)
+    });
     return;
   }
 
@@ -1917,7 +2344,21 @@ function initAnnotationsAndExport() {
   if (el.btnExportModeDirect) el.btnExportModeDirect.addEventListener('click', () => setExportMode('direct', true));
   if (el.btnExportModePrint) el.btnExportModePrint.addEventListener('click', () => setExportMode('print', true));
   if (el.btnExportModePptx) el.btnExportModePptx.addEventListener('click', () => setExportMode('pptx', true));
-  if (el.chkExportAnswers) el.chkExportAnswers.addEventListener('change', syncPptxPairsToggleState);
+  if (el.chkExportAnswers) {
+    el.chkExportAnswers.addEventListener('change', () => {
+      syncPptxPairsToggleState();
+      saveExportPrefs();
+    });
+  }
+  [el.chkExportExplanations, el.chkExportNotes, el.chkExportPageNumbers, el.chkExportPptxAnimate, el.chkExportPptxTheme].forEach((chk) => {
+    if (chk) chk.addEventListener('change', saveExportPrefs);
+  });
+  if (el.exportModal) {
+    el.exportModal.querySelectorAll('input[name="exportScope"]').forEach((rad) => {
+      rad.addEventListener('change', saveExportPrefs);
+    });
+  }
+  loadExportPrefs();
   el.btnConfirmExportPdf.addEventListener('click', exportSlidesToPdf);
 
   el.btnClearAllNotes.addEventListener('click', () => {

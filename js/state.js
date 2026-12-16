@@ -490,8 +490,10 @@ const el = {
   btnExportModeDirect: document.getElementById('btnExportModeDirect'),
   btnExportModePrint: document.getElementById('btnExportModePrint'),
   btnExportModePptx: document.getElementById('btnExportModePptx'),
-  rowExportPptxPairs: document.getElementById('rowExportPptxPairs'),
-  chkExportPptxPairs: document.getElementById('chkExportPptxPairs'),
+  rowExportPptxAnimate: document.getElementById('rowExportPptxAnimate'),
+  chkExportPptxAnimate: document.getElementById('chkExportPptxAnimate'),
+  rowExportPptxTheme: document.getElementById('rowExportPptxTheme'),
+  chkExportPptxTheme: document.getElementById('chkExportPptxTheme'),
   exportModeHint: document.getElementById('exportModeHint'),
   printExportRoot: document.getElementById('printExportRoot'),
   btnOpenGuide: document.getElementById('btnOpenGuide'),
@@ -543,9 +545,16 @@ function getContrastTextColor(hex) {
 }
 
 function saveSettings() {
+  const payload = JSON.stringify(state.settings);
   try {
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
-  } catch (e) { /* ignore storage quota errors */ }
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, payload);
+  } catch (e) {
+    // Free space from oversized raw text cache if quota is full, then retry settings save
+    try {
+      localStorage.removeItem(STORAGE_KEYS.TEXT);
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, payload);
+    } catch (_) { /* ignore */ }
+  }
 }
 
 function loadSavedState() {
