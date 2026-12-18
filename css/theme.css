@@ -478,6 +478,19 @@ html[data-ui-style="classic"] .toggle-row {
   border-width: var(--line-width);
 }
 
+.slide-timer-pill.is-auto-next {
+  background: var(--accent-mint);
+  color: var(--btn-mint-text, #111111);
+}
+
+.settings-timer-divider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-top: 0.78rem;
+  margin-top: 0.1rem;
+  border-top: var(--line-width-sm, 1px) solid var(--border-soft);
+}
 .slide-timer-pill {
   border-width: var(--line-width);
   border-color: var(--border-color);
@@ -1841,7 +1854,20 @@ button,
     gap: 0.4rem;
   }
 
-  .slide-banner-right .slide-timer-pill {
+  .slide-banner-right .slide-timer-pill.is-auto-next {
+  background: var(--accent-mint);
+  color: var(--btn-mint-text, #111111);
+}
+
+.settings-timer-divider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-top: 0.78rem;
+  margin-top: 0.1rem;
+  border-top: var(--line-width-sm, 1px) solid var(--border-soft);
+}
+.slide-timer-pill {
     margin-left: 0;
   }
 

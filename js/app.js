@@ -309,6 +309,27 @@ el.setAutoRevealTimer.addEventListener('change', (e) => {
   saveSettings();
 });
 
+if (el.autoNextPresets) {
+  el.autoNextPresets.querySelectorAll('.timer-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      state.settings.autoNextSeconds = Number(chip.dataset.nextSec) || 0;
+      saveSettings();
+      applySettingsToUI();
+      if (state.isPresenting && state.isRevealed) startAutoNextTimer();
+    });
+  });
+}
+
+if (el.setCustomAutoNext) {
+  el.setCustomAutoNext.addEventListener('change', (e) => {
+    const val = Math.max(0, Math.min(600, parseInt(e.target.value, 10) || 0));
+    state.settings.autoNextSeconds = val;
+    saveSettings();
+    applySettingsToUI();
+    if (state.isPresenting && state.isRevealed) startAutoNextTimer();
+  });
+}
+
 // Overhauled General & Customization Listeners
 if (el.btnClearTitleOverride) {
   el.btnClearTitleOverride.addEventListener('click', () => {
@@ -382,6 +403,7 @@ if (el.btnResetGeneral) {
     state.settings.showHints = true;
     state.settings.timerSeconds = 0;
     state.settings.autoRevealOnTimer = true;
+    state.settings.autoNextSeconds = 0;
     saveSettings();
     applySettingsToUI();
     if (state.isPresenting) resetTimerForCurrentSlide();

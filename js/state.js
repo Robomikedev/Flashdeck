@@ -281,7 +281,8 @@ const DEFAULT_SETTINGS = {
   autoShowExplanation: true,
   showHints: true,
   timerSeconds: 0,
-  autoRevealOnTimer: true
+  autoRevealOnTimer: true,
+  autoNextSeconds: 0
 };
 
 const state = {
@@ -300,7 +301,8 @@ const state = {
   timer: {
     remaining: 0,
     intervalId: null,
-    paused: false
+    paused: false,
+    phase: 'question'
   },
   notes: {},
   annotate: {
@@ -445,6 +447,8 @@ const el = {
   timerPresets: document.getElementById('timerPresets'),
   setCustomTimer: document.getElementById('setCustomTimer'),
   setAutoRevealTimer: document.getElementById('setAutoRevealTimer'),
+  autoNextPresets: document.getElementById('autoNextPresets'),
+  setCustomAutoNext: document.getElementById('setCustomAutoNext'),
   btnClearTitleOverride: document.getElementById('btnClearTitleOverride'),
   setShowHints: document.getElementById('setShowHints'),
   btnFontDown: document.getElementById('btnFontDown'),

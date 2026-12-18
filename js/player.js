@@ -442,6 +442,7 @@ function applySettingsToUI() {
   if (el.setShowHints) el.setShowHints.checked = s.showHints !== false;
   el.setAutoRevealTimer.checked = s.autoRevealOnTimer;
   el.setCustomTimer.value = s.timerSeconds > 0 ? String(s.timerSeconds) : '';
+  if (el.setCustomAutoNext) el.setCustomAutoNext.value = (Number(s.autoNextSeconds) || 0) > 0 ? String(s.autoNextSeconds) : '';
 
   // Swatches active state
   document.querySelectorAll('.swatch-btn').forEach((btn) => {
@@ -471,6 +472,12 @@ function applySettingsToUI() {
   el.timerPresets.querySelectorAll('.timer-chip').forEach((chip) => {
     chip.classList.toggle('active', Number(chip.dataset.sec) === s.timerSeconds);
   });
+  if (el.autoNextPresets) {
+    const nextSec = Number(s.autoNextSeconds) || 0;
+    el.autoNextPresets.querySelectorAll('.timer-chip').forEach((chip) => {
+      chip.classList.toggle('active', Number(chip.dataset.nextSec) === nextSec);
+    });
+  }
 
   // Update live banner & setup display
   const effectiveTitle = getEffectiveBannerTitle();
@@ -743,19 +750,24 @@ function revealAnswer(forceState = null) {
     if (curQ && typeof window.recordOfficialDeckProgress === 'function') {
       window.recordOfficialDeckProgress(curQ, state.currentIndex, state.deck.length);
     }
+    renderCurrentSlide();
+    startAutoNextTimer();
   } else {
     state.pickedChoice = null;
     state.showExplanation = false;
+    renderCurrentSlide();
+    resetTimerForCurrentSlide();
   }
-  renderCurrentSlide();
 }
 
 function toggleExplanation() {
   const q = state.deck[state.currentIndex];
   if (!q || !q.explanation) return;
+  let justRevealed = false;
   if (!state.isRevealed) {
     state.isRevealed = true;
     state.showExplanation = true;
+    justRevealed = true;
     stopTimer();
     if (typeof window.recordOfficialDeckProgress === 'function') {
       window.recordOfficialDeckProgress(q, state.currentIndex, state.deck.length);
@@ -764,6 +776,7 @@ function toggleExplanation() {
     state.showExplanation = !state.showExplanation;
   }
   renderCurrentSlide();
+  if (justRevealed) startAutoNextTimer();
 }
 
 function ensureExplanationVisible() {
@@ -818,6 +831,17 @@ function formatTime(sec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function isTimerPausedByOverlay() {
+  if (el.settingsModal && !el.settingsModal.classList.contains('hidden')) return true;
+  if (el.exportModal && !el.exportModal.classList.contains('hidden')) return true;
+  if (el.guideModal && !el.guideModal.classList.contains('hidden')) return true;
+  if (el.imgLightbox && !el.imgLightbox.classList.contains('hidden')) return true;
+  if (el.jumperPopover && !el.jumperPopover.classList.contains('hidden')) return true;
+  if (state.annotate && state.annotate.open) return true;
+  if (el.slideNoteInput && document.activeElement === el.slideNoteInput) return true;
+  return false;
+}
+
 function stopTimer() {
   if (state.timer.intervalId) {
     clearInterval(state.timer.intervalId);
@@ -825,14 +849,57 @@ function stopTimer() {
   }
 }
 
+function startAutoNextTimer() {
+  stopTimer();
+  const delay = Number(state.settings.autoNextSeconds) || 0;
+  if (delay <= 0 || !state.isPresenting || !state.isRevealed || state.currentIndex >= state.deck.length - 1) {
+    el.slideTimerPill.classList.remove('is-auto-next', 'urgent');
+    if (state.isRevealed || (Number(state.settings.timerSeconds) || 0) <= 0) {
+      el.slideTimerPill.classList.add('hidden');
+    }
+    return;
+  }
+
+  state.timer.phase = 'next';
+  state.timer.remaining = delay;
+  state.timer.paused = false;
+  el.slideTimerPill.classList.remove('hidden', 'urgent');
+  el.slideTimerPill.classList.add('is-auto-next');
+  el.btnTimerToggle.textContent = 'PAUSE';
+  el.timerText.textContent = `NEXT ${formatTime(state.timer.remaining)}`;
+
+  state.timer.intervalId = setInterval(() => {
+    if (state.timer.paused || !state.isPresenting || !state.isRevealed || isTimerPausedByOverlay()) return;
+    state.timer.remaining = Math.max(0, state.timer.remaining - 1);
+    el.timerText.textContent = `NEXT ${formatTime(state.timer.remaining)}`;
+
+    if (state.timer.remaining === 0) {
+      stopTimer();
+      if (state.currentIndex < state.deck.length - 1) {
+        goToSlide(state.currentIndex + 1);
+      } else {
+        el.slideTimerPill.classList.add('hidden');
+        showToast('End of deck reached!');
+      }
+    }
+  }, 1000);
+}
+
 function resetTimerForCurrentSlide() {
   stopTimer();
+  if (state.isRevealed) {
+    startAutoNextTimer();
+    return;
+  }
+
   const total = Number(state.settings.timerSeconds) || 0;
+  el.slideTimerPill.classList.remove('is-auto-next', 'urgent');
   if (total <= 0) {
     el.slideTimerPill.classList.add('hidden');
     return;
   }
 
+  state.timer.phase = 'question';
   state.timer.remaining = total;
   state.timer.paused = false;
   el.slideTimerPill.classList.remove('hidden', 'urgent');
@@ -840,7 +907,7 @@ function resetTimerForCurrentSlide() {
   el.timerText.textContent = formatTime(state.timer.remaining);
 
   state.timer.intervalId = setInterval(() => {
-    if (state.timer.paused || !state.isPresenting) return;
+    if (state.timer.paused || !state.isPresenting || isTimerPausedByOverlay()) return;
     state.timer.remaining = Math.max(0, state.timer.remaining - 1);
     el.timerText.textContent = formatTime(state.timer.remaining);
 
@@ -852,7 +919,11 @@ function resetTimerForCurrentSlide() {
       stopTimer();
       if (state.settings.autoRevealOnTimer && !state.isRevealed) {
         revealAnswer(true);
-        showToast('Time is up. Answer revealed.');
+        if ((Number(state.settings.autoNextSeconds) || 0) <= 0) {
+          showToast('Time is up. Answer revealed.');
+        }
+      } else if (!state.settings.autoRevealOnTimer && (Number(state.settings.autoNextSeconds) || 0) > 0 && state.currentIndex < state.deck.length - 1) {
+        goToSlide(state.currentIndex + 1);
       }
     }
   }, 1000);
